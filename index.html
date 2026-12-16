@@ -1135,9 +1135,14 @@ input, textarea {
       try{
         if(mode==='signup'){
           var usernameLower=username.toLowerCase();
-          var taken=await liniDb.collection('users').where('usernameLower','==',usernameLower).limit(1).get();
-          if(!taken.empty){say('Этот никнейм уже занят. Выбери другой.',true);return;}
           var cred=await liniAuth.createUserWithEmailAndPassword(email,pass);
+          var taken=await liniDb.collection('users').where('usernameLower','==',usernameLower).limit(1).get();
+          if(!taken.empty){
+            await cred.user.delete();
+            await liniAuth.signOut();
+            say('Этот никнейм уже занят. Выбери другой.',true);
+            return;
+          }
           var displayName=username;
           await liniDb.collection('users').doc(cred.user.uid).set({uid:cred.user.uid,email:email,displayName:displayName,username:username,usernameLower:usernameLower,createdAt:liniServerTimestamp()});
           await cred.user.sendEmailVerification();
