@@ -257,6 +257,23 @@ body{background:#e3e8e1}
 .message-action.danger{color:#d66b64}
 .message-action.danger .message-action-icon{background:rgba(214,107,100,.12);color:#d66b64}
 .message-action-divider{height:1px;background:var(--line);margin:5px 8px}
+
+/* Message action sheet is appended to body, so theme it from the body flag. */
+body.lini-dark-theme .message-actions-backdrop{background:rgba(0,0,0,.62)}
+body.lini-dark-theme .message-actions{
+  color:#eef2ec;background:#1b221c;
+  border-color:rgba(235,242,234,.12);
+  box-shadow:0 22px 65px rgba(0,0,0,.5)
+}
+body.lini-dark-theme .message-actions-handle{background:#657267}
+body.lini-dark-theme .message-actions-heading{color:#9aa49a}
+body.lini-dark-theme .message-action{color:#eef2ec}
+body.lini-dark-theme .message-action:active{background:#303a31}
+body.lini-dark-theme .message-action-icon{background:#303a31;color:#aab5a8}
+body.lini-dark-theme .message-action.danger{color:#e18a80}
+body.lini-dark-theme .message-action.danger .message-action-icon{background:#382b29;color:#e18a80}
+body.lini-dark-theme .message-action-divider{background:rgba(235,242,234,.12)}
+
 @keyframes actionsFade{from{opacity:0}to{opacity:1}}
 @keyframes actionsRise{from{transform:translateY(18px);opacity:.6}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.message-actions-backdrop,.message-actions{animation:none}}
