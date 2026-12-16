@@ -1089,6 +1089,13 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
     document.body.classList.toggle('lini-dark-theme',dark);
     document.body.classList.toggle('lini-theme-rose',theme==='rose');
     document.body.classList.toggle('lini-theme-teal',theme==='teal');
+    var accountCard=document.querySelector('.settings-account');
+    if(accountCard){
+      accountCard.style.setProperty('background-color',theme==='rose'?'#302333':theme==='teal'?'#19272a':'','important');
+      accountCard.style.setProperty('background-image','none','important');
+      accountCard.style.setProperty('border-color',theme==='rose'?'rgba(255,139,197,.22)':theme==='teal'?'rgba(101,228,212,.22)':'','important');
+      accountCard.style.setProperty('box-shadow','none','important');
+    }
     document.querySelectorAll('[data-theme-choice]').forEach(function(b){
       b.classList.toggle('active',b.getAttribute('data-theme-choice')===theme);
     });
