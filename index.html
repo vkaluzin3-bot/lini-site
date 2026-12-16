@@ -1492,4 +1492,105 @@ input, textarea {
   window.addEventListener('orientationchange',function(){setTimeout(toLatest,250);});
 })();
 </script>
+
+<style id="lini-r2-media-style">
+.lini-message-image{display:block;width:auto;max-width:min(260px,68vw);max-height:360px;object-fit:cover;border-radius:12px;margin:-2px}
+.avatar{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+</style>
+<script id="lini-r2-media-integration">
+(function(){
+  // Set this to the deployed lini-media Worker URL after the R2 bucket is connected.
+  window.LINI_MEDIA_API=window.LINI_MEDIA_API||'';
+  var mediaCache=new Map();
+  function api(){return String(window.LINI_MEDIA_API||'').replace(/\\/$/,'');}
+  async function token(){
+    var user=window.liniAuth&&window.liniAuth.currentUser;
+    if(!user)throw new Error('Войди в LINI, чтобы отправлять фотографии.');
+    return await user.getIdToken();
+  }
+  async function compressImage(file,maxSide,maxBytes){
+    if(file.size<=maxBytes)return file;
+    var source=await createImageBitmap(file);
+    var scale=Math.min(1,maxSide/Math.max(source.width,source.height));
+    var canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(source.width*scale));
+    canvas.height=Math.max(1,Math.round(source.height*scale));
+    canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
+    source.close();
+    var quality=.86,blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/jpeg',quality);});
+    while(blob&&blob.size>maxBytes&&quality>.48){
+      quality-=.1;
+      blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/jpeg',quality);});
+    }
+    if(!blob||blob.size>maxBytes)throw new Error('Не удалось уменьшить фото. Выбери другое изображение.');
+    return new File([blob],'lini-image.jpg',{type:'image/jpeg'});
+  }
+  async function upload(file,kind,chatId){
+    if(!api())throw new Error('Хранилище фото ещё не подключено. Нужно завершить настройку Cloudflare R2.');
+    var idToken=await token(),form=new FormData();
+    form.append('file',file);form.append('kind',kind);
+    if(chatId)form.append('chatId',chatId);
+    var response=await fetch(api()+'/upload',{method:'POST',headers:{Authorization:'Bearer '+idToken},body:form});
+    var result=await response.json().catch(function(){return {};});
+    if(!response.ok)throw new Error(result.error||'Не удалось загрузить файл.');
+    return result.key;
+  }
+  window.liniLoadMedia=async function(key){
+    if(mediaCache.has(key))return mediaCache.get(key);
+    if(!api())throw new Error('Медиа-сервер не настроен.');
+    var idToken=await token();
+    var response=await fetch(api()+'/media/'+encodeURIComponent(key),{headers:{Authorization:'Bearer '+idToken}});
+    if(!response.ok)throw new Error('Нет доступа к фотографии.');
+    var objectUrl=URL.createObjectURL(await response.blob());
+    mediaCache.set(key,objectUrl);
+    return objectUrl;
+  };
+  window.liniApplyAvatar=function(element,key){
+    if(!element||!key)return;
+    window.liniLoadMedia(key).then(function(src){
+      element.style.backgroundImage='url("'+src+'")';
+      element.style.backgroundSize='cover';
+      element.style.backgroundPosition='center';
+      element.textContent='';
+    }).catch(function(err){console.warn('Avatar load failed',err);});
+  };
+  window.changeProfileAvatar=async function(picker){
+    var file=picker.files&&picker.files[0];if(!file)return;
+    var hint=document.getElementById('profileSaveHint');
+    try{
+      if(!file.type.startsWith('image/'))throw new Error('Выбери изображение.');
+      if(hint)hint.textContent='Загружаем фотографию…';
+      var small=await compressImage(file,900,2*1024*1024);
+      var key=await upload(small,'avatar');
+      var user=window.liniAuth.currentUser;
+      await window.liniDb.collection('users').doc(user.uid).set({avatarKey:key,avatarUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+      window.liniCurrentProfileData=Object.assign({},window.liniCurrentProfileData||{},{avatarKey:key});
+      var face=document.getElementById('profileAvatar'),header=document.getElementById('headerProfileAvatar');
+      window.liniApplyAvatar(face,key);window.liniApplyAvatar(header,key);
+      try{localStorage.removeItem('lini-profile-avatar');}catch(e){}
+      if(hint)hint.textContent='Фотография сохранена и видна другим пользователям.';
+    }catch(err){if(hint)hint.textContent='Не удалось сохранить фото: '+err.message;}
+    finally{picker.value='';}
+  };
+  window.sendPhoto=async function(picker){
+    var file=picker.files&&picker.files[0];if(!file)return;
+    var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId();
+    var input=document.getElementById('messageInput');
+    try{
+      if(!chatId)throw new Error('Сначала открой диалог.');
+      if(!file.type.startsWith('image/'))throw new Error('Выбери изображение.');
+      var small=await compressImage(file,2200,8*1024*1024);
+      var key=await upload(small,'photo',chatId);
+      var chatRef=window.liniDb.collection('chats').doc(chatId);
+      var messageRef=chatRef.collection('messages').doc();
+      var now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
+      batch.set(messageRef,{senderId:window.liniAuth.currentUser.uid,type:'image',mediaKey:key,fileName:file.name||'photo',createdAt:now});
+      batch.update(chatRef,{lastMessage:'📷 Фото',updatedAt:now,lastMessageAt:now});
+      await batch.commit();
+    }catch(err){alert('Не удалось отправить фото: '+err.message);}
+    finally{picker.value='';if(input)input.focus({preventScroll:true});}
+  };
+})();
+</script>
+
 </body></html>
