@@ -1495,7 +1495,7 @@ input, textarea {
 </script>
 
 <style id="lini-r2-media-style">
-.lini-message-image{display:block;width:auto;max-width:min(260px,68vw);max-height:360px;object-fit:cover;border-radius:12px;margin:-2px}
+.bubble:has(.lini-message-image){width:fit-content;max-width:min(78%,300px);padding:7px;overflow:hidden}.lini-message-image{display:block;width:auto;height:auto;max-width:min(220px,62vw);max-height:280px;object-fit:contain;border-radius:11px;margin:0}.bubble:has(.lini-message-image) small{padding:0 4px 1px}
 .avatar{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
 </style>
 <script id="lini-cloudinary-media-integration">
@@ -1504,7 +1504,6 @@ input, textarea {
   var UPLOAD_PRESET='lini_uploads';
 
   async function compressImage(file,maxSide,maxBytes){
-    if(file.size<=maxBytes)return file;
     var source=await createImageBitmap(file);
     var scale=Math.min(1,maxSide/Math.max(source.width,source.height));
     var canvas=document.createElement('canvas');
@@ -1570,26 +1569,24 @@ input, textarea {
   window.sendPhoto=async function(picker){
     var file=picker.files&&picker.files[0];if(!file)return;
     var chatScreen=document.getElementById('chatScreen');var chatId=(window.liniGetActiveChatId&&window.liniGetActiveChatId())||window.liniActiveChatId||(chatScreen&&chatScreen.dataset.chatId)||null;
-    var input=document.getElementById('messageInput');
+    var input=document.getElementById('messageInput'),preview=null,previewUrl=null;
     try{
       if(!chatId)throw new Error('Сначала открой диалог.');
       if(!file.type.startsWith('image/'))throw new Error('Выбери изображение.');
-      var small=await compressImage(file,2200,8*1024*1024);
+      preview=document.createElement('div');preview.className='bubble mine';preview.style.width='fit-content';preview.style.maxWidth='min(78%,300px)';preview.style.padding='7px';preview.style.opacity='.78';
+      var previewImg=document.createElement('img');previewImg.className='lini-message-image';previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;previewImg.alt='Отправляем фотографию';preview.appendChild(previewImg);
+      var status=document.createElement('small');status.textContent='Отправляем…';preview.appendChild(status);
+      document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
+      var small=await compressImage(file,1400,1500*1024);
       var url=await uploadImage(small);
       var chatRef=window.liniDb.collection('chats').doc(chatId);
       var messageRef=chatRef.collection('messages').doc();
       var now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
-      batch.set(messageRef,{
-        senderId:window.liniAuth.currentUser.uid,
-        type:'image',
-        imageUrl:url,
-        fileName:file.name||'photo',
-        createdAt:now
-      });
+      batch.set(messageRef,{senderId:window.liniAuth.currentUser.uid,type:'image',imageUrl:url,fileName:file.name||'photo',createdAt:now});
       batch.update(chatRef,{lastMessage:'📷 Фото',updatedAt:now,lastMessageAt:now});
       await batch.commit();
-    }catch(err){alert('Не удалось отправить фото: '+err.message);}
-    finally{picker.value='';if(input)input.focus({preventScroll:true});}
+    }catch(err){if(preview)preview.remove();alert('Не удалось отправить фото: '+err.message);}
+    finally{if(previewUrl)URL.revokeObjectURL(previewUrl);picker.value='';if(input)input.focus({preventScroll:true});}
   };
 })();
 </script>
