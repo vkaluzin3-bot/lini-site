@@ -632,26 +632,25 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function liniBindChatLongPress(item,chat){
     var timer=null,startX=0,startY=0,opened=false;
     function clear(){if(timer){clearTimeout(timer);timer=null;}}
-    function show(){clear();opened=true;item.dataset.longPressed='1';liniShowChatActions(chat);}
-    /* iPhone Safari: use native touch events, since pointer events can be cancelled by scrolling. */
+    function show(){if(!timer)return;clear();opened=true;item.dataset.longPressed='1';liniShowChatActions(chat);}
+    /* iOS Safari long press: capture touch before row click/navigation handlers. */
     item.addEventListener('touchstart',function(e){
       if(!e.touches||e.touches.length!==1)return;
       var t=e.touches[0];startX=t.clientX;startY=t.clientY;opened=false;clear();
-      timer=setTimeout(show,650);
-    },{passive:true});
+      timer=setTimeout(show,750);
+    },{passive:true,capture:true});
     item.addEventListener('touchmove',function(e){
-      if(!e.touches||!e.touches.length)return;
+      if(!timer||!e.touches||!e.touches.length)return;
       var t=e.touches[0];
-      if(Math.abs(t.clientX-startX)>14||Math.abs(t.clientY-startY)>14)clear();
-    },{passive:true});
-    ['touchend','touchcancel'].forEach(function(type){item.addEventListener(type,clear,{passive:true});});
-    /* Mouse / trackpad support for desktop. */
-    item.addEventListener('mousedown',function(e){
-      if(e.button!==0)return;startX=e.clientX;startY=e.clientY;opened=false;clear();timer=setTimeout(show,650);
-    });
-    item.addEventListener('mousemove',function(e){if(Math.abs(e.clientX-startX)>14||Math.abs(e.clientY-startY)>14)clear();});
+      if(Math.abs(t.clientX-startX)>28||Math.abs(t.clientY-startY)>28)clear();
+    },{passive:true,capture:true});
+    ['touchend','touchcancel'].forEach(function(type){item.addEventListener(type,clear,{passive:true,capture:true});});
+    item.addEventListener('click',function(e){if(opened||item.dataset.longPressed==='1'){e.preventDefault();e.stopImmediatePropagation();item.dataset.longPressed='0';opened=false;}},true);
+    item.addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation();clear();opened=true;item.dataset.longPressed='1';liniShowChatActions(chat);});
+    /* Mouse support. */
+    item.addEventListener('mousedown',function(e){if(e.button!==0)return;startX=e.clientX;startY=e.clientY;opened=false;clear();timer=setTimeout(show,750);});
+    item.addEventListener('mousemove',function(e){if(Math.abs(e.clientX-startX)>28||Math.abs(e.clientY-startY)>28)clear();});
     ['mouseup','mouseleave'].forEach(function(type){item.addEventListener(type,clear);});
-    item.addEventListener('contextmenu',function(e){e.preventDefault();show();});
   }
   function liniShowChatActions(chat){
     var old=document.getElementById('liniChatActions');if(old)old.remove();
@@ -2218,5 +2217,30 @@ body.lini-theme-rose .app.dark-theme section.settings-account{
 .lini-chat-action-name{padding:10px 4px 16px;color:var(--text);font-size:17px;font-weight:700}
 #liniChatActions .message-action.danger{color:#e18a80}
 #liniChatActions .message-action.danger .message-action-icon{background:rgba(225,138,128,.12);color:#e18a80}
+</style>
+<style id="lini-selection-and-chat-touch-fix">
+/* Prevent accidental iOS text selection and copy callouts across the interface. */
+body, body *{
+  -webkit-user-select:none !important;
+  user-select:none !important;
+  -webkit-touch-callout:none !important;
+}
+input, textarea, [contenteditable="true"]{
+  -webkit-user-select:text !important;
+  user-select:text !important;
+  -webkit-touch-callout:default !important;
+}
+/* Chat list rows should keep a stable long-press gesture on iPhone. */
+.chat{
+  -webkit-user-select:none !important;
+  user-select:none !important;
+  -webkit-touch-callout:none !important;
+  touch-action:pan-y;
+}
+.bubble{
+  -webkit-user-select:text !important;
+  user-select:text !important;
+  -webkit-touch-callout:default !important;
+}
 </style>
 </body></html>
