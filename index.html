@@ -630,16 +630,28 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     },function(err){console.error('Contacts:',err);el('contactsList').innerHTML='<div class="empty">Не удалось загрузить контакты: '+err.message+'</div>';});
   }
   function liniBindChatLongPress(item,chat){
-    var timer=null,startX=0,startY=0,moved=false;
+    var timer=null,startX=0,startY=0,opened=false;
     function clear(){if(timer){clearTimeout(timer);timer=null;}}
-    item.addEventListener('pointerdown',function(e){
-      if(e.pointerType==='mouse'&&e.button!==0)return;
-      clear();moved=false;startX=e.clientX;startY=e.clientY;
-      timer=setTimeout(function(){timer=null;item.dataset.longPressed='1';liniShowChatActions(chat);},520);
+    function show(){clear();opened=true;item.dataset.longPressed='1';liniShowChatActions(chat);}
+    /* iPhone Safari: use native touch events, since pointer events can be cancelled by scrolling. */
+    item.addEventListener('touchstart',function(e){
+      if(!e.touches||e.touches.length!==1)return;
+      var t=e.touches[0];startX=t.clientX;startY=t.clientY;opened=false;clear();
+      timer=setTimeout(show,650);
+    },{passive:true});
+    item.addEventListener('touchmove',function(e){
+      if(!e.touches||!e.touches.length)return;
+      var t=e.touches[0];
+      if(Math.abs(t.clientX-startX)>14||Math.abs(t.clientY-startY)>14)clear();
+    },{passive:true});
+    ['touchend','touchcancel'].forEach(function(type){item.addEventListener(type,clear,{passive:true});});
+    /* Mouse / trackpad support for desktop. */
+    item.addEventListener('mousedown',function(e){
+      if(e.button!==0)return;startX=e.clientX;startY=e.clientY;opened=false;clear();timer=setTimeout(show,650);
     });
-    item.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-startX)>12||Math.abs(e.clientY-startY)>12){moved=true;clear();}});
-    ['pointerup','pointercancel','pointerleave'].forEach(function(type){item.addEventListener(type,clear);});
-    item.addEventListener('contextmenu',function(e){e.preventDefault();item.dataset.longPressed='1';liniShowChatActions(chat);});
+    item.addEventListener('mousemove',function(e){if(Math.abs(e.clientX-startX)>14||Math.abs(e.clientY-startY)>14)clear();});
+    ['mouseup','mouseleave'].forEach(function(type){item.addEventListener(type,clear);});
+    item.addEventListener('contextmenu',function(e){e.preventDefault();show();});
   }
   function liniShowChatActions(chat){
     var old=document.getElementById('liniChatActions');if(old)old.remove();
