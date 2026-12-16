@@ -1,0 +1,7 @@
+name = "lini-media"
+main = "index.js"
+compatibility_date = "2026-12-16"
+
+[[r2_buckets]]
+binding = "LINI_MEDIA"
+bucket_name = "lini-media"
