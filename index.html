@@ -1890,4 +1890,77 @@ input, textarea {
 .lini-reaction-notice{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));z-index:300;transform:translate(-50%,10px);opacity:0;pointer-events:none;padding:11px 16px;border-radius:15px;background:#263128;color:#edf2eb;font:500 12px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 8px 28px #0003;transition:opacity .18s,transform .18s;white-space:nowrap}
 .lini-reaction-notice.visible{opacity:1;transform:translate(-50%,0)}
 </style>
+
+<style id="lini-rose-teal-accent-complete">
+/* Rose and teal must never inherit the original lime accent. */
+body.lini-theme-rose .app.dark-theme,
+body.lini-theme-rose .message-actions{--lime:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme,
+body.lini-theme-teal .message-actions{--lime:#65e4d4!important}
+
+body.lini-theme-rose .app.dark-theme .compose,
+body.lini-theme-rose .app.dark-theme .send,
+body.lini-theme-rose .app.dark-theme .feature-arrow,
+body.lini-theme-rose .app.dark-theme .chat-unread-badge,
+body.lini-theme-rose .app.dark-theme .lini-creator-check,
+body.lini-theme-rose .app.dark-theme .lini-dialog-btn.primary,
+body.lini-theme-rose .app.dark-theme .profile-avatar-edit,
+body.lini-theme-rose .app.dark-theme .message-reaction-chip.selected,
+body.lini-theme-rose .app.dark-theme .status-light,
+body.lini-theme-rose .app.dark-theme .section-mark:after,
+body.lini-theme-rose .app.dark-theme .reply-composer-accent,
+body.lini-theme-rose .app.dark-theme .reply-action-icon,
+body.lini-theme-rose .app.dark-theme .bubble.mine,
+body.lini-theme-rose .app.dark-theme .navitem.active .nav-icon,
+body.lini-theme-rose .app.dark-theme .filter.active{
+ background:#ff8bc5!important;color:#241421!important;border-color:#ff8bc5!important;
+}
+body.lini-theme-teal .app.dark-theme .compose,
+body.lini-theme-teal .app.dark-theme .send,
+body.lini-theme-teal .app.dark-theme .feature-arrow,
+body.lini-theme-teal .app.dark-theme .chat-unread-badge,
+body.lini-theme-teal .app.dark-theme .lini-creator-check,
+body.lini-theme-teal .app.dark-theme .lini-dialog-btn.primary,
+body.lini-theme-teal .app.dark-theme .profile-avatar-edit,
+body.lini-theme-teal .app.dark-theme .message-reaction-chip.selected,
+body.lini-theme-teal .app.dark-theme .status-light,
+body.lini-theme-teal .app.dark-theme .section-mark:after,
+body.lini-theme-teal .app.dark-theme .reply-composer-accent,
+body.lini-theme-teal .app.dark-theme .reply-action-icon,
+body.lini-theme-teal .app.dark-theme .bubble.mine,
+body.lini-theme-teal .app.dark-theme .navitem.active .nav-icon,
+body.lini-theme-teal .app.dark-theme .filter.active{
+ background:#65e4d4!important;color:#102124!important;border-color:#65e4d4!important;
+}
+body.lini-theme-rose .app.dark-theme .status-toggle b,
+body.lini-theme-rose .app.dark-theme .section-mark,
+body.lini-theme-rose .app.dark-theme .reply-composer-label,
+body.lini-theme-rose .app.dark-theme .theme-check,
+body.lini-theme-rose .app.dark-theme .theme-option.active,
+body.lini-theme-rose .app.dark-theme .navitem.active,
+body.lini-theme-rose .app.dark-theme .message-action,
+body.lini-theme-rose .app.dark-theme .lini-person-action .action-icon{color:#ff8bc5!important;border-color:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme .status-toggle b,
+body.lini-theme-teal .app.dark-theme .section-mark,
+body.lini-theme-teal .app.dark-theme .reply-composer-label,
+body.lini-theme-teal .app.dark-theme .theme-check,
+body.lini-theme-teal .app.dark-theme .theme-option.active,
+body.lini-theme-teal .app.dark-theme .navitem.active,
+body.lini-theme-teal .app.dark-theme .message-action,
+body.lini-theme-teal .app.dark-theme .lini-person-action .action-icon{color:#65e4d4!important;border-color:#65e4d4!important}
+body.lini-theme-rose .app.dark-theme .theme-option.active .theme-check{color:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme .theme-option.active .theme-check{color:#65e4d4!important}
+body.lini-theme-rose .app.dark-theme .reply-composer-preview{border-color:rgba(255,139,197,.2)!important}
+body.lini-theme-teal .app.dark-theme .reply-composer-preview{border-color:rgba(101,228,212,.2)!important}
+body.lini-theme-rose .app.dark-theme .message-reaction-chip{border-color:rgba(255,139,197,.24)!important}
+body.lini-theme-teal .app.dark-theme .message-reaction-chip{border-color:rgba(101,228,212,.24)!important}
+body.lini-theme-rose .app.dark-theme .message-reaction-picker button:active{background:#43263b!important}
+body.lini-theme-teal .app.dark-theme .message-reaction-picker button:active{background:#1d3d40!important}
+body.lini-theme-rose .app.dark-theme .lini-person-action .action-icon{background:#43263b!important}
+body.lini-theme-teal .app.dark-theme .lini-person-action .action-icon{background:#1d3d40!important}
+body.lini-theme-rose .app.dark-theme .compose{box-shadow:0 8px 18px rgba(255,139,197,.16)!important}
+body.lini-theme-teal .app.dark-theme .compose{box-shadow:0 8px 18px rgba(101,228,212,.16)!important}
+body.lini-theme-rose .app.dark-theme .feature-arrow,
+body.lini-theme-teal .app.dark-theme .feature-arrow{color:#172018!important}
+</style>
 </body></html>
