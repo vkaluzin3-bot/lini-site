@@ -546,7 +546,7 @@ body.lini-theme-teal .message-actions{--lime:#65e4d4}
   <button class="navitem active" onclick="showScreen('home',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.8A3.8 3.8 0 0 1 8.8 3h6.4A3.8 3.8 0 0 1 19 6.8v4.4a3.8 3.8 0 0 1-3.8 3.8H10l-4.5 3v-3.5A3.8 3.8 0 0 1 5 10.8z"/><path d="M9 8.5h6M9 11.5h3"/></svg></span>Чаты</button>
   <button class="navitem" onclick="showScreen('contacts',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3.1 2.3-4.7 5.5-4.7s5 1.6 5.5 4.7"/><path d="M16 6.2a2.8 2.8 0 0 1 0 5.4M17 15c2 .5 3.1 1.8 3.5 4"/></svg></span>Люди</button>
   <button class="navitem" onclick="showScreen('profile',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.7-3.6 3-5.4 7-5.4s6.3 1.8 7 5.4"/></svg></span>Профиль</button>
-  <button class="navitem" onclick="showScreen('settings',this)"><span class="nav-icon">⚙</span>Настройки</button>
+  <button class="navitem" onclick="showScreen('settings',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--paper)"/><circle cx="15" cy="12" r="2" fill="var(--paper)"/><circle cx="8" cy="18" r="2" fill="var(--paper)"/></svg></span>Настройки</button>
  </nav>
 
  <section class="newchat-overlay" id="newChatOverlay" onclick="if(event.target===this)closeNewChat()">
@@ -2356,8 +2356,8 @@ body{display:flex!important;justify-content:center!important;align-items:stretch
 <style id="lini-bottom-nav-compact">
 /* Compact bottom navigation: safe-area is included in total height. */
 .bottom{
-  height:calc(68px + env(safe-area-inset-bottom))!important;
-  min-height:calc(68px + env(safe-area-inset-bottom))!important;
+  height:calc(62px + env(safe-area-inset-bottom))!important;
+  min-height:calc(62px + env(safe-area-inset-bottom))!important;
   box-sizing:border-box!important;
   padding:5px 20px env(safe-area-inset-bottom)!important;
   align-items:center!important;
