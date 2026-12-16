@@ -452,8 +452,15 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function renderChats(rows){var list=el('chatList');list.innerHTML='';var count=el('home').querySelector('.section-count');if(count)count.textContent=String(rows.length).padStart(2,'0')+' ДИАЛОГОВ';if(!rows.length){list.innerHTML='<div class="empty">Пока нет диалогов. Нажми «+» и найди человека по никнейму.</div>';return;}rows.forEach(function(r){var item=document.createElement('div');item.className='chat';item.dataset.name=r.name.toLowerCase();item.dataset.type='personal';var av=document.createElement('div');av.className='avatar a1';safeText(av,initials(r.name));var main=document.createElement('div');main.className='chat-main';var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);var preview=document.createElement('div');preview.className='chat-preview';safeText(preview,r.data.lastMessage||'Начните разговор');main.append(name,preview);var meta=document.createElement('div');meta.className='chat-meta';safeText(meta,timeOf(r.data.updatedAt));item.append(av,main,meta);item.addEventListener('click',function(){openRealChat(r.id,r.other,r.name);});list.appendChild(item);});filterChats(el('search').value||'');}
   window.filterNewContacts=async function(q){var list=el('newContactList');list.innerHTML='';var term=(q||'').trim().replace(/^@/,'').toLowerCase();if(!term){var note=document.createElement('div');note.className='modal-note';note.textContent='Введи никнейм пользователя, например vlad.';list.appendChild(note);return;}if(!/^[a-zа-яё0-9_]{3,20}$/i.test(term)){var hint=document.createElement('div');hint.className='modal-note';hint.textContent='Никнейм должен содержать 3–20 символов.';list.appendChild(hint);return;}try{var snap=await db.collection('users').where('usernameLower','==',term).limit(10).get();var found=snap.docs.filter(function(d){return d.id!==uid;});if(!found.length){list.innerHTML='<div class="modal-note">Пользователь с таким никнеймом не найден.</div>';return;}found.forEach(function(d){var u=d.data(),name=u.displayName||u.username||'Пользователь';var b=document.createElement('button');b.className='modal-contact';var av=document.createElement('span');av.className='avatar a1';safeText(av,initials(name));var label=document.createElement('span');safeText(label,name+' · @'+(u.username||term));var arrow=document.createElement('b');safeText(arrow,'↗');b.append(av,label,arrow);b.addEventListener('click',function(){createOrOpenChat(d.id,name);});list.appendChild(b);});}catch(e){list.innerHTML='<div class="modal-note">Ошибка поиска: '+e.message+'</div>';}};
   async function createOrOpenChat(other,name){try{var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var p=d.data().participants||[];return p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){alert('Не удалось открыть диалог: '+e.message);}}
-  function openRealChat(chatId,other,name){activeChatId=chatId;activeOther=other;safeText(el('chatTitle'),name);safeText(el('chatAvatar'),initials(name));el('chatAvatar').className='avatar a1';el('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');var box=el('messages');box.innerHTML='';if(messageUnsub)messageUnsub();messageUnsub=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').onSnapshot(function(snap){box.innerHTML='';var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);snap.forEach(function(doc){var m=doc.data();var b=document.createElement('div');b.className='bubble'+(m.senderId===uid?' mine':'');if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}else{b.appendChild(document.createTextNode('[Вложение]'));}var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);box.appendChild(b);});if(window.liniScrollLatest)window.liniScrollLatest();},function(err){console.error(err);box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+err.message+'</div>';});}
+  function openRealChat(chatId,other,name){activeChatId=chatId;activeOther=other;safeText(el('chatTitle'),name);safeText(el('chatAvatar'),initials(name));el('chatAvatar').className='avatar a1';el('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');var box=el('messages');box.innerHTML='';if(messageUnsub)messageUnsub();messageUnsub=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').onSnapshot(function(snap){box.innerHTML='';var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);snap.forEach(function(doc){var m=doc.data();var b=document.createElement('div');b.className='bubble'+(m.senderId===uid?' mine':'');b.dataset.messageId=doc.id;b.dataset.messageType=m.type||'text';b.dataset.messageText=m.text||'';if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}else{b.appendChild(document.createTextNode('[Вложение]'));}var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);box.appendChild(b);});if(window.liniScrollLatest)window.liniScrollLatest();},function(err){console.error(err);box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+err.message+'</div>';});}
   window.openChat=function(name){var foundName=(name||'').trim();if(foundName)alert('Открой диалог через список аккаунтов LINI.');};
+  window.liniEditMessage=async function(messageId,newText){
+    if(!activeChatId||!uid||!messageId||!newText.trim())throw new Error('Нет активного сообщения.');
+    var ref=db.collection('chats').doc(activeChatId).collection('messages').doc(messageId);
+    var snap=await ref.get();
+    if(!snap.exists||snap.data().senderId!==uid)throw new Error('Можно редактировать только свои сообщения.');
+    await ref.update({text:newText.trim(),editedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  };
   window.sendMessage=async function(){var input=el('messageInput'),text=input.value.trim();if(!text||!activeChatId||!uid)return;input.disabled=true;try{var now=firebase.firestore.FieldValue.serverTimestamp();await db.collection('chats').doc(activeChatId).collection('messages').add({senderId:uid,text:text,type:'text',createdAt:now});await db.collection('chats').doc(activeChatId).update({lastMessage:text,updatedAt:now,lastMessageAt:now});input.value='';}catch(e){alert('Сообщение не отправлено: '+e.message);}finally{input.disabled=false;input.focus({preventScroll:true});}};
   window.sendPhoto=function(picker){alert('Отправка фотографий подключается отдельно. Сейчас работают текстовые сообщения.');picker.value='';};
   window.closeChat=(function(old){return function(){if(messageUnsub){messageUnsub();messageUnsub=null;}activeChatId=null;el('chatScreen').classList.remove('active');document.querySelector('.app').classList.remove('chat-open');document.activeElement&&document.activeElement.blur();};})();
@@ -1052,6 +1059,7 @@ input, textarea {
     overlay.innerHTML='<div class="message-actions" role="dialog" aria-label="Действия с сообщением">'+
       '<div class="message-actions-handle"></div>'+
       '<div class="message-actions-heading">ДЕЙСТВИЯ С СООБЩЕНИЕМ</div>'+
+      (message.classList.contains('mine') && message.dataset.messageId && message.dataset.messageType==='text' ? '<button class="message-action" data-action="edit"><span class="message-action-icon">✎</span><span>Редактировать</span></button>' : '')+
       '<button class="message-action" data-action="copy"><span class="message-action-icon">⌑</span><span>Копировать</span></button>'+
       '<div class="message-action-divider"></div>'+
       '<button class="message-action" data-action="mine"><span class="message-action-icon">×</span><span>Удалить у меня</span></button>'+
@@ -1060,7 +1068,18 @@ input, textarea {
       if(e.target===overlay){closeMessageActions();return;}
       var action=e.target.closest('[data-action]');
       if(!action) return;
-      if(action.dataset.action==='copy'){
+      if(action.dataset.action==='edit'){
+        var bubble=activeMessage;
+        var current=(bubble.dataset.messageText||'').trim();
+        var revised=window.prompt('Изменить сообщение',current);
+        if(revised!==null){
+          revised=revised.trim();
+          if(revised && revised!==current && typeof window.liniEditMessage==='function'){
+            window.liniEditMessage(bubble.dataset.messageId,revised).catch(function(err){alert('Не удалось изменить сообщение: '+err.message);});
+          }
+        }
+        closeMessageActions();
+      }else if(action.dataset.action==='copy'){
         var text=(activeMessage.innerText||'').replace(/\s*(сейчас|\d{1,2}:\d{2})\s*$/,'').trim();
         if(navigator.clipboard && navigator.clipboard.writeText){
           navigator.clipboard.writeText(text).catch(function(){});
@@ -1083,7 +1102,11 @@ input, textarea {
     var bubble=e.target.closest('#messages .bubble');
     if(!bubble || e.touches.length!==1) return;
     startPoint={x:e.touches[0].clientX,y:e.touches[0].clientY};
-    holdTimer=setTimeout(function(){showMessageActions(bubble);holdTimer=null;},520);
+    holdTimer=setTimeout(function(){
+      holdTimer=null;
+      if(navigator.vibrate) navigator.vibrate(12);
+      showMessageActions(bubble);
+    },520);
   },{passive:true});
   document.addEventListener('touchmove',function(e){
     if(!holdTimer || !startPoint || !e.touches.length) return;
