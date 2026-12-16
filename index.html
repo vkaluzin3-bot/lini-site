@@ -463,6 +463,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 <script id="lini-firestore-chat-backend">
 (function(){
   var uid=null,activeChatId=null,activeOther=null,messageUnsub=null,chatsUnsub=null;
+  window.liniGetActiveChatId=function(){return activeChatId;};
   var db=null,auth=null,profileUnsubs={},profileCache={},chatRows=[];
   function el(id){return document.getElementById(id);}
   function initials(name){return (name||'?').trim().charAt(0).toUpperCase();}
