@@ -298,7 +298,28 @@ body{background:#e3e8e1}
 @media(max-height:700px){.auth-top{margin-bottom:30px}.auth-intro{margin-bottom:19px}.auth-title{font-size:43px}.auth-copy{margin-top:10px}.auth-field input{height:47px}.auth-primary{height:49px}}
 </style>
 
-</head>
+<style id="lini-profile-and-edit-v1">
+.lini-dialog-backdrop{position:fixed;inset:0;z-index:140;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(16px + env(safe-area-inset-bottom));background:rgba(12,17,13,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lini-dialog{width:min(100%,410px);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:27px;padding:12px 17px 18px;box-shadow:0 22px 65px #0003;animation:actionsRise .2s ease-out}
+.lini-dialog-grabber{width:34px;height:4px;border-radius:8px;background:var(--muted);opacity:.4;margin:2px auto 18px}
+.lini-dialog-kicker{font-size:9px;letter-spacing:2px;color:var(--muted);font-weight:700;text-transform:uppercase;margin:0 4px 8px}
+.lini-dialog-title{font:700 25px/1.05 Manrope,sans-serif;letter-spacing:-1px;margin:0 4px 16px}
+.lini-edit-field{width:100%;min-height:92px;resize:vertical;border:1px solid var(--line);border-radius:15px;background:#e7ebe4;color:var(--ink);padding:13px;font:13px/1.5 inherit;outline:none}
+.lini-dialog-actions{display:flex;gap:8px;margin-top:13px}
+.lini-dialog-btn{flex:1;min-height:45px;border:0;border-radius:14px;background:#e5eae2;color:var(--ink);font-size:12px;font-weight:650}
+.lini-dialog-btn.primary{background:var(--lime);color:#202820}
+.lini-dialog-btn.danger{color:#b65d56;background:#f2e5e1}
+.lini-person-head{display:flex;align-items:center;gap:13px;padding:5px 3px 19px}
+.lini-person-head .avatar{width:60px;height:60px;font-size:20px}
+.lini-person-name{font:700 22px Manrope,sans-serif;letter-spacing:-.7px}
+.lini-person-nick{font-size:11px;color:var(--muted);margin-top:4px}
+.lini-person-action{width:100%;min-height:49px;display:flex;align-items:center;gap:12px;border:0;border-radius:15px;background:transparent;color:var(--ink);padding:0 10px;text-align:left;font-size:13px;font-weight:600}
+.lini-person-action:active{background:#e5eae2}
+.lini-person-action .action-icon{width:32px;height:32px;border-radius:11px;background:#e5eae2;display:grid;place-items:center;color:#718365}
+.lini-person-action.danger{color:#b65d56}
+.lini-person-action.danger .action-icon{background:#f2e5e1;color:#b65d56}
+.lini-dialog-note{font-size:10px;line-height:1.45;color:var(--muted);padding:10px 4px 0}
+</style></head>
 <body>
 <div class="app">
 
@@ -385,7 +406,7 @@ body{background:#e3e8e1}
  </section>
 
  <section class="chat-screen" id="chatScreen">
-  <div class="chat-top"><button class="back" onclick="closeChat()">‹</button><div class="avatar a1" id="chatAvatar"></div><div><div class="chat-top-name" id="chatTitle">Диалог</div><div class="online"></div></div><button class="more">···</button></div>
+  <div class="chat-top"><button class="back" onclick="closeChat()">‹</button><div class="avatar a1" id="chatAvatar"></div><div><div class="chat-top-name" id="chatTitle">Диалог</div><div class="online"></div></div><button class="more" type="button" onclick="window.liniShowCurrentPersonProfile&&window.liniShowCurrentPersonProfile()">···</button></div>
   <div class="messages" id="messages"></div>
   <div class="composer">
    <input type="file" id="photoPicker" accept="image/*" hidden onchange="sendPhoto(this)">
@@ -434,7 +455,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   async function loadProfile(){try{var snap=await db.collection('users').doc(uid).get();var d=snap.exists?snap.data():{};var name=d.displayName||userEmailName();el('profileNameInput').value=name;el('profileUsernameInput').value=d.username||'';safeText(el('profileAvatar'),initials(name));el('headerProfileAvatar').textContent=initials(name);el('profileSaveHint').textContent='Аккаунт: '+(d.email||auth.currentUser.email);}catch(e){console.error(e);}}
   function userEmailName(){return (auth.currentUser.email||'Пользователь').split('@')[0];}
   window.saveProfile=async function(){if(!uid)return;var name=el('profileNameInput').value.trim(),username=el('profileUsernameInput').value.trim().replace(/^@/,'');var lower=username.toLowerCase();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){el('profileSaveHint').textContent='Никнейм: 3–20 символов, буквы, цифры или _. ';return;}try{var taken=await db.collection('users').where('usernameLower','==',lower).limit(2).get();if(taken.docs.some(function(d){return d.id!==uid;})){el('profileSaveHint').textContent='Этот никнейм уже занят. Выбери другой.';return;}await db.collection('users').doc(uid).set({uid:uid,displayName:name,username:username,usernameLower:lower,email:auth.currentUser.email},{merge:true});safeText(el('profileAvatar'),initials(name));el('headerProfileAvatar').textContent=initials(name);el('profileSaveHint').textContent='Изменения сохранены.';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;}};
-  function watchChats(){if(chatsUnsub)chatsUnsub();chatsUnsub=db.collection('chats').where('participants','array-contains',uid).onSnapshot(async function(snap){var rows=[];for(var doc of snap.docs){var d=doc.data();var other=(d.participants||[]).find(function(x){return x!==uid;});if(!other)continue;var u=await db.collection('users').doc(other).get();var ud=u.exists?u.data():{};rows.push({id:doc.id,data:d,other:other,name:ud.displayName||ud.email||'Пользователь',email:ud.email||'',username:ud.username||''});}rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});renderChats(rows);renderPeople(rows);},function(err){console.error('chats',err);});}
+  function watchChats(){if(chatsUnsub)chatsUnsub();chatsUnsub=db.collection('chats').where('participants','array-contains',uid).onSnapshot(async function(snap){var rows=[];for(var doc of snap.docs){var d=doc.data();var other=(d.participants||[]).find(function(x){return x!==uid;});if(!other)continue;var u=await db.collection('users').doc(other).get();var ud=u.exists?u.data():{};var hidden=await db.collection('users').doc(uid).collection('hiddenChats').doc(doc.id).get();if(hidden.exists)continue;rows.push({id:doc.id,data:d,other:other,name:ud.displayName||ud.email||'Пользователь',email:ud.email||'',username:ud.username||''});}rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});renderChats(rows);renderPeople(rows);},function(err){console.error('chats',err);});}
   function renderPeople(rows){
     var list=el('contactsList');if(!list)return;list.innerHTML='';
     if(!rows.length){list.innerHTML='<div class="empty">Пока здесь никого нет. Найди человека через кнопку «+» и начни диалог.</div>';return;}
@@ -445,7 +466,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);
       var note=document.createElement('div');note.className='chat-preview';safeText(note,'@'+(r.username||'участник LINI'));
       main.append(name,note);item.append(av,main);
-      item.addEventListener('click',function(){openRealChat(r.id,r.other,r.name);});
+      item.addEventListener('click',function(){window.liniOpenPersonProfile({chatId:r.id,id:r.other,name:r.name,username:r.username||''});});
       list.appendChild(item);
     });
   }
@@ -463,6 +484,36 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   };
   window.sendMessage=async function(){var input=el('messageInput'),text=input.value.trim();if(!text||!activeChatId||!uid)return;input.disabled=true;try{var now=firebase.firestore.FieldValue.serverTimestamp();await db.collection('chats').doc(activeChatId).collection('messages').add({senderId:uid,text:text,type:'text',createdAt:now});await db.collection('chats').doc(activeChatId).update({lastMessage:text,updatedAt:now,lastMessageAt:now});input.value='';}catch(e){alert('Сообщение не отправлено: '+e.message);}finally{input.disabled=false;input.focus({preventScroll:true});}};
   window.sendPhoto=function(picker){alert('Отправка фотографий подключается отдельно. Сейчас работают текстовые сообщения.');picker.value='';};
+  var selectedPerson=null;
+  window.liniOpenPersonProfile=function(person){
+    selectedPerson=person;
+    var old=document.getElementById('liniPersonDialog');if(old)old.remove();
+    var overlay=document.createElement('div');overlay.className='lini-dialog-backdrop';overlay.id='liniPersonDialog';
+    var initial=(person.name||'?').trim().charAt(0).toUpperCase();
+    overlay.innerHTML='<section class="lini-dialog" role="dialog" aria-modal="true"><div class="lini-dialog-grabber"></div><div class="lini-dialog-kicker">LINI / ПРОФИЛЬ</div><div class="lini-person-head"><div class="avatar a1">'+initial+'</div><div><div class="lini-person-name"></div><div class="lini-person-nick"></div></div></div><button class="lini-person-action" data-act="write"><span class="action-icon">↗</span>Написать</button><button class="lini-person-action" data-act="remove"><span class="action-icon">×</span>Удалить контакт</button><button class="lini-person-action danger" data-act="block"><span class="action-icon">⊘</span>Заблокировать</button><div class="lini-dialog-note">Блокировка должна также ограничивать отправку сообщений на уровне правил Firestore.</div></section>';
+    overlay.querySelector('.lini-person-name').textContent=person.name||'Пользователь';
+    overlay.querySelector('.lini-person-nick').textContent=person.username?'@'+person.username:'Участник LINI';
+    overlay.addEventListener('click',async function(e){
+      if(e.target===overlay){overlay.remove();return;}
+      var btn=e.target.closest('[data-act]');if(!btn)return;
+      if(btn.dataset.act==='write'){overlay.remove();openRealChat(person.chatId,person.id,person.name);return;}
+      btn.disabled=true;
+      try{
+        if(btn.dataset.act==='remove'){
+          await db.collection('users').doc(uid).collection('hiddenChats').doc(person.chatId).set({chatId:person.chatId,other:person.id,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        }else if(btn.dataset.act==='block'){
+          await db.collection('users').doc(uid).collection('blockedUsers').doc(person.id).set({uid:person.id,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        }
+        overlay.remove();
+        if(btn.dataset.act==='block'&&activeOther===person.id)window.closeChat();
+        watchChats();
+      }catch(err){btn.disabled=false;var note=overlay.querySelector('.lini-dialog-note');note.textContent='Не удалось выполнить действие: '+err.message;}
+    });
+    document.body.appendChild(overlay);
+  };
+  window.liniShowCurrentPersonProfile=function(){
+    if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
+  };
   window.closeChat=(function(old){return function(){if(messageUnsub){messageUnsub();messageUnsub=null;}activeChatId=null;el('chatScreen').classList.remove('active');document.querySelector('.app').classList.remove('chat-open');document.activeElement&&document.activeElement.blur();};})();
 })();
 </script>
@@ -1031,6 +1082,21 @@ input, textarea {
   if(document.readyState!=='loading') restoreProfile();
 
   // Block the iOS long-press text menu outside editable fields.
+  window.liniShowEditDialog=function(messageId,current){
+    var old=document.getElementById('liniEditDialog');if(old)old.remove();
+    var overlay=document.createElement('div');overlay.className='lini-dialog-backdrop';overlay.id='liniEditDialog';
+    overlay.innerHTML='<section class="lini-dialog" role="dialog" aria-modal="true"><div class="lini-dialog-grabber"></div><div class="lini-dialog-kicker">LINI / СООБЩЕНИЕ</div><h2 class="lini-dialog-title">Изменить текст</h2><textarea class="lini-edit-field" maxlength="4000"></textarea><div class="lini-dialog-actions"><button class="lini-dialog-btn" data-close>Отмена</button><button class="lini-dialog-btn primary" data-save>Сохранить</button></div></section>';
+    var field=overlay.querySelector('textarea');field.value=current;
+    overlay.addEventListener('click',function(e){
+      if(e.target===overlay||e.target.closest('[data-close]')){overlay.remove();return;}
+      if(e.target.closest('[data-save]')){
+        var value=field.value.trim();if(!value||value===current){overlay.remove();return;}
+        var save=e.target.closest('[data-save]');save.disabled=true;save.textContent='Сохраняем…';
+        window.liniEditMessage(messageId,value).then(function(){overlay.remove();}).catch(function(err){save.disabled=false;save.textContent='Сохранить';var note=overlay.querySelector('.lini-dialog-note');if(!note){note=document.createElement('div');note.className='lini-dialog-note';overlay.querySelector('.lini-dialog').appendChild(note);}note.textContent='Не удалось сохранить: '+err.message;});
+      }
+    });
+    document.body.appendChild(overlay);setTimeout(function(){field.focus();},80);
+  };
   document.addEventListener('contextmenu',function(e){
     if(!e.target.closest('input,textarea,[contenteditable="true"]')) e.preventDefault();
   });
@@ -1071,14 +1137,8 @@ input, textarea {
       if(action.dataset.action==='edit'){
         var bubble=activeMessage;
         var current=(bubble.dataset.messageText||'').trim();
-        var revised=window.prompt('Изменить сообщение',current);
-        if(revised!==null){
-          revised=revised.trim();
-          if(revised && revised!==current && typeof window.liniEditMessage==='function'){
-            window.liniEditMessage(bubble.dataset.messageId,revised).catch(function(err){alert('Не удалось изменить сообщение: '+err.message);});
-          }
-        }
         closeMessageActions();
+        if(typeof window.liniShowEditDialog==='function')window.liniShowEditDialog(bubble.dataset.messageId,current);
       }else if(action.dataset.action==='copy'){
         var text=(activeMessage.innerText||'').replace(/\s*(сейчас|\d{1,2}:\d{2})\s*$/,'').trim();
         if(navigator.clipboard && navigator.clipboard.writeText){
