@@ -235,8 +235,9 @@ body{background:#e3e8e1}
   animation:actionsRise .22s cubic-bezier(.2,.8,.2,1);
 }
 .message-actions-handle{
-  width:34px;height:4px;border-radius:9px;background:var(--muted);
-  opacity:.38;margin:2px auto 13px;
+  width:48px;height:6px;border-radius:9px;background:var(--muted);
+  opacity:.42;margin:2px auto 13px;
+  touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
 }
 .message-actions-heading{
   padding:0 13px 10px;color:var(--muted);
@@ -1224,6 +1225,43 @@ input, textarea {
       }
     });
     document.body.appendChild(overlay);
+    enableMessageSheetSwipe(overlay);
+  }
+  function enableMessageSheetSwipe(overlay){
+    var panel=overlay.querySelector('.message-actions');
+    var handle=overlay.querySelector('.message-actions-handle');
+    if(!panel||!handle)return;
+    var startY=0,lastY=0,dragging=false;
+    handle.addEventListener('touchstart',function(e){
+      if(!e.touches||e.touches.length!==1)return;
+      startY=lastY=e.touches[0].clientY;
+      dragging=true;
+      panel.style.transition='none';
+    },{passive:true});
+    handle.addEventListener('touchmove',function(e){
+      if(!dragging||!e.touches||!e.touches.length)return;
+      lastY=e.touches[0].clientY;
+      var distance=Math.max(0,lastY-startY);
+      panel.style.transform='translateY('+distance+'px)';
+      if(e.cancelable)e.preventDefault();
+    },{passive:false});
+    function finish(){
+      if(!dragging)return;
+      dragging=false;
+      var distance=lastY-startY;
+      panel.style.transition='transform .22s ease';
+      if(distance>75){
+        panel.style.transform='translateY(45px)';
+        overlay.style.transition='opacity .18s ease';
+        overlay.style.opacity='0';
+        setTimeout(function(){closeMessageActions();},180);
+      }else{
+        panel.style.transform='';
+        setTimeout(function(){panel.style.transition='';},230);
+      }
+    }
+    handle.addEventListener('touchend',finish,{passive:true});
+    handle.addEventListener('touchcancel',finish,{passive:true});
   }
   document.addEventListener('contextmenu',function(e){
     var bubble=e.target.closest('#messages .bubble');
