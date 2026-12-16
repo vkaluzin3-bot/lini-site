@@ -773,6 +773,30 @@ body { overscroll-behavior:none; }
 }
 .app.chat-open .bottom { display:none !important; }
 
+/* LINI chat must fully cover the home screen during iOS keyboard viewport changes.
+   The fixed backdrop fills any gap Safari leaves between the visual viewport and keyboard. */
+.app.chat-open {
+  overflow:visible !important;
+}
+.app.chat-open::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:39;
+  display:block;
+  background:var(--paper);
+  pointer-events:none;
+}
+.app.chat-open .chat-screen {
+  z-index:40 !important;
+  background:var(--paper) !important;
+  isolation:isolate;
+}
+.app.chat-open .chat-screen .composer {
+  background:var(--paper) !important;
+}
+
+
 /* The chat follows the actually visible Safari viewport when the keyboard opens. */
 .chat-screen {
   display:none; flex-direction:column; position:fixed !important;
