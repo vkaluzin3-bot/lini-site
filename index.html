@@ -1963,4 +1963,123 @@ body.lini-theme-teal .app.dark-theme .compose{box-shadow:0 8px 18px rgba(101,228
 body.lini-theme-rose .app.dark-theme .feature-arrow,
 body.lini-theme-teal .app.dark-theme .feature-arrow{color:#172018!important}
 </style>
+
+<style id="lini-rose-teal-palette-cleanup">
+/* Full palette cleanup: remove inherited olive/green surfaces from rose and teal. */
+body.lini-theme-teal .app.dark-theme{
+ --paper:#0c171b!important;--ink:#e8f5f4!important;--muted:#91aaad!important;
+ --line:rgba(155,215,220,.14)!important;--sheet:#14262b!important;
+ --surface:#192d32!important;--field:#172a2f!important;--navbg:rgba(12,23,27,.98)!important;
+ --lime:#65e4d4!important;
+}
+body.lini-theme-rose .app.dark-theme{
+ --paper:#171019!important;--ink:#f5eaf2!important;--muted:#b9a2b4!important;
+ --line:rgba(232,180,216,.14)!important;--sheet:#271c29!important;
+ --surface:#302333!important;--field:#291f2c!important;--navbg:rgba(23,16,25,.98)!important;
+ --lime:#ff8bc5!important;
+}
+/* Teal: cool blue-green charcoal surfaces, never olive. */
+body.lini-theme-teal .app.dark-theme .theme-option,
+body.lini-theme-teal .app.dark-theme .profile-card,
+body.lini-theme-teal .app.dark-theme .profile-panel,
+body.lini-theme-teal .app.dark-theme .profile-screen-card,
+body.lini-theme-teal .app.dark-theme #profile > div[style],
+body.lini-theme-teal .app.dark-theme .newchat-panel,
+body.lini-theme-teal .app.dark-theme .lini-dialog,
+body.lini-theme-teal .app.dark-theme .bubble:not(.mine),
+body.lini-theme-teal .app.dark-theme .composer .attach,
+body.lini-theme-teal .app.dark-theme .back,
+body.lini-theme-teal .app.dark-theme .iconbtn,
+body.lini-theme-teal .app.dark-theme .search,
+body.lini-theme-teal .app.dark-theme .modal-search,
+body.lini-theme-teal .app.dark-theme .composer input,
+body.lini-theme-teal .app.dark-theme .filter:not(.active),
+body.lini-theme-teal .app.dark-theme .message-reaction-picker,
+body.lini-theme-teal .app.dark-theme .message-reaction-chip,
+body.lini-theme-teal .app.dark-theme .lini-dialog-btn,
+body.lini-theme-teal .app.dark-theme .lini-person-action .action-icon{
+ background-color:#192d32!important;color:#e8f5f4!important;border-color:rgba(155,215,220,.15)!important;
+}
+body.lini-theme-teal .app.dark-theme .bubble:not(.mine){background:#20363a!important}
+body.lini-theme-teal .app.dark-theme .theme-option.active{background:#1b3439!important;border-color:#65e4d4!important}
+body.lini-theme-teal .app.dark-theme .feature{background:linear-gradient(125deg,#0d2025,#16383d)!important}
+body.lini-theme-teal .app.dark-theme .navitem.active .nav-icon{background:#1d4145!important;color:#65e4d4!important}
+body.lini-theme-teal .app.dark-theme .filter.active{background:#d9f7f2!important;color:#102124!important;border-color:#d9f7f2!important}
+body.lini-theme-teal .app.dark-theme .modal-close,
+body.lini-theme-teal .app.dark-theme .lini-dialog-btn{background:#244047!important;color:#e8f5f4!important}
+body.lini-theme-teal .app.dark-theme .lini-dialog-btn.primary{background:#65e4d4!important;color:#102124!important}
+body.lini-theme-teal .app.dark-theme .modal-grabber,
+body.lini-theme-teal .app.dark-theme .lini-dialog-grabber{background:#54777b!important}
+body.lini-theme-teal .app.dark-theme .chat-preview,
+body.lini-theme-teal .app.dark-theme .chat-meta,
+body.lini-theme-teal .app.dark-theme .online,
+body.lini-theme-teal .app.dark-theme .theme-option small{color:#9bb4b6!important}
+body.lini-theme-teal .app.dark-theme .chat{border-bottom-color:rgba(155,215,220,.13)!important}
+body.lini-theme-teal .app.dark-theme .compose,
+body.lini-theme-teal .app.dark-theme .send,
+body.lini-theme-teal .app.dark-theme .feature-arrow,
+body.lini-theme-teal .app.dark-theme .bubble.mine{background:#65e4d4!important;color:#102124!important}
+body.lini-theme-teal .app.dark-theme .section-mark{border-color:#65e4d4!important}
+body.lini-theme-teal .app.dark-theme .section-mark:after{background:#65e4d4!important}
+
+/* Rose: plum-charcoal surfaces, never olive. */
+body.lini-theme-rose .app.dark-theme .theme-option,
+body.lini-theme-rose .app.dark-theme .profile-card,
+body.lini-theme-rose .app.dark-theme .profile-panel,
+body.lini-theme-rose .app.dark-theme .profile-screen-card,
+body.lini-theme-rose .app.dark-theme #profile > div[style],
+body.lini-theme-rose .app.dark-theme .newchat-panel,
+body.lini-theme-rose .app.dark-theme .lini-dialog,
+body.lini-theme-rose .app.dark-theme .bubble:not(.mine),
+body.lini-theme-rose .app.dark-theme .composer .attach,
+body.lini-theme-rose .app.dark-theme .back,
+body.lini-theme-rose .app.dark-theme .iconbtn,
+body.lini-theme-rose .app.dark-theme .search,
+body.lini-theme-rose .app.dark-theme .modal-search,
+body.lini-theme-rose .app.dark-theme .composer input,
+body.lini-theme-rose .app.dark-theme .filter:not(.active),
+body.lini-theme-rose .app.dark-theme .message-reaction-picker,
+body.lini-theme-rose .app.dark-theme .message-reaction-chip,
+body.lini-theme-rose .app.dark-theme .lini-dialog-btn,
+body.lini-theme-rose .app.dark-theme .lini-person-action .action-icon{
+ background-color:#302333!important;color:#f5eaf2!important;border-color:rgba(232,180,216,.15)!important;
+}
+body.lini-theme-rose .app.dark-theme .bubble:not(.mine){background:#392b3b!important}
+body.lini-theme-rose .app.dark-theme .theme-option.active{background:#38263a!important;border-color:#ff8bc5!important}
+body.lini-theme-rose .app.dark-theme .feature{background:linear-gradient(125deg,#1d1220,#3b2540)!important}
+body.lini-theme-rose .app.dark-theme .navitem.active .nav-icon{background:#4b2c49!important;color:#ff8bc5!important}
+body.lini-theme-rose .app.dark-theme .filter.active{background:#ffe0f0!important;color:#281629!important;border-color:#ffe0f0!important}
+body.lini-theme-rose .app.dark-theme .modal-close,
+body.lini-theme-rose .app.dark-theme .lini-dialog-btn{background:#49334a!important;color:#f5eaf2!important}
+body.lini-theme-rose .app.dark-theme .lini-dialog-btn.primary{background:#ff8bc5!important;color:#241421!important}
+body.lini-theme-rose .app.dark-theme .modal-grabber,
+body.lini-theme-rose .app.dark-theme .lini-dialog-grabber{background:#806783!important}
+body.lini-theme-rose .app.dark-theme .chat-preview,
+body.lini-theme-rose .app.dark-theme .chat-meta,
+body.lini-theme-rose .app.dark-theme .online,
+body.lini-theme-rose .app.dark-theme .theme-option small{color:#c1aabe!important}
+body.lini-theme-rose .app.dark-theme .chat{border-bottom-color:rgba(232,180,216,.13)!important}
+body.lini-theme-rose .app.dark-theme .compose,
+body.lini-theme-rose .app.dark-theme .send,
+body.lini-theme-rose .app.dark-theme .feature-arrow,
+body.lini-theme-rose .app.dark-theme .bubble.mine{background:#ff8bc5!important;color:#241421!important}
+body.lini-theme-rose .app.dark-theme .section-mark{border-color:#ff8bc5!important}
+body.lini-theme-rose .app.dark-theme .section-mark:after{background:#ff8bc5!important}
+
+/* The account/edit sheets are mounted on body, outside .app. */
+body.lini-theme-teal .lini-dialog{background:#192d32!important;color:#e8f5f4!important;border-color:rgba(155,215,220,.15)!important}
+body.lini-theme-teal .lini-edit-field{background:#172a2f!important;color:#e8f5f4!important;border-color:rgba(155,215,220,.15)!important}
+body.lini-theme-teal .lini-dialog-btn{background:#244047!important;color:#e8f5f4!important}
+body.lini-theme-teal .lini-dialog-btn.primary{background:#65e4d4!important;color:#102124!important}
+body.lini-theme-teal .lini-person-action .action-icon{background:#244047!important;color:#65e4d4!important}
+body.lini-theme-rose .lini-dialog{background:#302333!important;color:#f5eaf2!important;border-color:rgba(232,180,216,.15)!important}
+body.lini-theme-rose .lini-edit-field{background:#291f2c!important;color:#f5eaf2!important;border-color:rgba(232,180,216,.15)!important}
+body.lini-theme-rose .lini-dialog-btn{background:#49334a!important;color:#f5eaf2!important}
+body.lini-theme-rose .lini-dialog-btn.primary{background:#ff8bc5!important;color:#241421!important}
+body.lini-theme-rose .lini-person-action .action-icon{background:#49334a!important;color:#ff8bc5!important}
+
+/* Match iPhone browser/status area to the new palettes. */
+body.lini-theme-teal,html:has(body.lini-theme-teal){background:#0c171b!important}
+body.lini-theme-rose,html:has(body.lini-theme-rose){background:#171019!important}
+</style>
 </body></html>
