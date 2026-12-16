@@ -1502,7 +1502,7 @@ input, textarea {
   // Set this to the deployed lini-media Worker URL after the R2 bucket is connected.
   window.LINI_MEDIA_API=window.LINI_MEDIA_API||'';
   var mediaCache=new Map();
-  function api(){return String(window.LINI_MEDIA_API||'').replace(/\\/$/,'');}
+  function api(){var value=String(window.LINI_MEDIA_API||'');return value.endsWith('/')?value.slice(0,-1):value;}
   async function token(){
     var user=window.liniAuth&&window.liniAuth.currentUser;
     if(!user)throw new Error('Войди в LINI, чтобы отправлять фотографии.');
