@@ -2427,4 +2427,50 @@ body{display:flex!important;justify-content:center!important;align-items:stretch
 body.lini-theme-rose .newchat-panel .modal-search{border-color:rgba(255,139,197,.18)!important}
 body.lini-theme-teal .newchat-panel .modal-search{border-color:rgba(101,228,212,.18)!important}
 </style>
+
+<style id="lini-rose-teal-final-accent-pass">
+/* Final accent pass: remove the original lime/olive tint from every visible home-screen detail. */
+body.lini-theme-rose .app.dark-theme{
+ --lime:#ff8bc5!important;
+}
+body.lini-theme-teal .app.dark-theme{
+ --lime:#65e4d4!important;
+}
+body.lini-theme-rose .app.dark-theme h1 em{color:#b9a5b5!important}
+body.lini-theme-teal .app.dark-theme h1 em{color:#9bb2b4!important}
+
+/* Home screen brand and decorative dialog mark. */
+body.lini-theme-rose .app.dark-theme .brand-mark,
+body.lini-theme-rose .app.dark-theme .brand-mark svg,
+body.lini-theme-rose .app.dark-theme .auth-brand-mark{filter:hue-rotate(285deg) saturate(1.25)!important}
+body.lini-theme-teal .app.dark-theme .brand-mark,
+body.lini-theme-teal .app.dark-theme .brand-mark svg,
+body.lini-theme-teal .app.dark-theme .auth-brand-mark{filter:hue-rotate(145deg) saturate(1.15)!important}
+body.lini-theme-rose .app.dark-theme .card-symbol span:nth-child(2){background:#382536!important;border-color:#ff8bc5!important}
+body.lini-theme-rose .app.dark-theme .card-symbol span:first-child{border-color:#e4cddd!important}
+body.lini-theme-rose .app.dark-theme .card-symbol span:first-child:after{border-left-color:#e4cddd!important}
+body.lini-theme-rose .app.dark-theme .card-symbol i{background:#ff8bc5!important;box-shadow:0 0 10px #ff8bc588!important}
+body.lini-theme-teal .app.dark-theme .card-symbol span:nth-child(2){background:#20383a!important;border-color:#65e4d4!important}
+body.lini-theme-teal .app.dark-theme .card-symbol span:first-child{border-color:#c5e1df!important}
+body.lini-theme-teal .app.dark-theme .card-symbol span:first-child:after{border-left-color:#c5e1df!important}
+body.lini-theme-teal .app.dark-theme .card-symbol i{background:#65e4d4!important;box-shadow:0 0 10px #65e4d488!important}
+
+/* Search, section marker, filters and bottom navigation use the active theme accent. */
+body.lini-theme-rose .app.dark-theme .section-mark{border-color:#ff8bc5!important}
+body.lini-theme-rose .app.dark-theme .section-mark:after{background:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme .section-mark{border-color:#65e4d4!important}
+body.lini-theme-teal .app.dark-theme .section-mark:after{background:#65e4d4!important}
+body.lini-theme-rose .app.dark-theme .navitem.active,
+body.lini-theme-rose .app.dark-theme .navitem.active svg{color:#ff8bc5!important;stroke:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme .navitem.active,
+body.lini-theme-teal .app.dark-theme .navitem.active svg{color:#65e4d4!important;stroke:#65e4d4!important}
+body.lini-theme-rose .app.dark-theme .navitem.active .nav-icon{background:#43263b!important;color:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme .navitem.active .nav-icon{background:#1d3d40!important;color:#65e4d4!important}
+body.lini-theme-rose .app.dark-theme .search svg,
+body.lini-theme-rose .app.dark-theme .iconbtn svg{color:#c6aebe!important;stroke:currentColor!important}
+body.lini-theme-teal .app.dark-theme .search svg,
+body.lini-theme-teal .app.dark-theme .iconbtn svg{color:#a5c1c1!important;stroke:currentColor!important}
+body.lini-theme-rose .app.dark-theme .filter.active{background:#ff8bc5!important;border-color:#ff8bc5!important;color:#241421!important}
+body.lini-theme-teal .app.dark-theme .filter.active{background:#65e4d4!important;border-color:#65e4d4!important;color:#102124!important}
+</style>
 </body></html>
