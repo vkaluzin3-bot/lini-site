@@ -902,6 +902,43 @@ html, body {
   touch-action:pan-y;
 }
 .app { touch-action:pan-y; }
+
+/* Mobile width guard: keep the app flush with the viewport. */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{min-width:0}
+.app{flex:0 0 100%;width:100%;min-width:0;max-width:430px;margin-left:auto;margin-right:auto}
+/* LINI message-size slider: soft rounded track and theme-matched thumb. */
+.message-size-control input{
+ -webkit-appearance:none;appearance:none;
+ display:block;flex:1;min-width:0;width:100%;height:34px;
+ margin:0;padding:0;background:transparent;cursor:pointer;touch-action:pan-y;
+ accent-color:var(--lime);
+}
+.message-size-control input::-webkit-slider-runnable-track{
+ height:9px;border-radius:999px;
+ background:var(--line);
+ border:1px solid rgba(140,150,145,.18);
+}
+.message-size-control input::-webkit-slider-thumb{
+ -webkit-appearance:none;appearance:none;
+ width:23px;height:23px;margin-top:-8px;border-radius:50%;
+ background:var(--lime);border:3px solid var(--paper);
+ box-shadow:0 2px 9px rgba(0,0,0,.2);
+}
+.message-size-control input::-moz-range-track{
+ height:9px;border-radius:999px;background:var(--line);
+ border:1px solid rgba(140,150,145,.18);
+}
+.message-size-control input::-moz-range-thumb{
+ width:17px;height:17px;border-radius:50%;
+ background:var(--lime);border:3px solid var(--paper);
+ box-shadow:0 2px 9px rgba(0,0,0,.2);
+}
+body.lini-theme-rose .message-size-control input::-webkit-slider-thumb{background:#ff8bc5}
+body.lini-theme-teal .message-size-control input::-webkit-slider-thumb{background:#65e4d4}
+body.lini-theme-rose .message-size-control input::-moz-range-thumb{background:#ff8bc5}
+body.lini-theme-teal .message-size-control input::-moz-range-thumb{background:#65e4d4}
+
 /* Keep controls responsive without enabling Safari's double-tap zoom gesture. */
 button, a, input, textarea, select, label {touch-action:pan-y;}
 body { overscroll-behavior:none; }
