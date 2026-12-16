@@ -343,10 +343,10 @@ html.lini-auth-pending body{background:#111512!important}html.lini-auth-pending 
 <style id="lini-photo-viewer-v1">
 #liniPhotoViewer{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:calc(58px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));background:rgba(8,13,9,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
 #liniPhotoViewer.is-open{opacity:1;visibility:visible;pointer-events:auto}
-#liniPhotoViewer .lini-photo-viewer-image{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 18px 70px #0008;user-select:none;-webkit-user-drag:none;touch-action:none;transform:translate3d(0,0,0) scale(1);transform-origin:center center;will-change:transform;cursor:grab}#liniPhotoViewer{overflow:hidden;touch-action:none;overscroll-behavior:contain}
-#liniPhotoViewer .lini-photo-viewer-close{position:absolute;top:calc(12px + env(safe-area-inset-top));right:16px;width:44px;height:44px;border:1px solid rgba(220,239,205,.2);border-radius:50%;background:#202a22;color:#e5f2df;font:300 31px/1 system-ui;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#liniPhotoViewer .lini-photo-viewer-image{position:relative;z-index:1;display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 18px 70px #0008;user-select:none;-webkit-user-drag:none;touch-action:none;transform:translate3d(0,0,0) scale(1);transform-origin:center center;will-change:transform;cursor:grab}#liniPhotoViewer{overflow:hidden;touch-action:none;overscroll-behavior:contain}
+#liniPhotoViewer .lini-photo-viewer-close{position:absolute;z-index:30;top:calc(12px + env(safe-area-inset-top));right:16px;width:44px;height:44px;border:1px solid rgba(220,239,205,.2);border-radius:50%;background:#202a22;color:#e5f2df;font:300 31px/1 system-ui;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;pointer-events:auto;isolation:isolate}
 #liniPhotoViewer .lini-photo-viewer-close:active{transform:scale(.94);background:#303d31}
-#liniPhotoViewer .lini-photo-viewer-hint{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(235,243,231,.55);font:11px/1.4 system-ui;letter-spacing:.04em;pointer-events:none}
+#liniPhotoViewer .lini-photo-viewer-hint{position:absolute;z-index:10;bottom:calc(12px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(235,243,231,.55);font:11px/1.4 system-ui;letter-spacing:.04em;pointer-events:none}
 #messages img.lini-message-image{cursor:zoom-in}
 @media(prefers-reduced-motion:reduce){#liniPhotoViewer{transition:none}}
 </style>
@@ -366,8 +366,8 @@ html.lini-auth-pending body{background:#111512!important}html.lini-auth-pending 
 
 <style id="lini-reply-message-v1">
 .composer{position:relative;flex-wrap:wrap}
-.reply-composer-preview{flex:0 0 100%;width:100%;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 12px 9px;margin:0 0 1px;border:1px solid rgba(201,231,122,.13);border-radius:15px;background:#1c241e;box-sizing:border-box}
-.reply-composer-preview[hidden]{display:none}
+.reply-composer-preview{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:10px;width:100%;min-width:0;box-sizing:border-box;padding:10px 12px 9px;margin:0 0 2px;border:1px solid rgba(201,231,122,.13);border-radius:15px;background:#1c241e}
+.reply-composer-preview[hidden]{display:none!important}
 .reply-composer-accent{width:3px;align-self:stretch;min-height:30px;border-radius:4px;background:#c9e77a;flex:none}
 .reply-composer-copy{min-width:0;flex:1}
 .reply-composer-label{font-size:9px;letter-spacing:1.4px;font-weight:800;color:#c9e77a;margin-bottom:3px}
@@ -381,6 +381,17 @@ html.lini-auth-pending body{background:#111512!important}html.lini-auth-pending 
 .bubble.mine .message-reply-meta{color:#536b32}
 .reply-target-flash{outline:2px solid #c9e77a;outline-offset:3px;transition:outline-color .3s ease}
 .app.dark-theme .reply-composer-preview{background:#202923;border-color:rgba(201,231,122,.15)}
+.reply-action-icon{display:grid!important;place-items:center;color:#c9e77a!important}
+.reply-action-icon svg{display:block;width:19px;height:19px}
+/* Stable two-row composer: reply context always sits above the input, never below it. */
+.chat-screen .composer{display:grid!important;grid-template-columns:42px minmax(0,1fr) 47px;grid-template-rows:auto 48px;grid-template-areas:"reply reply reply" "attach input send";align-items:center;column-gap:8px;row-gap:7px;flex-wrap:initial!important}
+.chat-screen .composer .reply-composer-preview{grid-area:reply;align-self:stretch}
+.chat-screen .composer .attach{grid-area:attach}
+.chat-screen .composer #messageInput{grid-area:input;width:100%;min-width:0}
+.chat-screen .composer .send{grid-area:send}
+@media(max-width:380px){.chat-screen .composer{grid-template-columns:38px minmax(0,1fr) 43px}}
+/* Remove the app transform that made fixed chat screens follow the page instead of Safari's viewport. */
+.app{animation:none!important;transform:none!important;filter:none!important;perspective:none!important;contain:none!important}
 </style>
 </head>
 <body>
@@ -1314,7 +1325,7 @@ input, textarea {
     overlay.innerHTML='<div class="message-actions" role="dialog" aria-label="Действия с сообщением">'+
       '<div class="message-actions-handle"></div>'+
       '<div class="message-actions-heading">ДЕЙСТВИЯ С СООБЩЕНИЕМ</div>'+
-      '<button class="message-action" data-action="reply"><span class="message-action-icon">↩</span><span>Ответить</span></button>'+
+      '<button class="message-action" data-action="reply"><span class="message-action-icon reply-action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 7 7v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Ответить</span></button>'+
       (message.classList.contains('mine') && message.dataset.messageId && message.dataset.messageType==='text' ? '<button class="message-action" data-action="edit"><span class="message-action-icon">✎</span><span>Редактировать</span></button>' : '')+
       '<button class="message-action" data-action="copy"><span class="message-action-icon">⌑</span><span>Копировать</span></button>'+
       '<div class="message-action-divider"></div>'+
