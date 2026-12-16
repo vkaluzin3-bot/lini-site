@@ -419,6 +419,47 @@ body.lini-dark-theme .message-reaction-chip.selected{background:#3a4b30;border-c
 .lini-creator-label{color:var(--ink)}
 .lini-creator-check{vertical-align:middle}
 </style>
+<style id="lini-extra-themes-v1">
+/* Four LINI themes: original light + original lime dark + rose + teal. */
+.theme-preview.rose-preview{background:#21151e;border:1px solid #513044}
+.theme-preview.rose-preview i{background:#68445a}
+.theme-preview.rose-preview i:first-child{width:65%;background:#ff8bc5}
+.theme-preview.teal-preview{background:#102023;border:1px solid #285058}
+.theme-preview.teal-preview i{background:#3b6669}
+.theme-preview.teal-preview i:first-child{width:65%;background:#65e4d4}
+body.lini-theme-rose .app.dark-theme{
+ --paper:#171117;--ink:#f4eaf1;--muted:#b39eae;--line:rgba(255,220,241,.12);
+ --lime:#ff8bc5;--surface:#241a24;--field:#261c27;--sheet:#211722;--navbg:rgba(23,17,23,.97);
+}
+body.lini-theme-teal .app.dark-theme{
+ --paper:#101a1d;--ink:#e7f5f3;--muted:#91aaa9;--line:rgba(190,245,240,.12);
+ --lime:#65e4d4;--surface:#19272a;--field:#1b2b2e;--sheet:#172629;--navbg:rgba(16,26,29,.97);
+}
+body.lini-theme-rose .app.dark-theme .feature{background:linear-gradient(125deg,#160d16,#382039)!important}
+body.lini-theme-teal .app.dark-theme .feature{background:linear-gradient(125deg,#091719,#17383b)!important}
+body.lini-theme-rose .app.dark-theme .navitem.active .nav-icon{background:#43263b!important;color:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme .navitem.active .nav-icon{background:#1d3d40!important;color:#65e4d4!important}
+body.lini-theme-rose .app.dark-theme .bubble.mine{background:#ff8bc5!important;color:#241421!important}
+body.lini-theme-teal .app.dark-theme .bubble.mine{background:#65e4d4!important;color:#102124!important}
+body.lini-theme-rose .app.dark-theme .send,
+body.lini-theme-rose .app.dark-theme .feature-arrow{background:#ff8bc5!important;color:#241421!important}
+body.lini-theme-teal .app.dark-theme .send,
+body.lini-theme-teal .app.dark-theme .feature-arrow{background:#65e4d4!important;color:#102124!important}
+body.lini-theme-rose .app.dark-theme .status-light,
+body.lini-theme-teal .app.dark-theme .status-light{background:var(--lime)!important;box-shadow:0 0 8px color-mix(in srgb,var(--lime) 55%,transparent)}
+body.lini-theme-rose .app.dark-theme .status-toggle b,
+body.lini-theme-teal .app.dark-theme .status-toggle b{color:var(--lime)!important}
+body.lini-theme-rose .app.dark-theme .section-mark,
+body.lini-theme-teal .app.dark-theme .section-mark{border-color:var(--lime)!important}
+body.lini-theme-rose .app.dark-theme .section-mark:after,
+body.lini-theme-teal .app.dark-theme .section-mark:after{background:var(--lime)!important}
+body.lini-theme-rose .app.dark-theme .theme-option.active{border-color:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme .theme-option.active{border-color:#65e4d4!important}
+body.lini-theme-rose .app.dark-theme .theme-check{color:#ff8bc5!important}
+body.lini-theme-teal .app.dark-theme .theme-check{color:#65e4d4!important}
+body.lini-theme-rose .message-actions{--lime:#ff8bc5}
+body.lini-theme-teal .message-actions{--lime:#65e4d4}
+</style>
 </head>
 <body>
 <div class="app">
@@ -486,7 +527,9 @@ body.lini-dark-theme .message-reaction-chip.selected{background:#3a4b30;border-c
   <p class="settings-caption">Выбери оформление LINI</p>
   <div class="theme-options">
    <button class="theme-option active" data-theme="light" data-theme-choice="light"><span class="theme-preview light-preview"><i></i><i></i><i></i></span><span><b>Белая</b><small>Светлое оформление</small></span><span class="theme-check">✓</span></button>
-   <button class="theme-option" data-theme="dark" data-theme-choice="dark"><span class="theme-preview dark-preview"><i></i><i></i><i></i></span><span><b>Чёрная</b><small>Тёмное оформление</small></span><span class="theme-check">✓</span></button>
+   <button class="theme-option" data-theme="dark" data-theme-choice="dark"><span class="theme-preview dark-preview"><i></i><i></i><i></i></span><span><b>Чёрная</b><small>Тёмная с лаймовыми акцентами</small></span><span class="theme-check">✓</span></button>
+   <button class="theme-option" data-theme="rose" data-theme-choice="rose"><span class="theme-preview rose-preview"><i></i><i></i><i></i></span><span><b>Розовая</b><small>Тёмная с розовыми акцентами</small></span><span class="theme-check">✓</span></button>
+   <button class="theme-option" data-theme="teal" data-theme-choice="teal"><span class="theme-preview teal-preview"><i></i><i></i><i></i></span><span><b>Бирюзовая</b><small>Тёмная с бирюзовыми акцентами</small></span><span class="theme-check">✓</span></button>
   </div>
   <section class="settings-account"><div><div class="settings-account-kicker">АККАУНТ</div><div class="settings-account-title">Завершить сеанс</div><p>Выйди из LINI на этом устройстве. Твои переписки останутся в аккаунте.</p></div><button type="button" class="settings-logout" onclick="liniLogout()"><span>↗</span> Выйти из аккаунта</button></section>
  </div>
@@ -1037,12 +1080,15 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
   });
 
   window.setTheme=function(theme){
-    if(theme!=='light' && theme!=='dark') return;
+    if(['light','dark','rose','teal'].indexOf(theme)<0) return;
     var app=document.querySelector('.app');
     if(!app) return;
-    app.classList.toggle('dark-theme',theme==='dark');
-    app.classList.toggle('light-theme',theme==='light');
-    document.body.classList.toggle('lini-dark-theme',theme==='dark');
+    var dark=theme!=='light';
+    app.classList.toggle('dark-theme',dark);
+    app.classList.toggle('light-theme',!dark);
+    document.body.classList.toggle('lini-dark-theme',dark);
+    document.body.classList.toggle('lini-theme-rose',theme==='rose');
+    document.body.classList.toggle('lini-theme-teal',theme==='teal');
     document.querySelectorAll('[data-theme-choice]').forEach(function(b){
       b.classList.toggle('active',b.getAttribute('data-theme-choice')===theme);
     });
@@ -1222,10 +1268,11 @@ input, textarea {
   var originalSetTheme=window.setTheme;
   window.setTheme=function(theme){
     if(originalSetTheme) originalSetTheme(theme);
-    var dark=theme==='dark';
+    var dark=theme!=='light';
+    var chrome=theme==='rose'?'#170f16':theme==='teal'?'#0c1719':dark?'#111512':'#f7f7f4';
     document.documentElement.style.colorScheme=dark?'dark':'light';
-    document.body.style.background=dark?'#111512':'#f7f7f4';
-    themeMeta.content=dark?'#111512':'#f7f7f4';
+    document.body.style.background=chrome;
+    themeMeta.content=chrome;
   };
 
   // Drag the sheet down from its handle or heading. List scrolling remains native.
