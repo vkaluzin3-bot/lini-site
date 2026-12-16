@@ -343,7 +343,7 @@ body{background:#e3e8e1}
   <div class="filters"><button class="filter active" onclick="setFilter(this,'all')">Все</button><button class="filter" onclick="setFilter(this,'unread')">Непрочитанные</button><button class="filter" onclick="setFilter(this,'personal')">Личные</button></div>
   <div class="list" id="chatList"><div class="empty">Загружаем твои диалоги…</div></div>
  </div>
- <div class="screen" id="contacts"><header class="top"><div class="brand">lini<span class="brand-mark" aria-label="Lini symbol"><svg viewBox="0 0 32 32" role="img"><rect x="1" y="1" width="30" height="30" rx="10" fill="#202720"/><path d="M11 8.5v11.2c0 2.3 1.3 3.8 3.8 3.8h6.7" fill="none" stroke="#f4f5f2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 19.5l2.8 4-2.8 3.2" fill="none" stroke="#c9e77a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="eyebrow">ЛЮДИ</div></header><p class="eyebrow">ТВОЙ КРУГ</p><h1>Те, кто<br><em>рядом.</em></h1><div class="empty">Контакты появятся здесь, когда подключим аккаунты.</div></div>
+ <div class="screen" id="contacts"><header class="top"><div class="brand">lini<span class="brand-mark" aria-label="Lini symbol"><svg viewBox="0 0 32 32" role="img"><rect x="1" y="1" width="30" height="30" rx="10" fill="#202720"/><path d="M11 8.5v11.2c0 2.3 1.3 3.8 3.8 3.8h6.7" fill="none" stroke="#f4f5f2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 19.5l2.8 4-2.8 3.2" fill="none" stroke="#c9e77a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="eyebrow">ЛЮДИ</div></header><p class="eyebrow">ТВОЙ КРУГ</p><h1>Те, кто<br><em>рядом.</em></h1><div class="section-head" style="margin-top:28px"><div class="section-title"><span class="section-mark"></span>Твои контакты</div><div class="section-count">ЛЮДИ</div></div><div class="list" id="contactsList"><div class="empty">Загружаем контакты…</div></div></div>
  <div class="screen" id="profile"><header class="top"><div class="brand">lini<span class="brand-mark" aria-label="Lini symbol"><svg viewBox="0 0 32 32" role="img"><rect x="1" y="1" width="30" height="30" rx="10" fill="#202720"/><path d="M11 8.5v11.2c0 2.3 1.3 3.8 3.8 3.8h6.7" fill="none" stroke="#f4f5f2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 19.5l2.8 4-2.8 3.2" fill="none" stroke="#c9e77a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="eyebrow">ПРОФИЛЬ</div></header><p class="eyebrow">ТВОЁ ПРОСТРАНСТВО</p><h1>Это<br><em>ты.</em></h1><div class="profile-editor">
    <div class="profile-avatar-wrap">
     <div class="profile-avatar" id="profileAvatar">В</div>
@@ -434,7 +434,21 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   async function loadProfile(){try{var snap=await db.collection('users').doc(uid).get();var d=snap.exists?snap.data():{};var name=d.displayName||userEmailName();el('profileNameInput').value=name;el('profileUsernameInput').value=d.username||'';safeText(el('profileAvatar'),initials(name));el('headerProfileAvatar').textContent=initials(name);el('profileSaveHint').textContent='Аккаунт: '+(d.email||auth.currentUser.email);}catch(e){console.error(e);}}
   function userEmailName(){return (auth.currentUser.email||'Пользователь').split('@')[0];}
   window.saveProfile=async function(){if(!uid)return;var name=el('profileNameInput').value.trim(),username=el('profileUsernameInput').value.trim().replace(/^@/,'');var lower=username.toLowerCase();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){el('profileSaveHint').textContent='Никнейм: 3–20 символов, буквы, цифры или _. ';return;}try{var taken=await db.collection('users').where('usernameLower','==',lower).limit(2).get();if(taken.docs.some(function(d){return d.id!==uid;})){el('profileSaveHint').textContent='Этот никнейм уже занят. Выбери другой.';return;}await db.collection('users').doc(uid).set({uid:uid,displayName:name,username:username,usernameLower:lower,email:auth.currentUser.email},{merge:true});safeText(el('profileAvatar'),initials(name));el('headerProfileAvatar').textContent=initials(name);el('profileSaveHint').textContent='Изменения сохранены.';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;}};
-  function watchChats(){if(chatsUnsub)chatsUnsub();chatsUnsub=db.collection('chats').where('participants','array-contains',uid).onSnapshot(async function(snap){var rows=[];for(var doc of snap.docs){var d=doc.data();var other=(d.participants||[]).find(function(x){return x!==uid;});if(!other)continue;var u=await db.collection('users').doc(other).get();var ud=u.exists?u.data():{};rows.push({id:doc.id,data:d,other:other,name:ud.displayName||ud.email||'Пользователь',email:ud.email||''});}rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});renderChats(rows);},function(err){console.error('chats',err);});}
+  function watchChats(){if(chatsUnsub)chatsUnsub();chatsUnsub=db.collection('chats').where('participants','array-contains',uid).onSnapshot(async function(snap){var rows=[];for(var doc of snap.docs){var d=doc.data();var other=(d.participants||[]).find(function(x){return x!==uid;});if(!other)continue;var u=await db.collection('users').doc(other).get();var ud=u.exists?u.data():{};rows.push({id:doc.id,data:d,other:other,name:ud.displayName||ud.email||'Пользователь',email:ud.email||'',username:ud.username||''});}rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});renderChats(rows);renderPeople(rows);},function(err){console.error('chats',err);});}
+  function renderPeople(rows){
+    var list=el('contactsList');if(!list)return;list.innerHTML='';
+    if(!rows.length){list.innerHTML='<div class="empty">Пока здесь никого нет. Найди человека через кнопку «+» и начни диалог.</div>';return;}
+    rows.forEach(function(r){
+      var item=document.createElement('div');item.className='chat';item.dataset.name=r.name.toLowerCase();
+      var av=document.createElement('div');av.className='avatar a1';safeText(av,initials(r.name));
+      var main=document.createElement('div');main.className='chat-main';
+      var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);
+      var note=document.createElement('div');note.className='chat-preview';safeText(note,'@'+(r.username||'участник LINI'));
+      main.append(name,note);item.append(av,main);
+      item.addEventListener('click',function(){openRealChat(r.id,r.other,r.name);});
+      list.appendChild(item);
+    });
+  }
   function renderChats(rows){var list=el('chatList');list.innerHTML='';var count=el('home').querySelector('.section-count');if(count)count.textContent=String(rows.length).padStart(2,'0')+' ДИАЛОГОВ';if(!rows.length){list.innerHTML='<div class="empty">Пока нет диалогов. Нажми «+» и найди человека по никнейму.</div>';return;}rows.forEach(function(r){var item=document.createElement('div');item.className='chat';item.dataset.name=r.name.toLowerCase();item.dataset.type='personal';var av=document.createElement('div');av.className='avatar a1';safeText(av,initials(r.name));var main=document.createElement('div');main.className='chat-main';var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);var preview=document.createElement('div');preview.className='chat-preview';safeText(preview,r.data.lastMessage||'Начните разговор');main.append(name,preview);var meta=document.createElement('div');meta.className='chat-meta';safeText(meta,timeOf(r.data.updatedAt));item.append(av,main,meta);item.addEventListener('click',function(){openRealChat(r.id,r.other,r.name);});list.appendChild(item);});filterChats(el('search').value||'');}
   window.filterNewContacts=async function(q){var list=el('newContactList');list.innerHTML='';var term=(q||'').trim().replace(/^@/,'').toLowerCase();if(!term){var note=document.createElement('div');note.className='modal-note';note.textContent='Введи никнейм пользователя, например vlad.';list.appendChild(note);return;}if(!/^[a-zа-яё0-9_]{3,20}$/i.test(term)){var hint=document.createElement('div');hint.className='modal-note';hint.textContent='Никнейм должен содержать 3–20 символов.';list.appendChild(hint);return;}try{var snap=await db.collection('users').where('usernameLower','==',term).limit(10).get();var found=snap.docs.filter(function(d){return d.id!==uid;});if(!found.length){list.innerHTML='<div class="modal-note">Пользователь с таким никнеймом не найден.</div>';return;}found.forEach(function(d){var u=d.data(),name=u.displayName||u.username||'Пользователь';var b=document.createElement('button');b.className='modal-contact';var av=document.createElement('span');av.className='avatar a1';safeText(av,initials(name));var label=document.createElement('span');safeText(label,name+' · @'+(u.username||term));var arrow=document.createElement('b');safeText(arrow,'↗');b.append(av,label,arrow);b.addEventListener('click',function(){createOrOpenChat(d.id,name);});list.appendChild(b);});}catch(e){list.innerHTML='<div class="modal-note">Ошибка поиска: '+e.message+'</div>';}};
   async function createOrOpenChat(other,name){try{var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var p=d.data().participants||[];return p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){alert('Не удалось открыть диалог: '+e.message);}}
@@ -1190,4 +1204,26 @@ input, textarea {
 })();
 </script>
 
+<script id="lini-keyboard-and-scroll-fix">
+(function(){
+  var box=document.getElementById('messages'),input=document.getElementById('messageInput');
+  if(!box)return;
+  function toLatest(){requestAnimationFrame(function(){box.scrollTop=box.scrollHeight;requestAnimationFrame(function(){box.scrollTop=box.scrollHeight;});});}
+  var keyboardOpen=false;
+  function viewportChanged(){
+    var vv=window.visualViewport,nowOpen=!!(vv&&window.innerHeight-vv.height>120);
+    if(nowOpen!==keyboardOpen){keyboardOpen=nowOpen;toLatest();}
+    else if(document.activeElement===input)toLatest();
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',viewportChanged,{passive:true});
+    window.visualViewport.addEventListener('scroll',viewportChanged,{passive:true});
+  }
+  if(input){
+    input.addEventListener('focus',function(){setTimeout(toLatest,80);setTimeout(toLatest,250);});
+    input.addEventListener('blur',function(){setTimeout(toLatest,120);setTimeout(toLatest,320);});
+  }
+  window.addEventListener('orientationchange',function(){setTimeout(toLatest,250);});
+})();
+</script>
 </body></html>
