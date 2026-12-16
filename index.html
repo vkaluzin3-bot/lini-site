@@ -533,12 +533,12 @@ body.lini-theme-teal .message-actions{--lime:#65e4d4}
    <button class="theme-option" data-theme="teal" data-theme-choice="teal"><span class="theme-preview teal-preview"><i></i><i></i><i></i></span><span><b>Бирюзовая</b><small>Тёмная с бирюзовыми акцентами</small></span><span class="theme-check">✓</span></button>
   </div>
 
-  <section class="message-size-card" aria-label="Размер сообщений">
+  <div id="messageSizeSettings" class="message-size-card" aria-label="Размер сообщений" style="display:block!important;visibility:visible!important;width:100%;min-height:190px;position:relative;clear:both;">
    <div class="message-size-top"><div><div class="settings-account-kicker">ЧАТЫ</div><div class="message-size-title">Размер текста</div><p>Настрой удобный размер букв в переписке.</p></div><output id="messageSizeValue" for="messageSize">100%</output></div>
    <div class="message-size-demo" aria-live="polite"><span class="message-size-demo-label">ПРИМЕР В ЧАТЕ</span><div class="message-size-demo-bubble" id="messageSizeDemo">Привет! Как дела?<small>12:34</small></div></div>
    <div class="message-size-control"><span class="size-sample small">А</span><input id="messageSize" type="range" min="85" max="140" step="5" value="100" aria-label="Размер текста сообщений"><span class="size-sample large">А</span></div>
    <div class="message-size-labels"><span>Меньше</span><span>Больше</span></div>
-  </section>
+  </div>
 
   <section class="settings-account"><div><div class="settings-account-kicker">АККАУНТ</div><div class="settings-account-title">Завершить сеанс</div><p>Выйди из LINI на этом устройстве. Твои переписки останутся в аккаунте.</p></div><button type="button" class="settings-logout" onclick="liniLogout()"><span>↗</span> Выйти из аккаунта</button></section>
  </div>
