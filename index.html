@@ -337,7 +337,18 @@ body.lini-dark-theme .message-action-divider{background:rgba(235,242,234,.12)}
 .lini-person-action.danger{color:#b65d56}
 .lini-person-action.danger .action-icon{background:#f2e5e1;color:#b65d56}
 .lini-dialog-note{font-size:10px;line-height:1.45;color:var(--muted);padding:10px 4px 0}
-</style></head>
+</style>
+<style id="lini-photo-viewer-v1">
+#liniPhotoViewer{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:calc(58px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));background:rgba(8,13,9,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
+#liniPhotoViewer.is-open{opacity:1;visibility:visible;pointer-events:auto}
+#liniPhotoViewer .lini-photo-viewer-image{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 18px 70px #0008;user-select:none;-webkit-user-drag:none}
+#liniPhotoViewer .lini-photo-viewer-close{position:absolute;top:calc(12px + env(safe-area-inset-top));right:16px;width:44px;height:44px;border:1px solid rgba(220,239,205,.2);border-radius:50%;background:#202a22;color:#e5f2df;font:300 31px/1 system-ui;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#liniPhotoViewer .lini-photo-viewer-close:active{transform:scale(.94);background:#303d31}
+#liniPhotoViewer .lini-photo-viewer-hint{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(235,243,231,.55);font:11px/1.4 system-ui;letter-spacing:.04em;pointer-events:none}
+#messages img.lini-message-image{cursor:zoom-in}
+@media(prefers-reduced-motion:reduce){#liniPhotoViewer{transition:none}}
+</style>
+</head>
 <body>
 <div class="app">
 
@@ -1591,4 +1602,49 @@ input, textarea {
 })();
 </script>
 
+
+<script id="lini-photo-viewer-v1-script">
+(function(){
+  var viewer=null,viewerImage=null,previousFocus=null;
+  function ensureViewer(){
+    if(viewer)return;
+    viewer=document.createElement('div');
+    viewer.id='liniPhotoViewer';
+    viewer.setAttribute('role','dialog');
+    viewer.setAttribute('aria-modal','true');
+    viewer.setAttribute('aria-label','Просмотр фотографии');
+    viewer.innerHTML='<button class="lini-photo-viewer-close" type="button" aria-label="Закрыть просмотр">×</button><img class="lini-photo-viewer-image" alt="Увеличенная фотография"><div class="lini-photo-viewer-hint">Нажми ×, чтобы вернуться в диалог</div>';
+    viewerImage=viewer.querySelector('img');
+    viewer.querySelector('button').addEventListener('click',closeViewer);
+    viewer.addEventListener('click',function(e){if(e.target===viewer)closeViewer();});
+    document.body.appendChild(viewer);
+  }
+  function openViewer(src,alt){
+    if(!src)return;
+    ensureViewer();
+    previousFocus=document.activeElement;
+    viewerImage.src=src;
+    viewerImage.alt=alt||'Увеличенная фотография';
+    viewer.classList.add('is-open');
+    viewer.querySelector('button').focus({preventScroll:true});
+  }
+  function closeViewer(){
+    if(!viewer||!viewer.classList.contains('is-open'))return;
+    viewer.classList.remove('is-open');
+    viewerImage.removeAttribute('src');
+    if(previousFocus&&document.contains(previousFocus))previousFocus.focus({preventScroll:true});
+  }
+  document.addEventListener('click',function(e){
+    var img=e.target&&e.target.closest?e.target.closest('#messages img.lini-message-image'):null;
+    if(!img)return;
+    e.preventDefault();
+    e.stopPropagation();
+    openViewer(img.currentSrc||img.src,img.alt);
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&viewer&&viewer.classList.contains('is-open')){e.preventDefault();closeViewer();}
+  });
+  window.liniClosePhotoViewer=closeViewer;
+})();
+</script>
 </body></html>
