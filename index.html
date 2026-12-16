@@ -2339,53 +2339,17 @@ body.lini-theme-teal .message-size-control input{accent-color:#65e4d4}
   else initMessageSize();
 })();
 </script>
-\n<style id="lini-contact-action-error-style">\n.lini-dialog-note.is-error{margin-top:14px;padding:12px 14px;border:1px solid rgba(239,126,116,.42);border-radius:13px;background:rgba(239,126,116,.09);color:#e88980;font-size:12px;line-height:1.45;overflow-wrap:anywhere}\n.message-size-card{order:initial}\n</style>\n
-<style id="lini-final-iphone-width-and-slider-fix">
-/* Full viewport width: prevent a strip of the page background beside the app. */
-html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
-.app{
- width:100vw!important;max-width:100vw!important;min-width:0!important;
- margin-left:0!important;margin-right:0!important;left:0!important;right:0!important;
- box-sizing:border-box!important;
-}
-/* Custom iPhone range control. Override the native dark Safari track. */
-#messageSizeSettings .message-size-control input[type="range"]{
- -webkit-appearance:none!important;appearance:none!important;
- display:block!important;flex:1 1 auto!important;min-width:0!important;
- width:100%!important;height:34px!important;margin:0!important;padding:0!important;
- border:0!important;border-radius:999px!important;background:transparent!important;
- box-shadow:none!important;outline:none!important;accent-color:var(--lime)!important;
-}
-#messageSizeSettings .message-size-control input[type="range"]::-webkit-slider-runnable-track{
- height:9px!important;border:1px solid var(--line)!important;border-radius:999px!important;
- background:var(--line)!important;box-shadow:none!important;
-}
-#messageSizeSettings .message-size-control input[type="range"]::-webkit-slider-thumb{
- -webkit-appearance:none!important;appearance:none!important;
- width:22px!important;height:22px!important;margin-top:-7px!important;
- border:3px solid var(--paper)!important;border-radius:50%!important;
- background:var(--lime)!important;box-shadow:0 2px 8px rgba(0,0,0,.18)!important;
-}
-#messageSizeSettings .message-size-control input[type="range"]::-moz-range-track{
- height:9px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--line)!important;
-}
-#messageSizeSettings .message-size-control input[type="range"]::-moz-range-thumb{
- width:16px!important;height:16px!important;border:3px solid var(--paper)!important;
- border-radius:50%!important;background:var(--lime)!important;
-}
-body.lini-theme-rose #messageSizeSettings .message-size-control input[type="range"]::-webkit-slider-thumb,
-body.lini-theme-rose #messageSizeSettings .message-size-control input[type="range"]::-moz-range-thumb{background:#ff8bc5!important}
-body.lini-theme-teal #messageSizeSettings .message-size-control input[type="range"]::-webkit-slider-thumb,
-body.lini-theme-teal #messageSizeSettings .message-size-control input[type="range"]::-moz-range-thumb{background:#65e4d4!important}
-</style>
 
-<style id="lini-viewport-width-correction">
-/* Keep the whole app aligned to the actual Safari viewport, without 100vw flex sizing. */
-html,body{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:clip!important}
-body{display:block!important;position:relative!important;margin:0!important}
-.app{display:block!important;position:relative!important;left:auto!important;right:auto!important;flex:none!important;width:100%!important;max-width:430px!important;min-width:0!important;margin:0 auto!important;box-sizing:border-box!important;overflow:hidden!important}
-.screen,.screen.active{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
-.bottom{left:50%!important;width:min(430px,100%)!important;max-width:100%!important;box-sizing:border-box!important}
-.chat-screen{width:min(100%,430px)!important;max-width:100%!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;box-sizing:border-box!important}
+
+
+<style id="lini-iphone-layout-final">
+/* One centered, viewport-sized app. Include padding in the width calculation. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;min-width:0;max-width:100%;min-height:100%;margin:0;overflow-x:hidden}
+body{display:flex!important;justify-content:center!important;align-items:stretch!important;position:relative!important}
+.app{display:block!important;position:relative!important;flex:0 1 430px!important;width:100%!important;max-width:430px!important;min-width:0!important;height:auto;min-height:100vh;min-height:100dvh;margin:0 auto!important;left:auto!important;right:auto!important;box-sizing:border-box!important;overflow:hidden!important;transform:none!important}
+.screen,.screen.active{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.bottom{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,430px)!important;max-width:100%!important;box-sizing:border-box!important}
+.chat-screen{left:0!important;right:0!important;width:auto!important;max-width:none!important;transform:none!important;box-sizing:border-box!important}
 </style>
 </body></html>
