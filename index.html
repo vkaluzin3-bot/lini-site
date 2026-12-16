@@ -2352,4 +2352,23 @@ body{display:flex!important;justify-content:center!important;align-items:stretch
 .bottom{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,430px)!important;max-width:100%!important;box-sizing:border-box!important}
 .chat-screen{left:0!important;right:0!important;width:auto!important;max-width:none!important;transform:none!important;box-sizing:border-box!important}
 </style>
+
+<style id="lini-bottom-nav-compact">
+/* Compact bottom navigation: safe-area is included in total height. */
+.bottom{
+  height:calc(68px + env(safe-area-inset-bottom))!important;
+  min-height:calc(68px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+  padding:5px 20px env(safe-area-inset-bottom)!important;
+  align-items:center!important;
+  border-top:1px solid var(--line)!important;
+}
+.bottom .navitem{
+  margin:0!important;
+  padding:0!important;
+  gap:4px!important;
+  line-height:1.15!important;
+}
+.bottom .nav-icon{margin:0!important}
+</style>
 </body></html>
