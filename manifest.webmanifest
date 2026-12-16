@@ -1,0 +1,17 @@
+{
+  "name": "Lini — мессенджер",
+  "short_name": "Lini",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111713",
+  "theme_color": "#111713",
+  "icons": [
+    {
+      "src": "./lini-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
