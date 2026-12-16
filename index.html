@@ -2378,4 +2378,14 @@ body.lini-theme-rose #messageSizeSettings .message-size-control input[type="rang
 body.lini-theme-teal #messageSizeSettings .message-size-control input[type="range"]::-webkit-slider-thumb,
 body.lini-theme-teal #messageSizeSettings .message-size-control input[type="range"]::-moz-range-thumb{background:#65e4d4!important}
 </style>
+
+<style id="lini-viewport-width-correction">
+/* Keep the whole app aligned to the actual Safari viewport, without 100vw flex sizing. */
+html,body{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:clip!important}
+body{display:block!important;position:relative!important;margin:0!important}
+.app{display:block!important;position:relative!important;left:auto!important;right:auto!important;flex:none!important;width:100%!important;max-width:430px!important;min-width:0!important;margin:0 auto!important;box-sizing:border-box!important;overflow:hidden!important}
+.screen,.screen.active{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.bottom{left:50%!important;width:min(430px,100%)!important;max-width:100%!important;box-sizing:border-box!important}
+.chat-screen{width:min(100%,430px)!important;max-width:100%!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;box-sizing:border-box!important}
+</style>
 </body></html>
