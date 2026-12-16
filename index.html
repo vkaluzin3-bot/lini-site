@@ -531,6 +531,11 @@ body.lini-theme-teal .message-actions{--lime:#65e4d4}
    <button class="theme-option" data-theme="rose" data-theme-choice="rose"><span class="theme-preview rose-preview"><i></i><i></i><i></i></span><span><b>Розовая</b><small>Тёмная с розовыми акцентами</small></span><span class="theme-check">✓</span></button>
    <button class="theme-option" data-theme="teal" data-theme-choice="teal"><span class="theme-preview teal-preview"><i></i><i></i><i></i></span><span><b>Бирюзовая</b><small>Тёмная с бирюзовыми акцентами</small></span><span class="theme-check">✓</span></button>
   </div>
+  <section class="message-size-card" aria-label="Размер сообщений">
+   <div class="message-size-top"><div><div class="settings-account-kicker">ЧАТЫ</div><div class="message-size-title">Размер сообщений</div><p>Настрой буквы под себя. Изменение видно только тебе.</p></div><output id="messageSizeValue" for="messageSize">100%</output></div>
+   <div class="message-size-control"><span class="size-sample small">А</span><input id="messageSize" type="range" min="85" max="140" step="5" value="100" aria-label="Размер текста сообщений"><span class="size-sample large">А</span></div>
+   <div class="message-size-labels"><span>Компактнее</span><span>Крупнее</span></div>
+  </section>
   <section class="settings-account"><div><div class="settings-account-kicker">АККАУНТ</div><div class="settings-account-title">Завершить сеанс</div><p>Выйди из LINI на этом устройстве. Твои переписки останутся в аккаунте.</p></div><button type="button" class="settings-logout" onclick="liniLogout()"><span>↗</span> Выйти из аккаунта</button></section>
  </div>
  <nav class="bottom">
@@ -2243,4 +2248,49 @@ input, textarea, [contenteditable="true"]{
   -webkit-touch-callout:default !important;
 }
 </style>
+<style id="lini-message-size-setting-style">
+.message-size-card{margin:22px 0 24px;padding:19px 18px 17px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink)}
+.message-size-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.message-size-title{font:700 19px/1.15 Manrope,sans-serif;letter-spacing:-.55px}
+.message-size-card p{font-size:11px;line-height:1.5;color:var(--muted);margin:7px 0 0}
+.message-size-top output{flex:none;padding:7px 10px;border-radius:12px;background:rgba(120,130,120,.12);color:var(--ink);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.message-size-control{display:flex;align-items:center;gap:13px;margin-top:18px}
+.message-size-control input{flex:1;min-width:0;width:100%;height:28px;margin:0;accent-color:var(--lime);cursor:pointer;touch-action:pan-y}
+.size-sample{color:var(--muted);font-weight:700;line-height:1}
+.size-sample.small{font-size:12px}.size-sample.large{font-size:21px}
+.message-size-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;letter-spacing:.15px;margin-top:3px}
+.app.dark-theme .message-size-card{background:var(--surface);border-color:var(--line)}
+body.lini-theme-rose .message-size-card{background:linear-gradient(145deg,#2c202f,#38263a);border-color:rgba(255,139,197,.2);color:#f5eaf2}
+body.lini-theme-teal .message-size-card{background:linear-gradient(145deg,#172b30,#1b3338);border-color:rgba(101,228,212,.2);color:#e8f5f4}
+body.lini-theme-rose .message-size-top output{background:rgba(255,139,197,.12);color:#ff8bc5}
+body.lini-theme-teal .message-size-top output{background:rgba(101,228,212,.12);color:#65e4d4}
+body.lini-theme-rose .message-size-control input{accent-color:#ff8bc5}
+body.lini-theme-teal .message-size-control input{accent-color:#65e4d4}
+.bubble{font-size:calc(12px * var(--lini-message-scale,1))!important}
+.bubble small{font-size:calc(8px * var(--lini-message-scale,1))!important}
+</style>
+<script id="lini-message-size-setting-script">
+(function(){
+  function initMessageSize(){
+    var slider=document.getElementById('messageSize'),value=document.getElementById('messageSizeValue');
+    if(!slider||!value)return;
+    var saved=100;
+    try{saved=parseInt(localStorage.getItem('lini-message-size')||'100',10);}catch(e){}
+    if(!Number.isFinite(saved))saved=100;
+    saved=Math.max(85,Math.min(140,Math.round(saved/5)*5));
+    function apply(n){
+      var scale=n/100;
+      document.documentElement.style.setProperty('--lini-message-scale',String(scale));
+      slider.value=String(n);value.textContent=n+'%';
+    }
+    apply(saved);
+    slider.addEventListener('input',function(){
+      var n=Number(slider.value);apply(n);
+      try{localStorage.setItem('lini-message-size',String(n));}catch(e){}
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initMessageSize);
+  else initMessageSize();
+})();
+</script>
 </body></html>
