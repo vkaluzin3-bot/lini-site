@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<script>document.documentElement.classList.add('lini-auth-pending');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#f3f2ee">
@@ -283,6 +284,7 @@ body.lini-dark-theme .message-action-divider{background:rgba(235,242,234,.12)}
 </style>
 
 <style id="lini-auth-v23-style">
+html.lini-auth-pending body{background:#111512!important}html.lini-auth-pending body:before{content:'lini';position:fixed;inset:0;display:grid;place-items:center;color:#eef2ec;font:800 34px Manrope,sans-serif;letter-spacing:-2px;z-index:10000}html.lini-auth-pending body:after{content:'';position:fixed;left:calc(50% + 24px);top:calc(50% + 11px);width:7px;height:7px;border-radius:50%;background:#c9e77a;z-index:10001}html.lini-auth-pending .app{visibility:hidden}
 .auth-screen{position:absolute;inset:0;z-index:100;background:var(--paper);padding:calc(22px + env(safe-area-inset-top)) 25px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:auto;transition:opacity .25s,transform .25s}
 .auth-screen.hidden{opacity:0;pointer-events:none;transform:translateY(-8px)}
 .auth-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(38px,9vh,76px)}
@@ -347,6 +349,19 @@ body.lini-dark-theme .message-action-divider{background:rgba(235,242,234,.12)}
 #liniPhotoViewer .lini-photo-viewer-hint{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(235,243,231,.55);font:11px/1.4 system-ui;letter-spacing:.04em;pointer-events:none}
 #messages img.lini-message-image{cursor:zoom-in}
 @media(prefers-reduced-motion:reduce){#liniPhotoViewer{transition:none}}
+</style>
+
+<style id="lini-polish-fixes-v1">
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;background:transparent!important}
+.settings-account{margin:30px 0 24px;padding:20px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink)}
+.settings-account-kicker{font-size:9px;letter-spacing:2px;font-weight:750;color:var(--muted);margin-bottom:10px}
+.settings-account-title{font:700 20px/1.1 Manrope,sans-serif;letter-spacing:-.6px}
+.settings-account p{font-size:11px;line-height:1.55;color:var(--muted);margin:8px 0 16px}
+.settings-logout{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid rgba(181,91,82,.2);border-radius:14px;background:rgba(181,91,82,.09);color:#b65d56;font-size:12px;font-weight:700}
+.settings-logout span{font-size:18px}
+.app.dark-theme .settings-account{background:#202923;border-color:rgba(235,242,234,.1)}
+.app.dark-theme .settings-logout{background:rgba(225,138,128,.1);border-color:rgba(225,138,128,.18);color:#e18a80}
 </style>
 </head>
 <body>
@@ -416,6 +431,7 @@ body.lini-dark-theme .message-action-divider{background:rgba(235,242,234,.12)}
    <button class="theme-option active" data-theme="light" data-theme-choice="light"><span class="theme-preview light-preview"><i></i><i></i><i></i></span><span><b>Белая</b><small>Светлое оформление</small></span><span class="theme-check">✓</span></button>
    <button class="theme-option" data-theme="dark" data-theme-choice="dark"><span class="theme-preview dark-preview"><i></i><i></i><i></i></span><span><b>Чёрная</b><small>Тёмное оформление</small></span><span class="theme-check">✓</span></button>
   </div>
+  <section class="settings-account"><div><div class="settings-account-kicker">АККАУНТ</div><div class="settings-account-title">Завершить сеанс</div><p>Выйди из LINI на этом устройстве. Твои переписки останутся в аккаунте.</p></div><button type="button" class="settings-logout" onclick="liniLogout()"><span>↗</span> Выйти из аккаунта</button></section>
  </div>
  <nav class="bottom">
   <button class="navitem active" onclick="showScreen('home',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.8A3.8 3.8 0 0 1 8.8 3h6.4A3.8 3.8 0 0 1 19 6.8v4.4a3.8 3.8 0 0 1-3.8 3.8H10l-4.5 3v-3.5A3.8 3.8 0 0 1 5 10.8z"/><path d="M9 8.5h6M9 11.5h3"/></svg></span>Чаты</button>
@@ -482,9 +498,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function timeOf(ts){try{return ts&&ts.toDate?ts.toDate().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'сейчас';}catch(e){return 'сейчас';}}
   function start(user){if(!window.liniDb||!user)return;db=window.liniDb;auth=window.liniAuth;uid=user.uid;loadProfile();watchChats();}
   window.liniStartBackend=start;
-  async function loadProfile(){try{var snap=await db.collection('users').doc(uid).get();var d=snap.exists?snap.data():{};var name=d.displayName||userEmailName();el('profileNameInput').value=name;el('profileUsernameInput').value=d.username||'';safeText(el('profileAvatar'),initials(name));el('headerProfileAvatar').textContent=initials(name);el('profileSaveHint').textContent='Аккаунт: '+(d.email||auth.currentUser.email);}catch(e){console.error(e);}}
+  async function loadProfile(){try{var snap=await db.collection('users').doc(uid).get();var d=snap.exists?snap.data():{};var name=d.displayName||userEmailName(),avatarUrl=d.avatarUrl||d.avatarKey||'';el('profileNameInput').value=name;el('profileUsernameInput').value=d.username||'';window.liniCurrentProfileData=Object.assign({},d);if(avatarUrl&&window.liniApplyAvatar){window.liniApplyAvatar(el('profileAvatar'),avatarUrl);window.liniApplyAvatar(el('headerProfileAvatar'),avatarUrl);}else{[el('profileAvatar'),el('headerProfileAvatar')].forEach(function(node){if(node){node.style.backgroundImage='';safeText(node,initials(name));}});}el('profileSaveHint').textContent='Аккаунт: '+(d.email||auth.currentUser.email);}catch(e){console.error(e);}}
   function userEmailName(){return (auth.currentUser.email||'Пользователь').split('@')[0];}
-  window.liniSaveProfileRemote=async function(){if(!uid)return;var name=el('profileNameInput').value.trim(),username=el('profileUsernameInput').value.trim().replace(/^@/,'');var lower=username.toLowerCase();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){el('profileSaveHint').textContent='Никнейм: 3–20 символов, буквы, цифры или _. ';return;}try{var taken=await db.collection('users').where('usernameLower','==',lower).limit(2).get();if(taken.docs.some(function(d){return d.id!==uid;})){el('profileSaveHint').textContent='Этот никнейм уже занят. Выбери другой.';return;}await db.collection('users').doc(uid).set({uid:uid,displayName:name,username:username,usernameLower:lower,email:auth.currentUser.email},{merge:true});safeText(el('profileAvatar'),initials(name));el('headerProfileAvatar').textContent=initials(name);el('profileSaveHint').textContent='Изменения сохранены.';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;}};
+  window.liniSaveProfileRemote=async function(){if(!uid)return;var name=el('profileNameInput').value.trim(),username=el('profileUsernameInput').value.trim().replace(/^@/,'');var lower=username.toLowerCase();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){el('profileSaveHint').textContent='Никнейм: 3–20 символов, буквы, цифры или _. ';return;}try{var taken=await db.collection('users').where('usernameLower','==',lower).limit(2).get();if(taken.docs.some(function(d){return d.id!==uid;})){el('profileSaveHint').textContent='Этот никнейм уже занят. Выбери другой.';return;}await db.collection('users').doc(uid).set({uid:uid,displayName:name,username:username,usernameLower:lower,email:auth.currentUser.email},{merge:true});var avatarUrl=(window.liniCurrentProfileData||{}).avatarUrl||'';if(avatarUrl&&window.liniApplyAvatar){window.liniApplyAvatar(el('profileAvatar'),avatarUrl);window.liniApplyAvatar(el('headerProfileAvatar'),avatarUrl);}else{safeText(el('profileAvatar'),initials(name));safeText(el('headerProfileAvatar'),initials(name));}el('profileSaveHint').textContent='Изменения сохранены.';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;}};
   function paintRows(){var rows=chatRows.map(function(r){var ud=profileCache[r.other]||{};return Object.assign({},r,{name:ud.displayName||ud.email||r.name||'Пользователь',email:ud.email||r.email||'',username:ud.username||r.username||''});});rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});renderChats(rows);renderPeople(rows);if(activeOther){var active=rows.find(function(r){return r.other===activeOther;});if(active)safeText(el('chatTitle'),active.name);}}
   function watchChats(){if(chatsUnsub)chatsUnsub();chatsUnsub=db.collection('chats').where('participants','array-contains',uid).onSnapshot(async function(snap){var docs=snap.docs,needed={};docs.forEach(function(doc){var other=(doc.data().participants||[]).find(function(x){return x!==uid;});if(other)needed[other]=true;});Object.keys(profileUnsubs).forEach(function(id){if(!needed[id]){profileUnsubs[id]();delete profileUnsubs[id];delete profileCache[id];}});var rows=await Promise.all(docs.map(async function(doc){var d=doc.data(),other=(d.participants||[]).find(function(x){return x!==uid;});if(!other)return null;var results=await Promise.all([db.collection('users').doc(other).get(),db.collection('users').doc(uid).collection('hiddenChats').doc(doc.id).get().catch(function(){return null;})]);var u=results[0],hidden=results[1];if(hidden&&hidden.exists)return null;var ud=u.exists?u.data():{};profileCache[other]=ud;if(!profileUnsubs[other])profileUnsubs[other]=db.collection('users').doc(other).onSnapshot(function(usnap){profileCache[other]=usnap.exists?usnap.data():{};paintRows();if(activeOther===other){var live=profileCache[other]||{};safeText(el('chatTitle'),live.displayName||live.username||'Пользователь');var avatarUrl=live.avatarUrl||live.avatarKey;if(avatarUrl&&window.liniApplyAvatar)window.liniApplyAvatar(el('chatAvatar'),avatarUrl);}},function(err){console.warn('Profile listener',err);});return {id:doc.id,data:d,other:other,name:ud.displayName||ud.email||'Пользователь',email:ud.email||'',username:ud.username||''};}));chatRows=rows.filter(Boolean);paintRows();},function(err){console.error('chats',err);});}
   function renderPeople(rows){
@@ -504,7 +520,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function renderChats(rows){var list=el('chatList');list.innerHTML='';var count=el('home').querySelector('.section-count');if(count)count.textContent=String(rows.length).padStart(2,'0')+' ДИАЛОГОВ';if(!rows.length){list.innerHTML='<div class="empty">Пока нет диалогов. Нажми «+» и найди человека по никнейму.</div>';return;}rows.forEach(function(r){var item=document.createElement('div');item.className='chat';item.dataset.name=r.name.toLowerCase();item.dataset.type='personal';var av=document.createElement('div');av.className='avatar a1';safeText(av,initials(r.name));var main=document.createElement('div');main.className='chat-main';var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);var preview=document.createElement('div');preview.className='chat-preview';safeText(preview,r.data.lastMessage||'Начните разговор');main.append(name,preview);var meta=document.createElement('div');meta.className='chat-meta';safeText(meta,timeOf(r.data.updatedAt));item.append(av,main,meta);item.addEventListener('click',function(){openRealChat(r.id,r.other,r.name);});list.appendChild(item);});filterChats(el('search').value||'');}
   window.filterNewContacts=async function(q){var list=el('newContactList');list.innerHTML='';var term=(q||'').trim().replace(/^@/,'').toLowerCase();if(!term){var note=document.createElement('div');note.className='modal-note';note.textContent='Введи никнейм пользователя, например vlad.';list.appendChild(note);return;}if(!/^[a-zа-яё0-9_]{3,20}$/i.test(term)){var hint=document.createElement('div');hint.className='modal-note';hint.textContent='Никнейм должен содержать 3–20 символов.';list.appendChild(hint);return;}try{var snap=await db.collection('users').where('usernameLower','==',term).limit(10).get();var found=snap.docs.filter(function(d){return d.id!==uid;});if(!found.length){list.innerHTML='<div class="modal-note">Пользователь с таким никнеймом не найден.</div>';return;}found.forEach(function(d){var u=d.data(),name=u.displayName||u.username||'Пользователь';var b=document.createElement('button');b.className='modal-contact';var av=document.createElement('span');av.className='avatar a1';safeText(av,initials(name));var label=document.createElement('span');safeText(label,name+' · @'+(u.username||term));var arrow=document.createElement('b');safeText(arrow,'↗');b.append(av,label,arrow);b.addEventListener('click',function(){createOrOpenChat(d.id,name);});list.appendChild(b);});}catch(e){list.innerHTML='<div class="modal-note">Ошибка поиска: '+e.message+'</div>';}};
   async function createOrOpenChat(other,name){try{var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var p=d.data().participants||[];return p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){alert('Не удалось открыть диалог: '+e.message);}}
-  function openRealChat(chatId,other,name){activeChatId=chatId;window.liniActiveChatId=chatId;el('chatScreen').dataset.chatId=chatId;activeOther=other;safeText(el('chatTitle'),name);safeText(el('chatAvatar'),initials(name));el('chatAvatar').className='avatar a1';el('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');var box=el('messages');box.innerHTML='';if(messageUnsub)messageUnsub();messageUnsub=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').onSnapshot(function(snap){box.innerHTML='';var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);snap.forEach(function(doc){var m=doc.data();var b=document.createElement('div');b.className='bubble'+(m.senderId===uid?' mine':'');b.dataset.messageId=doc.id;b.dataset.messageType=m.type||'text';b.dataset.messageText=m.text||'';if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';img.src=m.imageUrl;img.alt='Фотография';img.loading='lazy';img.referrerPolicy='no-referrer';b.appendChild(img);}else{b.appendChild(document.createTextNode('[Вложение]'));}var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);box.appendChild(b);});if(window.liniScrollLatest)window.liniScrollLatest();},function(err){console.error(err);box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+err.message+'</div>';});}
+  function openRealChat(chatId,other,name){activeChatId=chatId;window.liniActiveChatId=chatId;el('chatScreen').dataset.chatId=chatId;activeOther=other;safeText(el('chatTitle'),name);safeText(el('chatAvatar'),initials(name));el('chatAvatar').className='avatar a1';el('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');var box=el('messages');box.innerHTML='';if(messageUnsub)messageUnsub();messageUnsub=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').onSnapshot(function(snap){box.innerHTML='';var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);snap.forEach(function(doc){var m=doc.data();var b=document.createElement('div');b.className='bubble'+(m.senderId===uid?' mine':'');b.dataset.messageId=doc.id;b.dataset.messageType=m.type||'text';b.dataset.messageText=m.text||'';if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';img.src=m.imageUrl;img.alt='Фотография';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';b.classList.add('photo-message');b.appendChild(img);}else{b.appendChild(document.createTextNode('[Вложение]'));}var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);box.appendChild(b);});if(window.liniScrollLatest)window.liniScrollLatest();},function(err){console.error(err);box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+err.message+'</div>';});}
   window.openChat=function(name){var foundName=(name||'').trim();if(foundName)alert('Открой диалог через список аккаунтов LINI.');};
   window.liniEditMessage=async function(messageId,newText){
     if(!activeChatId||!uid||!messageId||!newText.trim())throw new Error('Нет активного сообщения.');
@@ -1404,6 +1420,7 @@ input, textarea {
     function showApp(){verifyPanel.style.display='none';authScreen.classList.add('hidden');setTimeout(function(){authScreen.style.display='none';},280);}
     function setMode(m){mode=m;tabs.forEach(function(t){t.classList.toggle('active',t.dataset.authMode===m);});var up=m==='signup';confirmWrap.style.display=up?'flex':'none';usernameWrap.style.display=up?'flex':'none';usernameInput.required=up;confirm.required=up;password.autocomplete=up?'new-password':'current-password';document.getElementById('authTitle').innerHTML=up?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';document.getElementById('authCopy').textContent=up?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';submit.innerHTML=up?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';document.getElementById('authLegal').style.display=up?'block':'none';say('');}
     tabs.forEach(function(t){t.addEventListener('click',function(){setMode(t.dataset.authMode);});});
+    window.liniLogout=async function(){if(!window.liniAuth){say('Сервис входа ещё загружается.',true);return;}if(!window.confirm('Выйти из аккаунта LINI на этом устройстве?'))return;try{await window.liniAuth.signOut();password.value='';confirm.value='';setMode('login');verifyPanel.style.display='none';authScreen.style.display='flex';authScreen.classList.remove('hidden');}catch(err){alert('Не удалось выйти: '+(err.message||'ошибка авторизации'));}};
     document.getElementById('authEye').addEventListener('click',function(){password.type=password.type==='password'?'text':'password';});
     try{
       await load('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
@@ -1416,7 +1433,7 @@ input, textarea {
       window.liniServerTimestamp=firebase.firestore.FieldValue.serverTimestamp;
       window.liniShowApp=showApp;
       window.liniSetAuthMessage=say;
-    }catch(e){say('Не удалось загрузить Firebase. Проверь подключение и обнови страницу.',true);return;}
+    }catch(e){document.documentElement.classList.remove('lini-auth-pending');authScreen.style.display='flex';authScreen.classList.remove('hidden');say('Не удалось загрузить Firebase. Проверь подключение и обнови страницу.',true);return;}
     form.addEventListener('submit',async function(e){
       e.preventDefault();var email=document.getElementById('authEmail').value.trim().toLowerCase();
       var pass=password.value,username=usernameInput.value.trim().replace(/^@/,''); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Проверь адрес электронной почты.',true);return;}
@@ -1474,8 +1491,10 @@ input, textarea {
     window.addEventListener('focus',autoCheckVerification);
     document.addEventListener('visibilitychange',autoCheckVerification);
     liniAuth.onAuthStateChanged(async function(user){
-      if(user&&user.emailVerified){showApp();if(window.liniStartBackend)window.liniStartBackend(user);}
-      else if(user&&!user.emailVerified){showVerification(user.email);}
+      document.documentElement.classList.remove('lini-auth-pending');
+      if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);}
+      else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
+      else{authScreen.style.display='flex';authScreen.classList.remove('hidden');}
     });
 
   });
@@ -1506,8 +1525,8 @@ input, textarea {
 </script>
 
 <style id="lini-r2-media-style">
-.bubble:has(.lini-message-image){width:fit-content;max-width:min(78%,300px);padding:7px;overflow:hidden}.lini-message-image{display:block;width:auto;height:auto;max-width:min(220px,62vw);max-height:280px;object-fit:contain;border-radius:11px;margin:0}.bubble:has(.lini-message-image) small{padding:0 4px 1px}
-.avatar{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+.bubble.photo-message{display:flex;flex:0 0 auto;flex-direction:column;align-self:flex-start;width:fit-content;max-width:min(78%,300px);min-width:0;height:auto;min-height:0;padding:7px;overflow:hidden}.bubble.photo-message.mine{align-self:flex-end}.bubble.photo-message img.lini-message-image{display:block;flex:none;width:min(260px,68vw);height:auto;min-height:0;max-width:100%;max-height:360px;object-fit:contain;object-position:center;border-radius:11px;margin:0;background:#202720}.bubble.photo-message small{padding:0 4px 1px;margin-top:5px}
+.avatar,.profile-dot{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}.profile-dot{display:grid;place-items:center;overflow:hidden;font-size:12px;font-weight:700;color:#583d34}
 </style>
 <script id="lini-cloudinary-media-integration">
 (function(){
@@ -1550,6 +1569,8 @@ input, textarea {
     element.style.backgroundImage='url("'+String(url).replace(/"/g,'%22')+'")';
     element.style.backgroundSize='cover';
     element.style.backgroundPosition='center';
+    element.style.backgroundRepeat='no-repeat';
+    element.style.color='transparent';
     element.textContent='';
   };
 
@@ -1584,7 +1605,7 @@ input, textarea {
     try{
       if(!chatId)throw new Error('Сначала открой диалог.');
       if(!file.type.startsWith('image/'))throw new Error('Выбери изображение.');
-      preview=document.createElement('div');preview.className='bubble mine';preview.style.width='fit-content';preview.style.maxWidth='min(78%,300px)';preview.style.padding='7px';preview.style.opacity='.78';
+      preview=document.createElement('div');preview.className='bubble mine photo-message';preview.style.width='fit-content';preview.style.maxWidth='min(78%,300px)';preview.style.padding='7px';preview.style.opacity='.78';
       var previewImg=document.createElement('img');previewImg.className='lini-message-image';previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;previewImg.alt='Отправляем фотографию';preview.appendChild(previewImg);
       var status=document.createElement('small');status.textContent='Отправляем…';preview.appendChild(status);
       document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
