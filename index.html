@@ -847,10 +847,23 @@ body.lini-dark-theme .lini-person-action{color:#eef2ec}
 body.lini-dark-theme .lini-person-action .action-icon{background:#303a31;color:#c9e77a}
 body.lini-dark-theme .lini-person-action.danger{color:#e18a80}
 body.lini-dark-theme .lini-person-action.danger .action-icon{background:#382b29;color:#e18a80}
-.lini-dialog-grabber{height:28px!important;min-height:28px;padding:10px 0;box-sizing:content-box;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.lini-dialog-grabber:before{content:"";display:block;width:48px;height:6px;border-radius:9px;background:var(--muted);opacity:.48;margin:0 auto}
-.message-actions-handle{height:28px!important;min-height:28px;padding:10px 0!important;box-sizing:content-box;touch-action:none}
-.message-actions-handle:after{content:"";display:block;width:48px;height:6px;border-radius:9px;background:currentColor;opacity:.38;margin:0 auto}
+/* Invisible, wide drag zones: easy to grab, no visible handle artifacts. */
+.lini-dialog-grabber{
+  display:block;width:auto!important;height:64px!important;min-height:64px!important;
+  margin:-12px -17px 8px!important;padding:0!important;
+  box-sizing:border-box!important;background:transparent!important;border:0!important;
+  opacity:1!important;border-radius:27px 27px 0 0;
+  touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+}
+.lini-dialog-grabber:before{display:none!important;content:none!important}
+.message-actions-handle{
+  display:block;width:auto!important;height:64px!important;min-height:64px!important;
+  margin:-9px -10px 0!important;padding:0!important;
+  box-sizing:border-box!important;background:transparent!important;border:0!important;
+  opacity:1!important;border-radius:27px 27px 0 0;
+  touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+}
+.message-actions-handle:after{display:none!important;content:none!important}
 </style>
 
 
