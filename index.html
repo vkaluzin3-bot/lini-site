@@ -525,18 +525,20 @@ body.lini-theme-teal .message-actions{--lime:#65e4d4}
   <header class="top"><div class="brand">lini</div><div class="eyebrow">НАСТРОЙКИ</div></header>
   <p class="eyebrow">ВНЕШНИЙ ВИД</p><h1>Твоя<br><em>тема.</em></h1>
   <p class="settings-caption">Выбери оформление LINI</p>
-  <section class="message-size-card" aria-label="Размер сообщений">
-   <div class="message-size-top"><div><div class="settings-account-kicker">ЧАТЫ</div><div class="message-size-title">Размер текста</div><p>Настрой удобный размер букв в переписке.</p></div><output id="messageSizeValue" for="messageSize">100%</output></div>
-   <div class="message-size-demo" aria-live="polite"><span class="message-size-demo-label">ПРИМЕР В ЧАТЕ</span><div class="message-size-demo-bubble" id="messageSizeDemo">Привет! Как дела?<small>12:34</small></div></div>
-   <div class="message-size-control"><span class="size-sample small">А</span><input id="messageSize" type="range" min="85" max="140" step="5" value="100" aria-label="Размер текста сообщений"><span class="size-sample large">А</span></div>
-   <div class="message-size-labels"><span>Меньше</span><span>Больше</span></div>
-  </section>
+
   <div class="theme-options">
    <button class="theme-option active" data-theme="light" data-theme-choice="light"><span class="theme-preview light-preview"><i></i><i></i><i></i></span><span><b>Белая</b><small>Светлое оформление</small></span><span class="theme-check">✓</span></button>
    <button class="theme-option" data-theme="dark" data-theme-choice="dark"><span class="theme-preview dark-preview"><i></i><i></i><i></i></span><span><b>Чёрная</b><small>Тёмная с лаймовыми акцентами</small></span><span class="theme-check">✓</span></button>
    <button class="theme-option" data-theme="rose" data-theme-choice="rose"><span class="theme-preview rose-preview"><i></i><i></i><i></i></span><span><b>Розовая</b><small>Тёмная с розовыми акцентами</small></span><span class="theme-check">✓</span></button>
    <button class="theme-option" data-theme="teal" data-theme-choice="teal"><span class="theme-preview teal-preview"><i></i><i></i><i></i></span><span><b>Бирюзовая</b><small>Тёмная с бирюзовыми акцентами</small></span><span class="theme-check">✓</span></button>
   </div>
+
+  <section class="message-size-card" aria-label="Размер сообщений">
+   <div class="message-size-top"><div><div class="settings-account-kicker">ЧАТЫ</div><div class="message-size-title">Размер текста</div><p>Настрой удобный размер букв в переписке.</p></div><output id="messageSizeValue" for="messageSize">100%</output></div>
+   <div class="message-size-demo" aria-live="polite"><span class="message-size-demo-label">ПРИМЕР В ЧАТЕ</span><div class="message-size-demo-bubble" id="messageSizeDemo">Привет! Как дела?<small>12:34</small></div></div>
+   <div class="message-size-control"><span class="size-sample small">А</span><input id="messageSize" type="range" min="85" max="140" step="5" value="100" aria-label="Размер текста сообщений"><span class="size-sample large">А</span></div>
+   <div class="message-size-labels"><span>Меньше</span><span>Больше</span></div>
+  </section>
 
   <section class="settings-account"><div><div class="settings-account-kicker">АККАУНТ</div><div class="settings-account-title">Завершить сеанс</div><p>Выйди из LINI на этом устройстве. Твои переписки останутся в аккаунте.</p></div><button type="button" class="settings-logout" onclick="liniLogout()"><span>↗</span> Выйти из аккаунта</button></section>
  </div>
@@ -736,7 +738,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         overlay.remove();
         if(btn.dataset.act==='block'&&activeOther===person.id)window.closeChat();
         watchChats();
-      }catch(err){btn.disabled=false;var note=overlay.querySelector('.lini-dialog-note');note.textContent='Не удалось выполнить действие: '+err.message;}
+      }catch(err){btn.disabled=false;var note=overlay.querySelector('.lini-dialog-note');note.classList.add('is-error');note.setAttribute('role','alert');note.textContent=btn.dataset.act==='contact'?'Не удалось изменить контакты. Firebase пока запрещает эту операцию: '+err.message:'Не удалось выполнить действие: '+err.message;}
     });
     document.body.appendChild(overlay);
     liniEnablePersonSheetSwipe(overlay);
@@ -2300,4 +2302,4 @@ body.lini-theme-teal .message-size-control input{accent-color:#65e4d4}
   else initMessageSize();
 })();
 </script>
-</body></html>
+\n<style id="lini-contact-action-error-style">\n.lini-dialog-note.is-error{margin-top:14px;padding:12px 14px;border:1px solid rgba(239,126,116,.42);border-radius:13px;background:rgba(239,126,116,.09);color:#e88980;font-size:12px;line-height:1.45;overflow-wrap:anywhere}\n.message-size-card{order:initial}\n</style>\n</body></html>
