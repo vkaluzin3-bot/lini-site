@@ -510,6 +510,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       }catch(err){btn.disabled=false;var note=overlay.querySelector('.lini-dialog-note');note.textContent='Не удалось выполнить действие: '+err.message;}
     });
     document.body.appendChild(overlay);
+    liniEnableSheetSwipe(overlay);
   };
   window.liniShowCurrentPersonProfile=function(){
     if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
@@ -769,6 +770,23 @@ input, textarea, select { font-size:16px !important; -webkit-appearance:none; }
 .app.dark-theme .empty { color:#a0aaa0; }
 .app.dark-theme .send { background:#c9e77a !important; color:#172018 !important; }
 .app.dark-theme .avatar { filter:saturate(.82) brightness(.88); }
+
+/* Profile and edit sheets follow the selected LINI theme even though they live under body. */
+body.lini-dark-theme .lini-dialog-backdrop{background:rgba(0,0,0,.62)}
+body.lini-dark-theme .lini-dialog{background:#1b221c;color:#eef2ec;border-color:rgba(235,242,234,.12);box-shadow:0 22px 65px #0008}
+body.lini-dark-theme .lini-dialog-grabber{background:#657267}
+body.lini-dark-theme .lini-dialog-kicker,
+body.lini-dark-theme .lini-person-nick,
+body.lini-dark-theme .lini-dialog-note{color:#9aa49a}
+body.lini-dark-theme .lini-edit-field{background:#252d26;color:#eef2ec;border-color:rgba(235,242,234,.14)}
+body.lini-dark-theme .lini-dialog-btn{background:#303a31;color:#eef2ec}
+body.lini-dark-theme .lini-dialog-btn.primary{background:#c9e77a;color:#172018}
+body.lini-dark-theme .lini-dialog-btn.danger{background:#382b29;color:#e18a80}
+body.lini-dark-theme .lini-person-action{color:#eef2ec}
+body.lini-dark-theme .lini-person-action .action-icon{background:#303a31;color:#c9e77a}
+body.lini-dark-theme .lini-person-action.danger{color:#e18a80}
+body.lini-dark-theme .lini-person-action.danger .action-icon{background:#382b29;color:#e18a80}
+.lini-dialog-grabber{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 </style>
 
 
@@ -805,6 +823,7 @@ input, textarea, select { font-size:16px !important; -webkit-appearance:none; }
     if(!app) return;
     app.classList.toggle('dark-theme',theme==='dark');
     app.classList.toggle('light-theme',theme==='light');
+    document.body.classList.toggle('lini-dark-theme',theme==='dark');
     document.querySelectorAll('[data-theme-choice]').forEach(function(b){
       b.classList.toggle('active',b.getAttribute('data-theme-choice')===theme);
     });
@@ -1082,6 +1101,39 @@ input, textarea {
   if(document.readyState!=='loading') restoreProfile();
 
   // Block the iOS long-press text menu outside editable fields.
+  function liniEnableSheetSwipe(overlay){
+    var panel=overlay.querySelector('.lini-dialog');
+    var handle=overlay.querySelector('.lini-dialog-grabber');
+    if(!panel||!handle)return;
+    var startY=0,lastY=0,dragging=false;
+    handle.addEventListener('touchstart',function(e){
+      if(!e.touches||e.touches.length!==1)return;
+      startY=e.touches[0].clientY;lastY=startY;dragging=true;
+      panel.style.transition='none';
+    },{passive:true});
+    handle.addEventListener('touchmove',function(e){
+      if(!dragging||!e.touches||!e.touches.length)return;
+      lastY=e.touches[0].clientY;
+      var dy=Math.max(0,lastY-startY);
+      panel.style.transform='translateY('+dy+'px)';
+      if(e.cancelable)e.preventDefault();
+    },{passive:false});
+    function finish(){
+      if(!dragging)return;
+      dragging=false;
+      var dy=lastY-startY;
+      panel.style.transition='transform .22s ease';
+      if(dy>90){
+        panel.style.transform='translateY(35px)';
+        setTimeout(function(){overlay.remove();},170);
+      }else{
+        panel.style.transform='';
+        setTimeout(function(){panel.style.transition='';},240);
+      }
+    }
+    handle.addEventListener('touchend',finish,{passive:true});
+    handle.addEventListener('touchcancel',finish,{passive:true});
+  }
   window.liniShowEditDialog=function(messageId,current){
     var old=document.getElementById('liniEditDialog');if(old)old.remove();
     var overlay=document.createElement('div');overlay.className='lini-dialog-backdrop';overlay.id='liniEditDialog';
@@ -1095,7 +1147,9 @@ input, textarea {
         window.liniEditMessage(messageId,value).then(function(){overlay.remove();}).catch(function(err){save.disabled=false;save.textContent='Сохранить';var note=overlay.querySelector('.lini-dialog-note');if(!note){note=document.createElement('div');note.className='lini-dialog-note';overlay.querySelector('.lini-dialog').appendChild(note);}note.textContent='Не удалось сохранить: '+err.message;});
       }
     });
-    document.body.appendChild(overlay);setTimeout(function(){field.focus();},80);
+    document.body.appendChild(overlay);
+    liniEnableSheetSwipe(overlay);
+    setTimeout(function(){field.focus();},80);
   };
   document.addEventListener('contextmenu',function(e){
     if(!e.target.closest('input,textarea,[contenteditable="true"]')) e.preventDefault();
