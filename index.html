@@ -324,13 +324,17 @@ body{background:#e3e8e1}
    <div class="feature-topline"><div class="feature-label">LINI / НОВЫЙ ДИАЛОГ</div><div class="card-symbol" aria-hidden="true"><span></span><span></span><i></i></div></div>
    <div class="feature-bottom"><div><div class="feature-title">Есть что<br>сказать?</div><div class="feature-sub">Начни разговор с близкими.</div></div><div class="feature-arrow">↗</div></div>
   </button>
-  <div class="section-head"><div class="section-title"><span class="section-mark"></span>Сообщения</div><div class="section-count">05 ДИАЛОГОВ</div></div>
+  <div class="section-head"><div class="section-title"><span class="section-mark"></span>Сообщения</div><div class="section-count">ЗАГРУЗКА</div></div>
   <div class="filters"><button class="filter active" onclick="setFilter(this,'all')">Все</button><button class="filter" onclick="setFilter(this,'unread')">Непрочитанные</button><button class="filter" onclick="setFilter(this,'personal')">Личные</button></div>
   <div class="list" id="chatList">
-   <div class="empty" id="chatEmpty">Загружаем твои диалоги…</div>
+   <div class="chat" data-name="Даша" data-type="unread personal" onclick="openChat('Даша','a1','Д')"><div class="avatar a1">Д</div><div class="chat-main"><div class="chat-name">Даша</div><div class="chat-preview">Ты: тогда до вечера ♡</div></div><div class="chat-meta">22:41<div class="unread"></div></div></div>
+   <div class="chat" data-name="Артём" data-type="personal" onclick="openChat('Артём','a2','А')"><div class="avatar a2">А</div><div class="chat-main"><div class="chat-name">Артём</div><div class="chat-preview">скинул тебе трек, зацени</div></div><div class="chat-meta">21:08</div></div>
+   <div class="chat" data-name="Максим" data-type="personal" onclick="openChat('Максим','a4','М')"><div class="avatar a4">М</div><div class="chat-main"><div class="chat-name">Максим</div><div class="chat-preview">Голосовое сообщение · 0:18</div></div><div class="chat-meta">Вчера</div></div>
+   <div class="chat" data-name="Илья" data-type="personal" onclick="openChat('Илья','a2','И')"><div class="avatar a2">И</div><div class="chat-main"><div class="chat-name">Илья</div><div class="chat-preview">увидимся на выходных</div></div><div class="chat-meta">Вт</div></div>
+   <div class="chat" data-name="Избранное" data-type="personal" onclick="openChat('Избранное','a5','✦')"><div class="avatar a5">✦</div><div class="chat-main"><div class="chat-name">Избранное</div><div class="chat-preview">Заметки и сохранённые сообщения</div></div><div class="chat-meta">Пн</div></div>
   </div>
  </div>
- <div class="screen" id="contacts"><header class="top"><div class="brand">lini<span class="brand-mark" aria-label="Lini symbol"><svg viewBox="0 0 32 32" role="img"><rect x="1" y="1" width="30" height="30" rx="10" fill="#202720"/><path d="M11 8.5v11.2c0 2.3 1.3 3.8 3.8 3.8h6.7" fill="none" stroke="#f4f5f2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 19.5l2.8 4-2.8 3.2" fill="none" stroke="#c9e77a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="eyebrow">ЛЮДИ</div></header><p class="eyebrow">ТВОЙ КРУГ</p><h1>Те, кто<br><em>рядом.</em></h1><div class="empty">Открой новый диалог и найди человека по имени.</div></div>
+ <div class="screen" id="contacts"><header class="top"><div class="brand">lini<span class="brand-mark" aria-label="Lini symbol"><svg viewBox="0 0 32 32" role="img"><rect x="1" y="1" width="30" height="30" rx="10" fill="#202720"/><path d="M11 8.5v11.2c0 2.3 1.3 3.8 3.8 3.8h6.7" fill="none" stroke="#f4f5f2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 19.5l2.8 4-2.8 3.2" fill="none" stroke="#c9e77a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="eyebrow">ЛЮДИ</div></header><p class="eyebrow">ТВОЙ КРУГ</p><h1>Те, кто<br><em>рядом.</em></h1><div class="empty">Контакты появятся здесь, когда подключим аккаунты.</div></div>
  <div class="screen" id="profile"><header class="top"><div class="brand">lini<span class="brand-mark" aria-label="Lini symbol"><svg viewBox="0 0 32 32" role="img"><rect x="1" y="1" width="30" height="30" rx="10" fill="#202720"/><path d="M11 8.5v11.2c0 2.3 1.3 3.8 3.8 3.8h6.7" fill="none" stroke="#f4f5f2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 19.5l2.8 4-2.8 3.2" fill="none" stroke="#c9e77a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="eyebrow">ПРОФИЛЬ</div></header><p class="eyebrow">ТВОЁ ПРОСТРАНСТВО</p><h1>Это<br><em>ты.</em></h1><div class="profile-editor">
    <div class="profile-avatar-wrap">
     <div class="profile-avatar" id="profileAvatar">В</div>
@@ -362,9 +366,12 @@ body{background:#e3e8e1}
   <div class="newchat-panel">
    <div class="modal-grabber"></div>
    <div class="modal-head"><div><div class="eyebrow">LINI / НОВЫЙ ДИАЛОГ</div><div class="modal-title">С кем<br>поговорим?</div></div><button class="modal-close" onclick="closeNewChat()">×</button></div>
-   <div class="modal-search"><span>⌕</span><input id="contactSearch" placeholder="Найти человека..." oninput="filterNewContacts(this.value)"></div>
+   <div class="modal-search"><span>⌕</span><input id="contactSearch" placeholder="Почта пользователя LINI" oninput="filterNewContacts(this.value)"></div>
    <div class="modal-list" id="newContactList">
-    <div class="modal-note">Введи имя пользователя для поиска.</div>
+    <button class="modal-contact" data-contact="Даша" onclick="startChatFromModal('Даша','a1','Д')"><span class="avatar a1">Д</span><span>Даша</span><b>↗</b></button>
+    <button class="modal-contact" data-contact="Артём" onclick="startChatFromModal('Артём','a2','А')"><span class="avatar a2">А</span><span>Артём</span><b>↗</b></button>
+    <button class="modal-contact" data-contact="Максим" onclick="startChatFromModal('Максим','a4','М')"><span class="avatar a4">М</span><span>Максим</span><b>↗</b></button>
+    <button class="modal-contact" data-contact="Илья" onclick="startChatFromModal('Илья','a2','И')"><span class="avatar a2">И</span><span>Илья</span><b>↗</b></button>
    </div>
    <div class="modal-note">Новый диалог появится здесь после подключения аккаунтов.</div>
   </div>
@@ -372,7 +379,7 @@ body{background:#e3e8e1}
 
  <section class="chat-screen" id="chatScreen">
   <div class="chat-top"><button class="back" onclick="closeChat()">‹</button><div class="avatar a1" id="chatAvatar">Д</div><div><div class="chat-top-name" id="chatTitle">Даша</div><div class="online">была недавно</div></div><button class="more">···</button></div>
-  <div class="messages" id="messages"><div class="day">СООБЩЕНИЯ</div></div>
+  <div class="messages" id="messages"><div class="day">СЕГОДНЯ</div><div class="bubble">Привет! Как ты?<small>22:30</small></div><div class="bubble mine">Всё хорошо. А у тебя?<small>22:32</small></div><div class="bubble">Договорились, на связи.<small>22:34</small></div></div>
   <div class="composer">
    <input type="file" id="photoPicker" accept="image/*" hidden onchange="sendPhoto(this)">
    <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()">＋</button>
@@ -407,6 +414,30 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
+<script id="lini-firestore-chat-backend">
+(function(){
+  var uid=null,activeChatId=null,activeOther=null,messageUnsub=null,chatsUnsub=null;
+  var db=null,auth=null;
+  function el(id){return document.getElementById(id);}
+  function initials(name){return (name||'?').trim().charAt(0).toUpperCase();}
+  function safeText(node,text){node.textContent=text==null?'':String(text);}
+  function timeOf(ts){try{return ts&&ts.toDate?ts.toDate().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'сейчас';}catch(e){return 'сейчас';}}
+  function start(user){if(!window.liniDb||!user)return;db=window.liniDb;auth=window.liniAuth;uid=user.uid;loadProfile();watchChats();}
+  window.liniStartBackend=start;
+  async function loadProfile(){try{var snap=await db.collection('users').doc(uid).get();var d=snap.exists?snap.data():{};var name=d.displayName||userEmailName();el('profileNameInput').value=name;safeText(el('profileAvatar'),initials(name));el('headerProfileAvatar').textContent=initials(name);el('profileSaveHint').textContent='Аккаунт: '+(d.email||auth.currentUser.email);}catch(e){console.error(e);}}
+  function userEmailName(){return (auth.currentUser.email||'Пользователь').split('@')[0];}
+  window.saveProfile=async function(){if(!uid)return;var name=el('profileNameInput').value.trim();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}try{await db.collection('users').doc(uid).set({uid:uid,displayName:name,email:auth.currentUser.email},{merge:true});safeText(el('profileAvatar'),initials(name));el('headerProfileAvatar').textContent=initials(name);el('profileSaveHint').textContent='Имя сохранено.';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;}};
+  function watchChats(){if(chatsUnsub)chatsUnsub();chatsUnsub=db.collection('chats').where('participants','array-contains',uid).onSnapshot(async function(snap){var rows=[];for(var doc of snap.docs){var d=doc.data();var other=(d.participants||[]).find(function(x){return x!==uid;});if(!other)continue;var u=await db.collection('users').doc(other).get();var ud=u.exists?u.data():{};rows.push({id:doc.id,data:d,other:other,name:ud.displayName||ud.email||'Пользователь',email:ud.email||''});}rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});renderChats(rows);},function(err){console.error('chats',err);});}
+  function renderChats(rows){var list=el('chatList');list.innerHTML='';var count=el('home').querySelector('.section-count');if(count)count.textContent=String(rows.length).padStart(2,'0')+' ДИАЛОГОВ';if(!rows.length){list.innerHTML='<div class="empty">Пока нет диалогов. Нажми «+» и найди человека по почте.</div>';return;}rows.forEach(function(r){var item=document.createElement('div');item.className='chat';item.dataset.name=r.name.toLowerCase();item.dataset.type='personal';var av=document.createElement('div');av.className='avatar a1';safeText(av,initials(r.name));var main=document.createElement('div');main.className='chat-main';var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);var preview=document.createElement('div');preview.className='chat-preview';safeText(preview,r.data.lastMessage||'Начните разговор');main.append(name,preview);var meta=document.createElement('div');meta.className='chat-meta';safeText(meta,timeOf(r.data.updatedAt));item.append(av,main,meta);item.addEventListener('click',function(){openRealChat(r.id,r.other,r.name);});list.appendChild(item);});filterChats(el('search').value||'');}
+  window.filterNewContacts=async function(q){var list=el('newContactList');list.innerHTML='';var term=(q||'').trim().toLowerCase();if(!term){var note=document.createElement('div');note.className='modal-note';note.textContent='Введи точную электронную почту человека, зарегистрированного в LINI.';list.appendChild(note);return;}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(term)){var hint=document.createElement('div');hint.className='modal-note';hint.textContent='Для поиска введи полный адрес электронной почты.';list.appendChild(hint);return;}try{var snap=await db.collection('users').where('email','==',term).limit(5).get();var found=snap.docs.filter(function(d){return d.id!==uid;});if(!found.length){list.innerHTML='<div class="modal-note">Пользователь с такой почтой не найден.</div>';return;}found.forEach(function(d){var u=d.data(),name=u.displayName||u.email;var b=document.createElement('button');b.className='modal-contact';var av=document.createElement('span');av.className='avatar a1';safeText(av,initials(name));var label=document.createElement('span');safeText(label,name+' · '+u.email);var arrow=document.createElement('b');safeText(arrow,'↗');b.append(av,label,arrow);b.addEventListener('click',function(){createOrOpenChat(d.id,name);});list.appendChild(b);});}catch(e){list.innerHTML='<div class="modal-note">Ошибка поиска: '+e.message+'</div>';}};
+  async function createOrOpenChat(other,name){try{var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var p=d.data().participants||[];return p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){alert('Не удалось открыть диалог: '+e.message);}}
+  function openRealChat(chatId,other,name){activeChatId=chatId;activeOther=other;safeText(el('chatTitle'),name);safeText(el('chatAvatar'),initials(name));el('chatAvatar').className='avatar a1';el('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');var box=el('messages');box.innerHTML='';if(messageUnsub)messageUnsub();messageUnsub=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').onSnapshot(function(snap){box.innerHTML='';var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);snap.forEach(function(doc){var m=doc.data();var b=document.createElement('div');b.className='bubble'+(m.senderId===uid?' mine':'');if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}else{b.appendChild(document.createTextNode('[Вложение]'));}var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);box.appendChild(b);});if(window.liniScrollLatest)window.liniScrollLatest();},function(err){console.error(err);box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+err.message+'</div>';});}
+  window.openChat=function(name){var foundName=(name||'').trim();if(foundName)alert('Открой диалог через список аккаунтов LINI.');};
+  window.sendMessage=async function(){var input=el('messageInput'),text=input.value.trim();if(!text||!activeChatId||!uid)return;input.disabled=true;try{var now=firebase.firestore.FieldValue.serverTimestamp();await db.collection('chats').doc(activeChatId).collection('messages').add({senderId:uid,text:text,type:'text',createdAt:now});await db.collection('chats').doc(activeChatId).update({lastMessage:text,updatedAt:now,lastMessageAt:now});input.value='';}catch(e){alert('Сообщение не отправлено: '+e.message);}finally{input.disabled=false;input.focus({preventScroll:true});}};
+  window.sendPhoto=function(picker){alert('Отправка фотографий подключается отдельно. Сейчас работают текстовые сообщения.');picker.value='';};
+  window.closeChat=(function(old){return function(){if(messageUnsub){messageUnsub();messageUnsub=null;}activeChatId=null;el('chatScreen').classList.remove('active');document.querySelector('.app').classList.remove('chat-open');document.activeElement&&document.activeElement.blur();};})();
+})();
+</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
   function stopPinch(event) {
@@ -1044,58 +1075,64 @@ input, textarea {
 })();
 </script>
 
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
-<script>
+<script id="lini-firebase-auth-script">
 (function(){
- 'use strict';
- const firebaseConfig={
-  apiKey:"AIzaSyBSLzmOF85i4tD0QAvrSX-BcqpgCpEb5lE",
-  authDomain:"lini-a1bcf.firebaseapp.com",
-  projectId:"lini-a1bcf",
-  storageBucket:"lini-a1bcf.firebasestorage.app",
-  messagingSenderId:"332555890216",
-  appId:"1:332555890216:web:a2fb9d3705cd1c45444f1d"
- };
- let auth,db,currentUser=null,currentChatId=null,currentChatUser=null,messagesUnsub=null,chatsUnsub=null,contactResults=[];
- const $=id=>document.getElementById(id);
- const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function say(text,error){const el=$('authMessage');if(el){el.textContent=text;el.style.color=error?'#c65d52':'#758c45';}}
- function busy(on,label){const b=$('authSubmit');if(!b)return;b.disabled=on;b.style.opacity=on?'.65':'';b.innerHTML=on?'Подожди…':label;}
- function initials(name){return (String(name||'?').trim()[0]||'?').toUpperCase();}
- function avatarStyle(photo){return photo?'background-image:url("'+String(photo).replace(/"/g,'%22')+'");background-size:cover;background-position:center;':'';}
- function formatTime(ts){try{const d=ts&&ts.toDate?ts.toDate():new Date();return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
- function showApp(){const a=$('authScreen');if(a){a.classList.add('hidden');setTimeout(()=>{a.style.display='none';},280);} }
- function showAuth(){const a=$('authScreen');if(a){a.style.display='flex';a.classList.remove('hidden');}}
- function setMode(mode){document.querySelectorAll('[data-auth-mode]').forEach(t=>t.classList.toggle('active',t.dataset.authMode===mode));const signup=mode==='signup';$('authConfirmWrap').style.display=signup?'flex':'none';$('authConfirm').required=signup;$('authPassword').autocomplete=signup?'new-password':'current-password';$('authTitle').innerHTML=signup?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';$('authCopy').textContent=signup?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';$('authSubmit').innerHTML=signup?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';$('authLegal').style.display=signup?'block':'none';say('');}
- function errorText(e){let m=e&&e.message?e.message:'Не удалось выполнить запрос. Проверь интернет.';if(/email.*already.*in use|email-already-in-use/i.test(m))return 'Аккаунт с такой почтой уже существует. Попробуй войти.';if(/invalid-credential|wrong-password|user-not-found/i.test(m))return 'Неверная почта или пароль.';if(/weak-password/i.test(m))return 'Пароль слишком простой. Используй минимум 8 символов.';if(/network-request-failed/i.test(m))return 'Нет соединения с Firebase. Проверь интернет.';if(/too-many-requests/i.test(m))return 'Слишком много попыток. Подожди немного.';return m;}
- async function ensureProfile(user){const ref=db.collection('users').doc(user.uid);const snap=await ref.get();if(!snap.exists){const name=(user.displayName||user.email.split('@')[0]||'Пользователь').slice(0,24);await ref.set({uid:user.uid,displayName:name,displayNameLower:name.toLowerCase(),photoURL:'',createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}const data=(await ref.get()).data()||{};applyProfile(data);}
- function applyProfile(data){const name=data.displayName||'Пользователь';if($('profileNameInput'))$('profileNameInput').value=name;const p=$('profileAvatar'),h=$('headerProfileAvatar');[p,h].forEach(el=>{if(!el)return;el.textContent=data.photoURL?'':initials(name);el.style.backgroundImage=data.photoURL?'url("'+data.photoURL+'")':'';el.style.backgroundSize='cover';el.style.backgroundPosition='center';});}
- async function loadChats(){if(chatsUnsub)chatsUnsub();chatsUnsub=db.collection('chats').where('participants','array-contains',currentUser.uid).onSnapshot(snap=>{const rows=[];snap.forEach(doc=>rows.push({id:doc.id,...doc.data()}));rows.sort((a,b)=>{const at=a.updatedAt&&a.updatedAt.toMillis?a.updatedAt.toMillis():0;const bt=b.updatedAt&&b.updatedAt.toMillis?b.updatedAt.toMillis():0;return bt-at;});renderChats(rows);},e=>console.error('chats',e));}
- async function renderChats(rows){const list=$('chatList');if(!list)return;list.innerHTML='';if(!rows.length){list.innerHTML='<div class="empty">Пока нет диалогов. Нажми «+» и найди человека по имени.</div>';const count=document.querySelector('.section-count');if(count)count.textContent='0 ДИАЛОГОВ';return;}const count=document.querySelector('.section-count');if(count)count.textContent=rows.length+' ДИАЛОГОВ';for(const chat of rows){const other=(chat.participants||[]).find(id=>id!==currentUser.uid);let person={displayName:'Диалог',photoURL:''};if(other){try{const u=await db.collection('users').doc(other).get();if(u.exists)person=u.data();}catch(e){}}const el=document.createElement('div');el.className='chat';el.dataset.name=person.displayName||'Диалог';el.dataset.type='personal';const preview=chat.lastMessage||'Начните разговор';el.innerHTML='<div class="avatar a1" style="'+avatarStyle(person.photoURL)+'">'+(person.photoURL?'':esc(initials(person.displayName)))+'</div><div class="chat-main"><div class="chat-name">'+esc(person.displayName||'Диалог')+'</div><div class="chat-preview">'+esc(preview)+'</div></div><div class="chat-meta">'+esc(formatTime(chat.updatedAt))+'</div>';el.addEventListener('click',()=>openChat(chat.id,person.displayName||'Диалог',person));list.appendChild(el);}}
- function renderMessages(snap){const box=$('messages');if(!box)return;box.innerHTML='';let lastDay='';snap.forEach(doc=>{const m=doc.data();const date=m.createdAt&&m.createdAt.toDate?m.createdAt.toDate():new Date();const day=date.toLocaleDateString('ru-RU');if(day!==lastDay){const d=document.createElement('div');d.className='day';d.textContent=day===new Date().toLocaleDateString('ru-RU')?'СЕГОДНЯ':day;box.appendChild(d);lastDay=day;}const b=document.createElement('div');b.className='bubble'+(m.senderId===currentUser.uid?' mine':'');if(m.type==='image'&&m.imageUrl){b.classList.add('photo-bubble');const img=document.createElement('img');img.src=m.imageUrl;img.alt='Фото';b.appendChild(img);}else{b.appendChild(document.createTextNode(m.text||''));}const small=document.createElement('small');small.textContent=formatTime(m.createdAt);b.appendChild(small);box.appendChild(b);});if(window.liniScrollLatest)window.liniScrollLatest();else box.scrollTop=box.scrollHeight;}
- window.openChat=async function(idOrName,nameOrClass,personOrLetter){let chatId,person;if(typeof personOrLetter==='object'&&personOrLetter){chatId=idOrName;person=personOrLetter;}else{ // Legacy inline demo entries are no longer real chats.
-  say('Выбери человека через кнопку «+», чтобы создать настоящий диалог.',true);return;
- }currentChatId=chatId;currentChatUser=person;$('chatTitle').textContent=person.displayName||'Диалог';const av=$('chatAvatar');av.className='avatar a1';av.textContent=person.photoURL?'':initials(person.displayName);av.style.backgroundImage=person.photoURL?'url("'+person.photoURL+'")':'';av.style.backgroundSize='cover';av.style.backgroundPosition='center';$('messages').innerHTML='<div class="day">ЗАГРУЗКА</div>';$('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');document.activeElement&&document.activeElement.blur();if(messagesUnsub)messagesUnsub();messagesUnsub=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').onSnapshot(renderMessages,e=>{console.error(e);$('messages').innerHTML='<div class="empty">Не удалось загрузить сообщения.</div>';});};
- window.closeChat=function(){if(messagesUnsub){messagesUnsub();messagesUnsub=null;}currentChatId=null;$('chatScreen').classList.remove('active');document.querySelector('.app').classList.remove('chat-open');document.activeElement&&document.activeElement.blur();};
- window.sendMessage=async function(){const input=$('messageInput'),text=input.value.trim();if(!text||!currentChatId||!currentUser)return;input.value='';try{const ref=db.collection('chats').doc(currentChatId);await ref.collection('messages').add({senderId:currentUser.uid,text:text,type:'text',createdAt:firebase.firestore.FieldValue.serverTimestamp()});await ref.update({lastMessage:text.slice(0,120),lastMessageAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});input.focus({preventScroll:true});}catch(e){input.value=text;alert('Сообщение не отправлено: '+errorText(e));}};
- window.sendPhoto=function(picker){alert('Отправку фотографий подключим отдельным шагом через Firebase Storage. Текстовые сообщения уже будут сохраняться в базе.');picker.value='';};
- window.openNewChat=function(){if(!currentUser)return;$('newChatOverlay').classList.add('active');$('contactSearch').value='';$('newContactList').innerHTML='<div class="modal-note">Введи имя пользователя для поиска.</div>';};
- window.closeNewChat=function(){$('newChatOverlay').classList.remove('active');};
- window.filterNewContacts=async function(q){const list=$('newContactList');if(!list)return;const query=String(q||'').trim().toLowerCase();if(query.length<2){list.innerHTML='<div class="modal-note">Введи минимум 2 буквы имени.</div>';return;}list.innerHTML='<div class="modal-note">Ищем…</div>';try{const snap=await db.collection('users').orderBy('displayNameLower').startAt(query).endAt(query+'\uf8ff').limit(12).get();contactResults=[];snap.forEach(d=>{if(d.id!==currentUser.uid)contactResults.push({uid:d.id,...d.data()});});if(!contactResults.length){list.innerHTML='<div class="modal-note">Никого не нашли. Проверь имя.</div>';return;}list.innerHTML='';contactResults.forEach(p=>{const b=document.createElement('button');b.className='modal-contact';b.type='button';b.innerHTML='<span class="avatar a1" style="'+avatarStyle(p.photoURL)+'">'+(p.photoURL?'':esc(initials(p.displayName)))+'</span><span>'+esc(p.displayName||'Пользователь')+'</span><b>↗</b>';b.addEventListener('click',()=>createChat(p));list.appendChild(b);});}catch(e){list.innerHTML='<div class="modal-note">Ошибка поиска: '+esc(errorText(e))+'</div>';}};
- async function createChat(person){try{const ids=[currentUser.uid,person.uid].sort();const chatId=ids.join('__');const ref=db.collection('chats').doc(chatId);const snap=await ref.get();if(!snap.exists)await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:''});closeNewChat();openChat(chatId,person.displayName,person);}catch(e){alert('Не удалось создать диалог: '+errorText(e));}}
- window.filterChats=function(q){document.querySelectorAll('#chatList .chat').forEach(c=>{c.style.display=c.dataset.name.toLowerCase().includes(String(q||'').toLowerCase())?'flex':'none';});};
- window.setFilter=function(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');if(type==='all')filterChats($('search').value);else document.querySelectorAll('#chatList .chat').forEach(c=>c.style.display='none');};
- window.saveProfile=async function(){if(!currentUser)return;const input=$('profileNameInput'),name=input.value.trim().slice(0,24);if(name.length<2){$('profileSaveHint').textContent='Имя должно содержать хотя бы 2 символа.';return;}try{await db.collection('users').doc(currentUser.uid).set({uid:currentUser.uid,displayName:name,displayNameLower:name.toLowerCase(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});$('profileSaveHint').textContent='Имя сохранено.';applyProfile({displayName:name});}catch(e){$('profileSaveHint').textContent='Не удалось сохранить: '+errorText(e);}};
- window.changeProfileAvatar=function(picker){$('profileSaveHint').textContent='Загрузка фото профиля пока не подключена. Сначала подключим безопасное хранилище.';picker.value='';};
- document.addEventListener('DOMContentLoaded',function(){
-  try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();}catch(e){say('Не удалось запустить Firebase: '+errorText(e),true);return;}
-  let mode='signup';document.querySelectorAll('[data-auth-mode]').forEach(t=>t.addEventListener('click',()=>{mode=t.dataset.authMode;setMode(mode);}));$('authEye').addEventListener('click',()=>{$('authPassword').type=$('authPassword').type==='password'?'text':'password';});
-  $('authForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('authEmail').value.trim(),password=$('authPassword').value,confirm=$('authConfirm').value;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Проверь адрес электронной почты.',true);return;}if(password.length<8){say('Пароль должен содержать минимум 8 символов.',true);return;}if(mode==='signup'&&password!==confirm){say('Пароли не совпадают.',true);return;}busy(true,'');try{if(mode==='signup'){const cred=await auth.createUserWithEmailAndPassword(email,password);await cred.user.sendEmailVerification({url:window.location.href});await auth.signOut();say('Аккаунт создан. Открой письмо от Firebase и подтверди почту. Затем вернись сюда и войди.');}else{const cred=await auth.signInWithEmailAndPassword(email,password);if(!cred.user.emailVerified){await cred.user.sendEmailVerification({url:window.location.href});await auth.signOut();say('Почта ещё не подтверждена. Мы отправили письмо повторно. Проверь входящие и папку «Спам».',true);}else{say('Вход выполнен.');}}}catch(err){say(errorText(err),true);}finally{busy(false,mode==='signup'?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>');}});
-  $('authDemo').addEventListener('click',()=>say('Демо-режим отключён. Создай аккаунт, чтобы пользоваться настоящими чатами.',true));
-  auth.onAuthStateChanged(async user=>{if(!user){currentUser=null;if(chatsUnsub){chatsUnsub();chatsUnsub=null;}showAuth();return;}if(!user.emailVerified){await auth.signOut();showAuth();say('Сначала подтверди электронную почту по ссылке из письма.',true);return;}currentUser=user;try{await ensureProfile(user);showApp();loadChats();}catch(e){showAuth();say('Не удалось загрузить профиль: '+errorText(e),true);}});
- });
+  var config={
+    apiKey:"AIzaSyBSLzmOF85i4tD0QAvrSX-BcqpgCpEb5lE",
+    authDomain:"lini-a1bcf.firebaseapp.com",
+    projectId:"lini-a1bcf",
+    storageBucket:"lini-a1bcf.firebasestorage.app",
+    messagingSenderId:"332555890216",
+    appId:"1:332555890216:web:a2fb9d3705cd1c45444f1d"
+  };
+  function load(src){return new Promise(function(resolve,reject){var x=document.createElement('script');x.src=src;x.onload=resolve;x.onerror=reject;document.head.appendChild(x);});}
+  document.addEventListener('DOMContentLoaded',async function(){
+    var message=document.getElementById('authMessage'),form=document.getElementById('authForm');
+    var submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword');
+    var confirm=document.getElementById('authConfirm'),confirmWrap=document.getElementById('authConfirmWrap');
+    var tabs=document.querySelectorAll('[data-auth-mode]'),mode='signup';
+    var authScreen=document.getElementById('authScreen');
+    function say(t,bad){message.textContent=t||'';message.style.color=bad?'#c65d52':'#84975a';}
+    function busy(v){submit.disabled=v;submit.style.opacity=v?'.65':'';}
+    function showApp(){authScreen.classList.add('hidden');setTimeout(function(){authScreen.style.display='none';},280);}
+    function setMode(m){mode=m;tabs.forEach(function(t){t.classList.toggle('active',t.dataset.authMode===m);});var up=m==='signup';confirmWrap.style.display=up?'flex':'none';confirm.required=up;password.autocomplete=up?'new-password':'current-password';document.getElementById('authTitle').innerHTML=up?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';document.getElementById('authCopy').textContent=up?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';submit.innerHTML=up?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';document.getElementById('authLegal').style.display=up?'block':'none';say('');}
+    tabs.forEach(function(t){t.addEventListener('click',function(){setMode(t.dataset.authMode);});});
+    document.getElementById('authEye').addEventListener('click',function(){password.type=password.type==='password'?'text':'password';});
+    try{
+      await load('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+      await load('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+      await load('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
+      if(!firebase.apps.length)firebase.initializeApp(config);
+      window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
+      window.liniServerTimestamp=firebase.firestore.FieldValue.serverTimestamp;
+      window.liniShowApp=showApp;
+      window.liniSetAuthMessage=say;
+    }catch(e){say('Не удалось загрузить Firebase. Проверь подключение и обнови страницу.',true);return;}
+    form.addEventListener('submit',async function(e){
+      e.preventDefault();var email=document.getElementById('authEmail').value.trim().toLowerCase();
+      var pass=password.value; if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Проверь адрес электронной почты.',true);return;}
+      if(pass.length<8){say('Пароль должен содержать минимум 8 символов.',true);return;}
+      if(mode==='signup'&&pass!==confirm.value){say('Пароли не совпадают.',true);return;}
+      busy(true);submit.textContent='Подожди…';
+      try{
+        if(mode==='signup'){
+          var cred=await liniAuth.createUserWithEmailAndPassword(email,pass);
+          var displayName=email.split('@')[0];
+          await liniDb.collection('users').doc(cred.user.uid).set({uid:cred.user.uid,email:email,displayName:displayName,createdAt:liniServerTimestamp()});
+          await cred.user.sendEmailVerification();await liniAuth.signOut();
+          say('Аккаунт создан. Подтверди почту по ссылке из письма, затем войди в LINI.');
+          setMode('login');
+        }else{
+          var login=await liniAuth.signInWithEmailAndPassword(email,pass);
+          if(!login.user.emailVerified){await login.user.sendEmailVerification();await liniAuth.signOut();say('Сначала подтверди почту. Мы отправили письмо повторно.',true);return;}
+          say('Вход выполнен.');showApp();if(window.liniStartBackend)window.liniStartBackend(login.user);
+        }
+      }catch(err){var m=err&&err.code||'';if(m==='auth/email-already-in-use')say('Аккаунт с этой почтой уже существует. Войди.',true);else if(m==='auth/invalid-credential'||m==='auth/wrong-password'||m==='auth/user-not-found')say('Неверная почта или пароль.',true);else if(m==='auth/weak-password')say('Пароль слишком простой.',true);else if(m==='auth/too-many-requests')say('Слишком много попыток. Попробуй позже.',true);else say(err.message||'Ошибка Firebase. Проверь настройки проекта.',true);
+      }finally{busy(false);submit.innerHTML=mode==='signup'?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';}
+    });
+    liniAuth.onAuthStateChanged(async function(user){if(user&&user.emailVerified){showApp();if(window.liniStartBackend)window.liniStartBackend(user);} });
+    document.getElementById('authDemo').addEventListener('click',function(){say('Демо отключено. Создай аккаунт или войди, чтобы пользоваться реальными чатами.',true);});
+  });
 })();
 </script>
 
