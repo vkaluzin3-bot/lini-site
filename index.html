@@ -4229,6 +4229,24 @@ body.lini-chat-underlay::before{
   position:absolute!important;left:0!important;right:0!important;top:0!important;
   z-index:10!important;width:100%!important;flex:0 0 auto!important;
 }
+.app.chat-open #chatScreen.active .chat-top{
+  background:linear-gradient(112deg,rgba(12,17,17,.94),rgba(22,35,32,.91))!important;
+  border-bottom-color:rgba(150,185,170,.15)!important;
+  -webkit-backdrop-filter:blur(32px) saturate(1.65)!important;
+  backdrop-filter:blur(32px) saturate(1.65)!important;
+}
+body.lini-theme-rose .app.chat-open #chatScreen.active .chat-top{
+  background:linear-gradient(112deg,rgba(28,19,29,.95),rgba(67,35,59,.92))!important;
+  border-bottom-color:rgba(255,139,197,.20)!important;
+}
+body.lini-theme-teal .app.chat-open #chatScreen.active .chat-top{
+  background:linear-gradient(112deg,rgba(5,22,24,.96),rgba(19,55,56,.93))!important;
+  border-bottom-color:rgba(101,228,212,.19)!important;
+}
+body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) .app.chat-open #chatScreen.active .chat-top{
+  background:linear-gradient(112deg,rgba(248,249,245,.94),rgba(232,237,228,.91))!important;
+  border-bottom-color:rgba(35,47,37,.10)!important;
+}
 .app.chat-open #chatScreen.active #messages{
   position:absolute!important;inset:0!important;z-index:1!important;
   display:flex!important;flex-direction:column!important;
