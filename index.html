@@ -653,7 +653,7 @@ html.lini-auth-pending #liniBootLogo{display:flex!important}
   <div class="messages" id="messages"></div>
   <div class="composer">
    <input type="file" id="photoPicker" accept="image/*" hidden onchange="sendPhoto(this)">
-   <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()">＋</button>
+   <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()"><svg class="lini-attach-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
    <input id="messageInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
    <button class="send" type="button" onclick="sendMessage()" onpointerdown="this.dataset.keepFocus='1';event.preventDefault()">↗</button>
   </div>
@@ -4028,6 +4028,87 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
   }
   #chatScreen.active .composer .attach{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
   #chatScreen.active .composer .send{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}
+}
+</style>
+
+
+<style id="lini-dock-stable-final-v13">
+/* The composer is anchored to the bottom of the visible chat viewport,
+   not the layout viewport or the browser's safe-area padding. */
+#chatScreen.active .composer{
+  position:absolute!important;
+  left:12px!important;right:12px!important;
+  bottom:0!important;
+  transform:none!important;
+  width:auto!important;
+  margin:0!important;
+  height:56px!important;min-height:56px!important;
+  padding:5px 6px!important;
+  display:grid!important;
+  grid-template-columns:40px minmax(0,1fr) 42px!important;
+  grid-template-rows:44px!important;
+  grid-template-areas:"attach input send"!important;
+  align-items:center!important;
+  gap:7px!important;
+  box-sizing:border-box!important;
+  touch-action:none!important;
+  -webkit-user-select:none!important;
+  user-select:none!important;
+}
+#chatScreen.active .composer input#messageInput{
+  grid-area:input!important;
+  width:100%!important;min-width:0!important;
+  height:42px!important;min-height:42px!important;max-height:42px!important;
+  margin:0!important;
+  touch-action:manipulation!important;
+  -webkit-user-select:text!important;user-select:text!important;
+}
+#chatScreen.active .composer .attach{
+  grid-area:attach!important;
+  display:grid!important;place-items:center!important;
+  box-sizing:border-box!important;
+  width:40px!important;height:40px!important;
+  min-width:40px!important;min-height:40px!important;
+  padding:0!important;margin:0!important;
+  line-height:0!important;font-size:0!important;
+  align-self:center!important;justify-self:center!important;
+  transform:none!important;touch-action:manipulation!important;
+}
+#chatScreen.active .composer .attach .lini-attach-plus{
+  display:block!important;width:23px!important;height:23px!important;
+  margin:0!important;flex:none!important;
+  fill:none!important;stroke:currentColor!important;
+  stroke-width:2.1!important;stroke-linecap:round!important;
+}
+#chatScreen.active .composer .send{
+  grid-area:send!important;
+  display:grid!important;place-items:center!important;
+  box-sizing:border-box!important;
+  width:42px!important;height:42px!important;
+  min-width:42px!important;min-height:42px!important;
+  padding:0!important;margin:0!important;
+  line-height:1!important;align-self:center!important;
+  justify-self:center!important;touch-action:manipulation!important;
+}
+/* On keyboard open, VisualViewport is already shortened to the keyboard edge.
+   Do not add safe-area or Safari-bottom padding a second time. */
+#chatScreen.keyboard-open.active{
+  top:var(--lini-vv-top,0px)!important;
+  height:var(--lini-vv-height,100dvh)!important;
+  max-height:var(--lini-vv-height,100dvh)!important;
+  bottom:auto!important;
+  padding-bottom:0!important;
+}
+#chatScreen.keyboard-open.active .composer{
+  bottom:0!important;
+  padding-bottom:4px!important;
+  margin-bottom:0!important;
+  height:52px!important;min-height:52px!important;
+}
+/* The chat itself remains scrollable; only the floating dock is non-draggable. */
+#chatScreen.active .messages{
+  touch-action:pan-y!important;
+  overscroll-behavior-y:contain!important;
 }
 </style>
 
