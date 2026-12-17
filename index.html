@@ -3828,4 +3828,44 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
 #messages .message-status[title="Отправлено"]{width:12px!important}
 </style>
 
+
+
+<style id="lini-composer-hidden-keyboard-pin-compact-v10">
+/* When Safari's keyboard is closed, lift the floating composer above its bottom chrome. */
+#chatScreen.active:not(.keyboard-open) .composer{
+  bottom:calc(62px + env(safe-area-inset-bottom))!important;
+}
+/* Reserve the same breathing room in the scroll area so the last message is never covered. */
+#chatScreen.active:not(.keyboard-open) #messages{
+  padding-bottom:calc(142px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(142px + env(safe-area-inset-bottom))!important;
+}
+/* The keyboard-open layout stays where it already feels right. */
+#chatScreen.keyboard-open.active .composer{bottom:0!important}
+/* Make the pinned-message glass a compact preview instead of a large banner. */
+#chatScreen.active #liniPinnedMessage{
+  height:76px!important;min-height:76px!important;max-height:76px!important;
+  box-sizing:border-box!important;padding:8px 13px!important;
+  gap:10px!important;border-radius:20px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-mark{
+  width:4px!important;flex-basis:4px!important;height:27px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy{
+  gap:2px!important;min-width:0!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy small{
+  font-size:8px!important;line-height:1.1!important;letter-spacing:1.8px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy span{
+  font-size:13px!important;line-height:1.2!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+@media(max-width:390px){
+  #chatScreen.active #liniPinnedMessage{
+    left:16px!important;right:16px!important;
+  }
+}
+</style>
+
 </body></html>
