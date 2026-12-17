@@ -3318,46 +3318,77 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
 #chatScreen .lini-message-search-result small{color:var(--muted)!important}
 #chatScreen .lini-tool-panel .empty{color:var(--muted)!important}
 </style>
-<style id="lini-composer-glass-layout-v2">
-/* The message list runs behind the compact glass composer. */
-#chatScreen.active{position:fixed!important;overflow:hidden!important}
-#chatScreen.active #messages{
-  flex:1 1 auto!important;min-height:0!important;
-  padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
-  scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
-}
+<style id="lini-composer-glass-layout-v3">
+/* Compact single-row composer, closer to a native messenger. */
 #chatScreen.active .composer{
-  position:absolute!important;left:-20px!important;right:auto!important;bottom:0!important;
-  width:calc(100% + 40px)!important;box-sizing:border-box!important;margin:0!important;
-  display:grid!important;
-  grid-template-columns:42px minmax(0,1fr) 47px!important;
-  grid-template-rows:auto 48px!important;
-  grid-template-areas:"reply reply reply" "attach input send"!important;
-  align-items:center!important;column-gap:9px!important;row-gap:0!important;
-  padding:9px 20px calc(9px + env(safe-area-inset-bottom))!important;
-  border-top:1px solid color-mix(in srgb,var(--line) 88%,transparent)!important;
-  border-radius:23px 23px 0 0!important;
-  background:color-mix(in srgb,var(--paper) 78%,transparent)!important;
-  -webkit-backdrop-filter:blur(32px) saturate(1.65)!important;
-  backdrop-filter:blur(32px) saturate(1.65)!important;
-  box-shadow:0 -8px 26px rgba(0,0,0,.13)!important;
+  position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
+  width:calc(100% + 40px)!important;margin:0 -20px!important;
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+  gap:9px!important;box-sizing:border-box!important;
+  padding:7px 14px calc(7px + env(safe-area-inset-bottom))!important;
+  min-height:0!important;
+  border-top:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important;
+  border-radius:21px 21px 0 0!important;
+  background:color-mix(in srgb,var(--paper) 66%,rgba(0,0,0,.22))!important;
+  -webkit-backdrop-filter:blur(34px) saturate(1.7)!important;
+  backdrop-filter:blur(34px) saturate(1.7)!important;
+  box-shadow:0 -8px 26px rgba(0,0,0,.12)!important;
 }
-#chatScreen.active .composer .reply-composer-preview{grid-area:reply!important}
-#chatScreen.active .composer .attach{grid-area:attach!important}
-#chatScreen.active .composer #messageInput{grid-area:input!important;height:50px!important}
-#chatScreen.active .composer .send{grid-area:send!important}
-#chatScreen.active .composer .attach,#chatScreen.active .composer .send{height:48px!important}
-#chatScreen.keyboard-open .composer{
-  bottom:0!important;padding-top:8px!important;padding-bottom:8px!important;
-  grid-template-rows:auto 48px!important;
+#chatScreen.active .composer input#messageInput{
+  flex:1 1 0!important;width:0!important;min-width:0!important;
+  height:47px!important;min-height:47px!important;max-height:47px!important;
+  padding:0 15px!important;border-radius:17px!important;
 }
-#chatScreen.keyboard-open #messages{padding-bottom:88px!important}
-.app.dark-theme #chatScreen.active .composer{
-  background:color-mix(in srgb,var(--paper) 74%,rgba(0,0,0,.48))!important;
+#chatScreen.active .composer .attach{
+  flex:0 0 44px!important;width:44px!important;height:44px!important;
+  min-width:44px!important;border-radius:15px!important;
 }
-body.lini-theme-teal .app.dark-theme #chatScreen.active .composer,
-body.lini-theme-rose .app.dark-theme #chatScreen.active .composer{
-  background:color-mix(in srgb,var(--paper) 72%,rgba(0,0,0,.52))!important;
+#chatScreen.active .composer .send{
+  flex:0 0 48px!important;width:48px!important;height:48px!important;
+  min-width:48px!important;border-radius:16px!important;
+}
+#chatScreen.active .composer .reply-composer-preview{display:none!important}
+#chatScreen.active .composer.has-reply{
+  flex-wrap:wrap!important;
+}
+#chatScreen.active .composer.has-reply .reply-composer-preview{
+  display:flex!important;flex:0 0 100%!important;width:100%!important;
+  max-height:54px!important;overflow:hidden!important;margin:0 0 2px!important;
+}
+#chatScreen.keyboard-open.active .composer{
+  padding:6px 14px 6px!important;
+  min-height:60px!important;
+}
+#chatScreen.keyboard-open.active .composer input#messageInput{
+  height:46px!important;min-height:46px!important;max-height:46px!important;
+}
+#chatScreen.keyboard-open.active .composer .attach,
+#chatScreen.keyboard-open.active .composer .send{
+  height:44px!important;min-height:44px!important;
+}
+#chatScreen.keyboard-open.active .composer .send{
+  flex-basis:46px!important;width:46px!important;min-width:46px!important;
+}
+#chatScreen.keyboard-open.active .composer.has-reply .reply-composer-preview{max-height:46px!important}
+#chatScreen.active .chat-top{
+  background:linear-gradient(180deg,
+    color-mix(in srgb,var(--paper) 78%,rgba(0,0,0,.24)),
+    color-mix(in srgb,var(--paper) 66%,rgba(0,0,0,.18)))!important;
+  border-bottom:1px solid color-mix(in srgb,var(--line) 85%,transparent)!important;
+  -webkit-backdrop-filter:blur(36px) saturate(1.8)!important;
+  backdrop-filter:blur(36px) saturate(1.8)!important;
+  box-shadow:0 9px 28px rgba(0,0,0,.13)!important;
+}
+#chatScreen.active .chat-top .back,
+#chatScreen.active .chat-top .chat-tool,
+#chatScreen.active .chat-top .more{
+  background:color-mix(in srgb,var(--surface) 62%,transparent)!important;
+  border:1px solid color-mix(in srgb,var(--line) 88%,transparent)!important;
+  -webkit-backdrop-filter:blur(18px)!important;
+  backdrop-filter:blur(18px)!important;
+}
+#chatScreen.active #messages{
+  padding-bottom:14px!important;
 }
 </style>
 </body></html>
