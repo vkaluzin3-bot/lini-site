@@ -4328,4 +4328,55 @@ body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) .app.chat
 })();
 </script>
 
+
+<style id="lini-composer-no-drag-v21">
+/* The message dock is a fixed control, never a draggable surface. */
+.app.chat-open #chatScreen.active .composer,
+.app.chat-open #chatScreen.active .composer *{
+  touch-action:none!important;
+  -webkit-user-drag:none!important;
+  -webkit-user-select:none!important;
+  user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
+.app.chat-open #chatScreen.active .composer input#messageInput{
+  touch-action:none!important;
+  -webkit-user-select:none!important;
+  user-select:none!important;
+  -webkit-user-drag:none!important;
+  caret-color:var(--lime)!important;
+  pointer-events:auto!important;
+}
+.app.chat-open #chatScreen.active .composer .attach,
+.app.chat-open #chatScreen.active .composer .send,
+.app.chat-open #chatScreen.active .composer .reply-composer-close{
+  pointer-events:auto!important;
+}
+</style>
+<script id="lini-composer-no-drag-v21-runtime">
+(function(){
+  var composer=document.querySelector('#chatScreen .composer');
+  if(!composer || composer.dataset.liniNoDragBound==='1') return;
+  composer.dataset.liniNoDragBound='1';
+
+  // Taps still focus the input and activate buttons. A held drag cannot pan,
+  // select-drag, or move the dock or its parent chat viewport.
+  composer.addEventListener('touchstart',function(e){
+    if(e.touches && e.touches.length===1) e.stopPropagation();
+  },{capture:true,passive:true});
+
+  composer.addEventListener('touchmove',function(e){
+    if(e.cancelable) e.preventDefault();
+    e.stopPropagation();
+  },{capture:true,passive:false});
+
+  ['dragstart','drag','drop','selectstart'].forEach(function(type){
+    composer.addEventListener(type,function(e){
+      if(e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    },{capture:true});
+  });
+})();
+</script>
+
 </body></html>
