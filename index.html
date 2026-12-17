@@ -2,9 +2,8 @@
 <html lang="ru">
 <head>
 <script>
-  // Do not block the application behind the boot splash while Firebase starts.
-  // The existing auth screen is visible immediately; Firebase restores the
-  // session asynchronously and then opens the app for verified users.
+  // Keep the branded boot screen visible until Firebase resolves the saved session.
+  document.documentElement.classList.add('lini-auth-pending');
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
@@ -1808,7 +1807,9 @@ input, textarea {
     appId:"1:332555890216:web:a2fb9d3705cd1c45444f1d"
   };
   function load(src){return new Promise(function(resolve,reject){var x=document.createElement('script'),done=false,timer=setTimeout(function(){if(done)return;done=true;x.onload=x.onerror=null;if(x.parentNode)x.parentNode.removeChild(x);reject(new Error('Firebase load timeout'));},12000);x.onload=function(){if(done)return;done=true;clearTimeout(timer);resolve();};x.onerror=function(){if(done)return;done=true;clearTimeout(timer);reject(new Error('Firebase network error'));};x.src=src;document.head.appendChild(x);});}
-  document.addEventListener('DOMContentLoaded',async function(){
+  var startLiniAuth=async function(){
+    if(window.__liniAuthBootStarted)return;
+    window.__liniAuthBootStarted=true;
     var message=document.getElementById('authMessage'),form=document.getElementById('authForm');
     var submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword');
     var confirm=document.getElementById('authConfirm'),confirmWrap=document.getElementById('authConfirmWrap'),usernameInput=document.getElementById('authUsername'),usernameWrap=document.getElementById('authUsernameWrap');
@@ -1927,7 +1928,12 @@ input, textarea {
       say('Не удалось восстановить вход. Войди ещё раз.',true);
     });
 
-  });
+  };
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',startLiniAuth,{once:true});
+  }else{
+    startLiniAuth();
+  }
 })();
 </script>
 
