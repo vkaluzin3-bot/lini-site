@@ -505,7 +505,7 @@ body.lini-theme-teal .app.dark-theme .section-mark:after{background:#65e4d4!impo
 <div class="app">
 
 <div class="auth-screen" id="authScreen">
- <div class="auth-top"><div class="auth-brand">lini <span class="auth-brand-mark" aria-label="Знак LINI"><svg viewBox="0 0 32 32" role="img" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#202720"/><path d="M11 7.5v11.2c0 2.3 1.3 3.8 3.8 3.8h6.7" fill="none" stroke="#f4f5f2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 18.5l2.8 4-2.8 3.2" fill="none" stroke="#c9e77a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="auth-top-note">ТВОЁ ПРОСТРАНСТВО</div></div>
+ <div class="auth-top"><div class="auth-brand">lini <span class="auth-brand-mark" aria-label="Знак LINI"><svg viewBox="0 0 32 32" role="img" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="10" fill="#202720"/><path d="M11 8.5v11.2c0 2.3 1.3 3.8 3.8 3.8h6.7" fill="none" stroke="#f4f5f2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 18.5l2.8 4-2.8 3.2" fill="none" stroke="#c9e77a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="auth-top-note">ТВОЁ ПРОСТРАНСТВО</div></div>
  <div class="auth-intro"><p class="auth-kicker">LINI / ДОБРО ПОЖАЛОВАТЬ</p><h1 class="auth-title" id="authTitle">Связь<br><em>начинается.</em></h1><p class="auth-copy" id="authCopy">Твои люди, разговоры и моменты. Всё важное — в одном месте.</p></div>
  <div class="auth-tabs"><button class="auth-tab active" type="button" data-auth-mode="signup">Создать аккаунт</button><button class="auth-tab" type="button" data-auth-mode="login">Войти</button></div>
  <form id="authForm" class="auth-fields" novalidate>
@@ -600,7 +600,7 @@ body.lini-theme-teal .app.dark-theme .section-mark:after{background:#65e4d4!impo
  </section>
 
  <section class="chat-screen" id="chatScreen">
-  <div class="chat-top"><button class="back" onclick="closeChat()">‹</button><div class="avatar a1" id="chatAvatar"></div><div><div class="chat-top-name" id="chatTitle">Диалог</div><div class="online"></div></div><button class="chat-tool" type="button" aria-label="Поиск по сообщениям" onclick="window.liniOpenMessageSearch&&window.liniOpenMessageSearch()">⌕</button><button class="chat-tool" type="button" aria-label="Обои чата" onclick="window.liniOpenChatWallpaper&&window.liniOpenChatWallpaper()">◐</button><button class="more" type="button" onclick="window.liniShowCurrentPersonProfile&&window.liniShowCurrentPersonProfile()">···</button></div>
+  <div class="chat-top"><button class="back" type="button" aria-label="Назад" onclick="closeChat()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button><div class="avatar a1" id="chatAvatar"></div><div><div class="chat-top-name" id="chatTitle">Диалог</div><div class="online"></div></div><button class="chat-tool" type="button" aria-label="Поиск по сообщениям" onclick="window.liniOpenMessageSearch&&window.liniOpenMessageSearch()">⌕</button><button class="chat-tool" type="button" aria-label="Обои чата" onclick="window.liniOpenChatWallpaper&&window.liniOpenChatWallpaper()">◐</button><button class="more" type="button" onclick="window.liniShowCurrentPersonProfile&&window.liniShowCurrentPersonProfile()">···</button></div>
   <div class="messages" id="messages"></div>
   <div class="composer">
    <input type="file" id="photoPicker" accept="image/*" hidden onchange="sendPhoto(this)">
@@ -706,7 +706,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function liniShowChatActions(chat){
     var old=document.getElementById('liniChatActions');if(old)old.remove();
     var overlay=document.createElement('div');overlay.id='liniChatActions';overlay.className='message-actions-backdrop';
-    overlay.innerHTML='<div class="message-actions" role="dialog" aria-modal="true" aria-label="Действия с чатом"><div class="message-actions-handle"></div><div class="message-actions-heading">ДЕЙСТВИЯ С ЧАТОМ</div><div class="lini-chat-action-name"></div><button class="message-action danger" data-action="delete-chat"><span class="message-action-icon">×</span><span>Удалить чат у меня</span></button><button class="message-action" data-action="cancel-chat"><span class="message-action-icon">↩</span><span>Отмена</span></button><div class="lini-dialog-note">Чат и сообщения останутся у собеседника.</div></div>';
+    overlay.innerHTML='<div class="message-actions" role="dialog" aria-modal="true" aria-label="Действия с чатом"><div class="message-actions-handle"></div><div class="message-actions-heading">ДЕЙСТВИЯ С ЧАТОМ</div><div class="lini-chat-action-name"></div><button class="message-action danger" data-action="delete-chat"><span class="message-action-icon">×</span><span>Удалить чат у меня</span></button><button class="message-action" data-action="cancel-chat"><span class="message-action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 5 5"/></svg></span><span>Отмена</span></button><div class="lini-dialog-note">Чат и сообщения останутся у собеседника.</div></div>';
     safeText(overlay.querySelector('.lini-chat-action-name'),chat.name||'Диалог');
     overlay.addEventListener('click',async function(e){
       if(e.target===overlay||e.target.closest('[data-action="cancel-chat"]')){overlay.remove();return;}
@@ -868,7 +868,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.liniShowCurrentPersonProfile=function(){
     if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||'',avatarUrl:d.avatarUrl||d.avatarKey||'',role:d.role||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
   };
-  window.closeChat=(function(){var closing=false;return function(){var screen=el('chatScreen'),app=document.querySelector('.app');if(closing||!screen.classList.contains('active'))return;closing=true;screen.classList.add('lini-chat-exit');screen.style.pointerEvents='none';setTimeout(function(){if(messageUnsub){messageUnsub();messageUnsub=null;}if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}activeChatId=null;window.liniActiveChatId=null;delete screen.dataset.chatId;screen.classList.remove('active','lini-chat-exit','has-pinned-message');screen.style.pointerEvents='';app.classList.remove('chat-open');document.activeElement&&document.activeElement.blur();closing=false;},245);};})();
+  window.closeChat=(function(){var closing=false;return function(){var screen=el('chatScreen'),app=document.querySelector('.app');if(closing||!screen.classList.contains('active'))return;closing=true;screen.classList.add('lini-chat-exit');screen.style.pointerEvents='none';setTimeout(function(){if(messageUnsub){messageUnsub();messageUnsub=null;}if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}activeChatId=null;window.liniActiveChatId=null;delete screen.dataset.chatId;screen.classList.remove('active','lini-chat-exit','has-pinned-message');screen.style.pointerEvents='';app.classList.remove('chat-open');document.activeElement&&document.activeElement.blur();closing=false;},170);};})();
 })();
 </script>
 <script id="lini-disable-pinch-zoom-v14">
@@ -3156,6 +3156,57 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
 @media(prefers-reduced-motion:reduce){
   #chatScreen.active:not(.lini-chat-exit),#chatScreen.lini-chat-exit{animation-duration:.01ms!important}
   #messages .bubble{transition-duration:.01ms!important}
+}
+</style>
+
+
+<style id="lini-visual-repair-v3">
+/* One consistent LINI symbol across the home and authentication headers. */
+.brand-mark svg,.auth-brand-mark svg{width:32px;height:32px;display:block}
+.auth-brand-mark{width:32px!important;height:32px!important;flex:0 0 32px!important}
+/* The back control uses a real vector chevron, not a font glyph plus pseudo-element. */
+#chatScreen .chat-top .back{
+  width:44px!important;height:44px!important;min-width:44px!important;flex:0 0 44px!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+  border:1px solid var(--line)!important;border-radius:50%!important;
+  background:var(--surface)!important;color:var(--ink)!important;
+  font-size:0!important;line-height:0!important;
+}
+#chatScreen .chat-top .back:before,#chatScreen .chat-top .back:after{content:none!important;display:none!important}
+#chatScreen .chat-top .back svg{width:21px!important;height:21px!important;display:block!important;overflow:visible}
+#chatScreen .chat-top .back svg path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+/* Darker glass on header and composer, slightly less transparent than the pinned card. */
+#chatScreen .chat-top{
+  background:color-mix(in srgb,var(--paper) 88%,transparent)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.35)!important;
+  backdrop-filter:blur(26px) saturate(1.35)!important;
+}
+#chatScreen.active .composer{
+  position:relative!important;z-index:5!important;
+  background:color-mix(in srgb,var(--paper) 86%,transparent)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.35)!important;
+  backdrop-filter:blur(26px) saturate(1.35)!important;
+  padding-top:14px!important;
+}
+#chatScreen.active .composer .reply-composer-preview{grid-column:1/-1!important;min-width:0!important}
+#chatScreen.keyboard-open.active .composer{padding-bottom:8px!important;margin-bottom:0!important}
+#chatScreen.keyboard-open.active .composer input#messageInput{min-width:0!important;width:100%!important}
+#chatScreen #messages{min-height:0!important;flex:1 1 0!important;overscroll-behavior:contain!important}
+/* Keep read ticks as two clean strokes, with no pale capsule. */
+#chatScreen .bubble.mine .message-status,
+#chatScreen .bubble.mine .message-status.is-read{
+  padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;text-shadow:none!important;
+}
+/* Compact, quick transitions. Avoid the long, full-screen slide that feels like a page reload. */
+#chatScreen.active:not(.lini-chat-exit){animation:liniChatOpenV3 .16s ease-out both!important}
+#chatScreen.lini-chat-exit{animation:liniChatCloseV3 .16s ease-in both!important;pointer-events:none!important}
+@keyframes liniChatOpenV3{from{opacity:.55;transform:translate3d(8px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes liniChatCloseV3{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:.65;transform:translate3d(10px,0,0)}}
+/* Use a drawn return arrow in the chat action sheet, matching the line icon language. */
+.message-action-icon svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){
+ #chatScreen.active:not(.lini-chat-exit),#chatScreen.lini-chat-exit{animation-duration:.01ms!important}
 }
 </style>
 
