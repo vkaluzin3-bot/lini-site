@@ -2647,4 +2647,75 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
   document.addEventListener('DOMContentLoaded',applyWallpaper);
 })();
 </script>
+
+<style id="lini-chat-header-wallpaper-refinement">
+/* Keep the peer identity fixed; group the chat tools at the far right. */
+#chatScreen .chat-top{gap:8px!important}
+#chatScreen .chat-top .chat-tool[aria-label="Поиск по сообщениям"]{margin-left:auto!important}
+#chatScreen .chat-top .more{
+  margin-left:0!important;flex:0 0 34px!important;width:34px!important;height:34px!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+  border-radius:50%!important;background:var(--surface)!important;color:var(--ink)!important;
+  font-size:19px!important;line-height:1!important;
+}
+/* Wallpaper belongs to the entire message lane, edge to edge, not an inset card. */
+#chatScreen #messages{
+  width:calc(100% + 40px)!important;max-width:none!important;
+  margin-left:-20px!important;margin-right:-20px!important;
+  padding:25px 20px 18px!important;border-radius:0!important;
+  background-color:transparent;
+  background-repeat:repeat!important;
+  background-position:center top!important;
+}
+/* More visible wallpaper choices. */
+#chatScreen #messages[data-wallpaper="soft"]{
+  background:
+    radial-gradient(ellipse at 12% 12%,rgba(160,180,145,.24),transparent 43%),
+    radial-gradient(ellipse at 88% 82%,rgba(145,165,155,.22),transparent 46%),
+    linear-gradient(145deg,rgba(130,150,130,.055),rgba(130,150,130,.13))!important;
+}
+#chatScreen #messages[data-wallpaper="dots"]{
+  background-image:radial-gradient(rgba(165,180,160,.32) 1.25px,transparent 1.35px)!important;
+  background-size:19px 19px!important;
+}
+#chatScreen #messages[data-wallpaper="night"]{
+  background:
+    radial-gradient(ellipse at 18% 15%,rgba(125,145,130,.20),transparent 48%),
+    radial-gradient(ellipse at 85% 88%,rgba(90,115,105,.24),transparent 50%),
+    linear-gradient(145deg,rgba(8,13,11,.16),rgba(25,34,29,.46))!important;
+}
+body.lini-theme-rose #chatScreen #messages[data-wallpaper="soft"]{
+  background:
+    radial-gradient(ellipse at 12% 12%,rgba(255,139,197,.22),transparent 44%),
+    radial-gradient(ellipse at 88% 82%,rgba(185,135,190,.22),transparent 46%),
+    linear-gradient(145deg,rgba(255,139,197,.045),rgba(185,135,190,.12))!important;
+}
+body.lini-theme-rose #chatScreen #messages[data-wallpaper="dots"]{
+  background-image:radial-gradient(rgba(255,170,215,.34) 1.25px,transparent 1.35px)!important;
+  background-size:19px 19px!important;
+}
+body.lini-theme-rose #chatScreen #messages[data-wallpaper="night"]{
+  background:
+    radial-gradient(ellipse at 18% 15%,rgba(255,139,197,.20),transparent 48%),
+    radial-gradient(ellipse at 85% 88%,rgba(155,95,155,.24),transparent 50%),
+    linear-gradient(145deg,rgba(18,10,20,.14),rgba(52,30,53,.48))!important;
+}
+body.lini-theme-teal #chatScreen #messages[data-wallpaper="soft"]{
+  background:
+    radial-gradient(ellipse at 12% 12%,rgba(101,228,212,.22),transparent 44%),
+    radial-gradient(ellipse at 88% 82%,rgba(100,160,170,.22),transparent 46%),
+    linear-gradient(145deg,rgba(101,228,212,.045),rgba(100,160,170,.12))!important;
+}
+body.lini-theme-teal #chatScreen #messages[data-wallpaper="dots"]{
+  background-image:radial-gradient(rgba(125,220,210,.34) 1.25px,transparent 1.35px)!important;
+  background-size:19px 19px!important;
+}
+body.lini-theme-teal #chatScreen #messages[data-wallpaper="night"]{
+  background:
+    radial-gradient(ellipse at 18% 15%,rgba(101,228,212,.20),transparent 48%),
+    radial-gradient(ellipse at 85% 88%,rgba(65,130,140,.24),transparent 50%),
+    linear-gradient(145deg,rgba(7,17,19,.14),rgba(20,52,57,.48))!important;
+}
+</style>
+
 </body></html>
