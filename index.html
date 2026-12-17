@@ -1,7 +1,22 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script>document.documentElement.classList.add('lini-auth-pending');</script>
+<script>
+(function(){
+  document.documentElement.classList.add('lini-auth-pending');
+  // Independent startup escape hatch: it runs even if Firebase scripts or
+  // DOMContentLoaded/auth initialization never complete on mobile Safari.
+  window.__liniBootFallback=setTimeout(function(){
+    document.documentElement.classList.remove('lini-auth-pending');
+    var app=document.querySelector('.app');
+    var auth=document.getElementById('authScreen');
+    if(app)app.style.visibility='visible';
+    if(auth){auth.style.display='flex';auth.classList.remove('hidden');}
+    var message=document.getElementById('authMessage');
+    if(message&&!window.liniAuth)message.textContent='Подключение занимает больше времени. Экран входа открыт, попробуй войти ещё раз.';
+  },12000);
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#f3f2ee">
@@ -1907,6 +1922,7 @@ input, textarea {
     },9000);
     liniAuth.onAuthStateChanged(async function(user){
       authStateResolved=true;
+      clearTimeout(window.__liniBootFallback);
       clearTimeout(authStateWatchdog);
       document.documentElement.classList.remove('lini-auth-pending');
       if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);}
@@ -1914,6 +1930,7 @@ input, textarea {
       else{authScreen.style.display='flex';authScreen.classList.remove('hidden');}
     },function(error){
       authStateResolved=true;
+      clearTimeout(window.__liniBootFallback);
       clearTimeout(authStateWatchdog);
       console.error('Firebase auth state:',error);
       document.documentElement.classList.remove('lini-auth-pending');
