@@ -4528,3 +4528,114 @@ body.lini-chat-underlay::before{
 }
 </style>
 </body></html>
+
+
+<!-- LINI iOS keyboard wallpaper containment v19 -->
+<style id="lini-ios-keyboard-wallpaper-containment-v19">
+/* One opaque chat canvas: never let the contacts screen show through the chat. */
+html,body{
+  background-color:var(--lini-chat-underlay-color,var(--paper))!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;
+  background-repeat:no-repeat!important;
+  background-size:cover!important;
+  background-position:center center!important;
+  background-attachment:fixed!important;
+}
+.app.chat-open{
+  position:fixed!important;
+  inset:0!important;
+  width:min(430px,100%)!important;
+  height:100dvh!important;
+  min-height:100dvh!important;
+  margin:0 auto!important;
+  padding:0!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+  z-index:50!important;
+  background-color:var(--lini-chat-underlay-color,var(--paper))!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;
+  background-repeat:no-repeat!important;
+  background-size:cover!important;
+  background-position:center center!important;
+}
+.app.chat-open::before{
+  content:""!important;
+  display:block!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  background-color:var(--lini-chat-underlay-color,var(--paper))!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;
+  background-repeat:no-repeat!important;
+  background-size:cover!important;
+  background-position:center center!important;
+}
+.app.chat-open > .screen,
+.app.chat-open > .top,
+.app.chat-open > .bottom{
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+.app.chat-open #chatScreen.active{
+  position:absolute!important;
+  inset:0!important;
+  z-index:2!important;
+  width:100%!important;
+  background-color:var(--lini-chat-underlay-color,var(--paper))!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;
+  background-repeat:no-repeat!important;
+  background-size:cover!important;
+  background-position:center center!important;
+  background-attachment:local!important;
+}
+.app.chat-open #chatScreen.active .messages{
+  background-color:transparent!important;
+  border-radius:0!important;
+}
+.app.chat-open #chatScreen.active .composer{
+  background:color-mix(in srgb,var(--lini-chat-underlay-color,var(--paper)) 58%,transparent)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.45)!important;
+  backdrop-filter:blur(24px) saturate(1.45)!important;
+}
+@media(max-width:600px){
+  .app.chat-open{max-width:none!important}
+}
+</style>
+<script id="lini-ios-keyboard-wallpaper-containment-v19">
+(function(){
+  var root=document.documentElement;
+  var body=document.body;
+  var app=document.querySelector('.app');
+  var chat=document.getElementById('chatScreen');
+  var messages=document.getElementById('messages');
+  if(!app||!chat||!messages)return;
+  function sync(){
+    var active=chat.classList.contains('active');
+    body.classList.toggle('lini-chat-underlay',active);
+    app.classList.toggle('chat-open',active);
+    if(!active)return;
+    var cs=getComputedStyle(messages);
+    var appStyle=getComputedStyle(app);
+    var paper=(appStyle.getPropertyValue('--paper')||'').trim();
+    if(!paper||paper==='transparent')paper=appStyle.backgroundColor||'#111512';
+    var image=cs.backgroundImage&&cs.backgroundImage!=='none'?cs.backgroundImage:'none';
+    root.style.setProperty('--lini-chat-underlay-color',paper);
+    root.style.setProperty('--lini-chat-wallpaper',image);
+    root.style.setProperty('--lini-chat-wallpaper-repeat','no-repeat');
+    root.style.setProperty('--lini-chat-wallpaper-size','cover');
+    root.style.setProperty('--lini-chat-wallpaper-position','center center');
+  }
+  new MutationObserver(sync).observe(chat,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(sync).observe(messages,{attributes:true,attributeFilter:['data-wallpaper','class','style']});
+  new MutationObserver(sync).observe(body,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',sync,{passive:true});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',sync,{passive:true});
+    window.visualViewport.addEventListener('scroll',sync,{passive:true});
+  }
+  document.addEventListener('focusin',sync);
+  document.addEventListener('focusout',function(){setTimeout(sync,120);});
+  sync();
+})();
+</script>
