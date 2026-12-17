@@ -3391,4 +3391,62 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
   padding-bottom:14px!important;
 }
 </style>
+<style id="lini-compact-glass-keyboard-v4">
+/* A genuinely compact input dock, with the Safari keyboard edge accounted for. */
+#chatScreen.keyboard-open.active{
+  height:calc(var(--lini-vv-height,100dvh) + 72px)!important;
+  max-height:none!important;
+  overflow:hidden!important;
+}
+#chatScreen.active .composer{
+  flex:0 0 auto!important;
+  display:flex!important;flex-wrap:nowrap!important;
+  align-items:center!important;gap:7px!important;
+  min-height:0!important;height:auto!important;
+  margin:0 -20px!important;
+  padding:4px 12px 4px!important;
+  border-radius:17px 17px 0 0!important;
+  background:rgba(7,20,22,.56)!important;
+  border-top:1px solid rgba(151,220,211,.13)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(1.65)!important;
+  backdrop-filter:blur(30px) saturate(1.65)!important;
+  box-shadow:0 -5px 18px rgba(0,0,0,.10)!important;
+}
+#chatScreen.active .composer input#messageInput{
+  flex:1 1 0!important;width:0!important;min-width:0!important;
+  height:40px!important;min-height:40px!important;max-height:40px!important;
+  padding:0 13px!important;border-radius:14px!important;
+}
+#chatScreen.active .composer .attach{
+  flex:0 0 40px!important;width:40px!important;min-width:40px!important;
+  height:40px!important;min-height:40px!important;border-radius:13px!important;
+}
+#chatScreen.active .composer .send{
+  flex:0 0 42px!important;width:42px!important;min-width:42px!important;
+  height:42px!important;min-height:42px!important;border-radius:14px!important;
+}
+#chatScreen.keyboard-open.active .composer{
+  padding:3px 12px 3px!important;
+  margin-bottom:0!important;
+}
+#chatScreen.keyboard-open.active .composer input#messageInput{
+  height:39px!important;min-height:39px!important;max-height:39px!important;
+}
+#chatScreen.keyboard-open.active .composer .attach{
+  height:39px!important;min-height:39px!important;
+}
+#chatScreen.keyboard-open.active .composer .send{
+  height:41px!important;min-height:41px!important;
+}
+#chatScreen.active .composer .reply-composer-preview{
+  max-height:44px!important;overflow:hidden!important;
+}
+#chatScreen.active .chat-top{
+  background:rgba(7,20,22,.60)!important;
+  border-bottom:1px solid rgba(151,220,211,.12)!important;
+  -webkit-backdrop-filter:blur(34px) saturate(1.7)!important;
+  backdrop-filter:blur(34px) saturate(1.7)!important;
+  box-shadow:0 7px 22px rgba(0,0,0,.12)!important;
+}
+</style>
 </body></html>
