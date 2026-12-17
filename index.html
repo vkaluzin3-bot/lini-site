@@ -2629,7 +2629,7 @@ body.lini-theme-teal .app.dark-theme #contactsList .empty{
 .message-status{display:inline-block;margin-left:5px;font-size:9px;letter-spacing:-2px;opacity:.65;color:currentColor;vertical-align:baseline}
 .message-status.is-read{color:var(--lime);opacity:1}
 #messages[data-wallpaper="soft"]{background:radial-gradient(ellipse at 12% 10%,rgba(150,170,130,.14),transparent 42%),radial-gradient(ellipse at 90% 90%,rgba(150,170,130,.12),transparent 42%)!important;border-radius:18px}
-#messages[data-wallpaper="dots"]{background-image:radial-gradient(rgba(130,145,125,.18) 1px,transparent 1px)!important;background-size:18px 18px!important;border-radius:18px}
+
 #messages[data-wallpaper="night"]{background:linear-gradient(145deg,rgba(15,20,18,.10),rgba(15,20,18,.32))!important;border-radius:18px}
 .lini-tool-overlay{position:absolute;inset:0;z-index:10020;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(16px + env(safe-area-inset-bottom));background:rgba(5,8,6,.48);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .lini-tool-panel{width:min(100%,420px);max-height:75vh;overflow:auto;padding:17px;border:1px solid var(--line);border-radius:24px;background:var(--paper);color:var(--ink);box-shadow:0 20px 70px #0005}
@@ -2642,7 +2642,7 @@ body.lini-theme-teal .app.dark-theme #contactsList .empty{
 .lini-wallpaper-choice{display:flex;align-items:center;gap:11px;margin-top:8px}
 .lini-wallpaper-swatch{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--paper);flex:none}
 .lini-wallpaper-choice[data-wallpaper="soft"] .lini-wallpaper-swatch{background:linear-gradient(135deg,#dce5d5,#f1eee5)}
-.lini-wallpaper-choice[data-wallpaper="dots"] .lini-wallpaper-swatch{background-image:radial-gradient(#87927f 1px,transparent 1px);background-size:6px 6px}
+
 .lini-wallpaper-choice[data-wallpaper="night"] .lini-wallpaper-swatch{background:linear-gradient(135deg,#18221e,#303b34)}
 body.lini-theme-rose .chat-tool{background:#302333!important;color:#f5eaf2!important}
 body.lini-theme-teal .chat-tool{background:#192d32!important;color:#e8f5f4!important}
@@ -2683,12 +2683,13 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
   function applyWallpaper(){
     var box=document.getElementById('messages'),id=window.liniActiveChatId;if(!box||!id)return;
     var value='default';try{value=localStorage.getItem('lini-wallpaper-'+id)||'default';}catch(e){}
+    if(value==='dots'||['default','soft','night'].indexOf(value)<0){value='default';try{localStorage.setItem('lini-wallpaper-'+id,'default');}catch(e){}}
     box.dataset.wallpaper=value;
   }
   window.liniApplyChatWallpaper=applyWallpaper;
   window.liniOpenChatWallpaper=function(){
     if(!window.liniActiveChatId)return;
-    var ui=overlay('Обои этого чата'),choices=[['default','Стандартные'],['soft','Мягкий градиент'],['dots','Точки'],['night','Ночной фон']];
+    var ui=overlay('Обои этого чата'),choices=[['default','Стандартные'],['night','Ночной фон'],['soft','Мягкий градиент']];
     choices.forEach(function(item){
       var b=document.createElement('button');b.type='button';b.className='lini-wallpaper-choice';b.dataset.wallpaper=item[0];
       var swatch=document.createElement('span');swatch.className='lini-wallpaper-swatch';var label=document.createElement('span');label.textContent=item[1];b.append(swatch,label);
@@ -2726,10 +2727,7 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
     radial-gradient(ellipse at 88% 82%,rgba(145,165,155,.22),transparent 46%),
     linear-gradient(145deg,rgba(130,150,130,.055),rgba(130,150,130,.13))!important;
 }
-#chatScreen #messages[data-wallpaper="dots"]{
-  background-image:radial-gradient(rgba(165,180,160,.32) 1.25px,transparent 1.35px)!important;
-  background-size:19px 19px!important;
-}
+
 #chatScreen #messages[data-wallpaper="night"]{
   background:
     radial-gradient(ellipse at 18% 15%,rgba(125,145,130,.20),transparent 48%),
@@ -2742,10 +2740,7 @@ body.lini-theme-rose #chatScreen #messages[data-wallpaper="soft"]{
     radial-gradient(ellipse at 88% 82%,rgba(185,135,190,.22),transparent 46%),
     linear-gradient(145deg,rgba(255,139,197,.045),rgba(185,135,190,.12))!important;
 }
-body.lini-theme-rose #chatScreen #messages[data-wallpaper="dots"]{
-  background-image:radial-gradient(rgba(255,170,215,.34) 1.25px,transparent 1.35px)!important;
-  background-size:19px 19px!important;
-}
+
 body.lini-theme-rose #chatScreen #messages[data-wallpaper="night"]{
   background:
     radial-gradient(ellipse at 18% 15%,rgba(255,139,197,.20),transparent 48%),
@@ -2758,10 +2753,7 @@ body.lini-theme-teal #chatScreen #messages[data-wallpaper="soft"]{
     radial-gradient(ellipse at 88% 82%,rgba(100,160,170,.22),transparent 46%),
     linear-gradient(145deg,rgba(101,228,212,.045),rgba(100,160,170,.12))!important;
 }
-body.lini-theme-teal #chatScreen #messages[data-wallpaper="dots"]{
-  background-image:radial-gradient(rgba(125,220,210,.34) 1.25px,transparent 1.35px)!important;
-  background-size:19px 19px!important;
-}
+
 body.lini-theme-teal #chatScreen #messages[data-wallpaper="night"]{
   background:
     radial-gradient(ellipse at 18% 15%,rgba(101,228,212,.20),transparent 48%),
@@ -2945,10 +2937,7 @@ body.lini-theme-teal #chatScreen .message-status.is-read{color:#104d49!important
     radial-gradient(ellipse 78% 58% at 95% 92%,rgba(145,165,155,.30),transparent 70%),
     linear-gradient(145deg,rgba(130,150,130,.08),rgba(130,150,130,.20))!important;
 }
-#chatScreen #messages[data-wallpaper="dots"]{
-  background-image:radial-gradient(rgba(165,180,160,.30) 1.15px,transparent 1.3px)!important;
-  background-size:28px 28px!important;
-}
+
 #chatScreen #messages[data-wallpaper="night"]{
   background:
     radial-gradient(ellipse 90% 60% at 12% 8%,rgba(125,145,130,.28),transparent 72%),
@@ -2961,7 +2950,7 @@ body.lini-theme-rose #chatScreen #messages[data-wallpaper="soft"]{
     radial-gradient(ellipse 78% 58% at 95% 92%,rgba(185,135,190,.30),transparent 70%),
     linear-gradient(145deg,rgba(255,139,197,.08),rgba(185,135,190,.18))!important;
 }
-body.lini-theme-rose #chatScreen #messages[data-wallpaper="dots"]{background-image:radial-gradient(rgba(255,170,215,.32) 1.15px,transparent 1.3px)!important;background-size:28px 28px!important}
+
 body.lini-theme-rose #chatScreen #messages[data-wallpaper="night"]{
   background:
     radial-gradient(ellipse 90% 60% at 12% 8%,rgba(255,139,197,.27),transparent 72%),
@@ -2974,7 +2963,7 @@ body.lini-theme-teal #chatScreen #messages[data-wallpaper="soft"]{
     radial-gradient(ellipse 78% 58% at 95% 92%,rgba(100,160,170,.30),transparent 70%),
     linear-gradient(145deg,rgba(101,228,212,.08),rgba(100,160,170,.18))!important;
 }
-body.lini-theme-teal #chatScreen #messages[data-wallpaper="dots"]{background-image:radial-gradient(rgba(125,220,210,.32) 1.15px,transparent 1.3px)!important;background-size:28px 28px!important}
+
 body.lini-theme-teal #chatScreen #messages[data-wallpaper="night"]{
   background:
     radial-gradient(ellipse 90% 60% at 12% 8%,rgba(101,228,212,.27),transparent 72%),
@@ -4304,29 +4293,10 @@ body.lini-chat-underlay{
 }
 /* Replace the barely visible single-looking dot with a consistent, legible
    repeating texture. Each theme gets its own restrained accent. */
-#chatScreen #messages[data-wallpaper="dots"]{
-  background-image:
-    radial-gradient(circle,rgba(165,180,160,.42) 1.25px,transparent 1.7px),
-    radial-gradient(circle,rgba(165,180,160,.18) .8px,transparent 1.4px)!important;
-  background-size:28px 28px,56px 56px!important;
-  background-repeat:repeat!important;
-}
-body.lini-theme-rose #chatScreen #messages[data-wallpaper="dots"]{
-  background-image:
-    radial-gradient(circle,rgba(255,170,215,.46) 1.25px,transparent 1.7px),
-    radial-gradient(circle,rgba(255,170,215,.20) .8px,transparent 1.4px)!important;
-}
-body.lini-theme-teal #chatScreen #messages[data-wallpaper="dots"]{
-  background-image:
-    radial-gradient(circle,rgba(125,220,210,.46) 1.25px,transparent 1.7px),
-    radial-gradient(circle,rgba(125,220,210,.20) .8px,transparent 1.4px)!important;
-}
-body.lini-dark-theme #chatScreen #messages[data-wallpaper="dots"],
-body.lini-theme-dark #chatScreen #messages[data-wallpaper="dots"]{
-  background-image:
-    radial-gradient(circle,rgba(210,220,210,.34) 1.25px,transparent 1.7px),
-    radial-gradient(circle,rgba(210,220,210,.15) .8px,transparent 1.4px)!important;
-}
+
+
+
+
 /* Keep the keyboard-open viewport edge flush in Safari and in the installed
    home-screen version, without a second safe-area gap. */
 @media(max-width:600px){
@@ -4469,15 +4439,16 @@ body.lini-chat-underlay{
     if(!active) return;
 
     var cs=getComputedStyle(messages);
-    var rect=messages.getBoundingClientRect();
-    var tiled=messages.getAttribute('data-wallpaper')==='dots';
-    var position=tiled ? ('0px '+Math.round(rect.top)+'px') : (cs.backgroundPosition||'0 0');
+    var app=document.querySelector('.app');
+    var appStyle=app?getComputedStyle(app):getComputedStyle(chat);
+    var paper=(appStyle.getPropertyValue('--paper')||'').trim();
+    if(!paper || paper==='transparent') paper=appStyle.backgroundColor||'#101512';
 
+    root.style.setProperty('--lini-chat-underlay-color',paper);
     root.style.setProperty('--lini-chat-wallpaper',cs.backgroundImage && cs.backgroundImage!=='none' ? cs.backgroundImage : 'none');
-    root.style.setProperty('--lini-chat-wallpaper-repeat',cs.backgroundRepeat||'repeat');
-    root.style.setProperty('--lini-chat-wallpaper-size',cs.backgroundSize||'auto');
-    root.style.setProperty('--lini-chat-wallpaper-position',cs.backgroundPosition||'0 0');
-    root.style.setProperty('--lini-chat-wallpaper-continuous-position',position);
+    root.style.setProperty('--lini-chat-wallpaper-repeat',cs.backgroundRepeat||'no-repeat');
+    root.style.setProperty('--lini-chat-wallpaper-size',cs.backgroundSize||'cover');
+    root.style.setProperty('--lini-chat-wallpaper-position',cs.backgroundPosition||'center');
   }
 
   syncViewport();
@@ -4524,4 +4495,36 @@ body.lini-chat-underlay{
 })();
 </script>
 
+<style id="lini-viewport-wallpaper-canvas-v18">
+/* Keep the selected chat wallpaper on a fixed page canvas.
+   The chat itself may shrink to the iOS VisualViewport when the keyboard opens,
+   while this background continues behind the keyboard accessory region. */
+body.lini-chat-underlay{
+  background:transparent!important;
+}
+body.lini-chat-underlay::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  display:block;
+  pointer-events:none;
+  background-color:var(--lini-chat-underlay-color,#101512);
+  background-image:var(--lini-chat-wallpaper,none);
+  background-repeat:var(--lini-chat-wallpaper-repeat,no-repeat);
+  background-size:var(--lini-chat-wallpaper-size,cover);
+  background-position:var(--lini-chat-wallpaper-position,center);
+}
+.app.chat-open{
+  position:relative!important;
+  z-index:1!important;
+  background:transparent!important;
+}
+.app.chat-open::before{display:none!important}
+.app.chat-open .chat-screen,
+#chatScreen.active{
+  background:transparent!important;
+  background-image:none!important;
+}
+</style>
 </body></html>
