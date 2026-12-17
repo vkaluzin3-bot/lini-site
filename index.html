@@ -772,7 +772,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         });
         b.appendChild(reactionRow);
       }
-      box.appendChild(b);});if(snap.docs.some(function(d){return (d.data()||{}).senderId!==uid;})){db.collection('chats').doc(chatId).update('lastDeliveredAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Delivery marker:',e);});}db.collection('chats').doc(chatId).update('lastReadAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Read marker:',e);});requestAnimationFrame(function(){if(firstMessageSnapshot){firstMessageSnapshot=false;if(window.liniScrollLatest)window.liniScrollLatest();return;}if(wasAtBottom){if(window.liniScrollLatest)window.liniScrollLatest();return;}if(anchor){var target=box.querySelector('.bubble[data-message-id="'+anchor+'"]');if(target){var newOffset=target.getBoundingClientRect().top-box.getBoundingClientRect().top;box.scrollTop+=newOffset-anchorOffset;}}});},function(err){if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}console.error('Message listener:',err);if(activeChatId!==chatId)return;if(chatLoadRetryCount<1){chatLoadRetryCount++;setTimeout(function(){if(activeChatId===chatId&&el('chatScreen').classList.contains('active'))openRealChat(chatId,other,name,true);},350);return;}box.innerHTML='<div class="empty" style="padding:18px;text-align:center">Не удалось загрузить сообщения: '+err.message+'<br><button type="button" onclick="window.liniRetryActiveChat()" style="margin-top:12px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink)">Повторить</button></div>';});}
+      box.appendChild(b);});if(!snap.metadata||!snap.metadata.fromCache){if(snap.docs.some(function(d){return (d.data()||{}).senderId!==uid;})){db.collection('chats').doc(chatId).update('lastDeliveredAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Delivery marker:',e);});}db.collection('chats').doc(chatId).update('lastReadAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Read marker:',e);});}updateMessageReceipts();requestAnimationFrame(function(){if(firstMessageSnapshot){firstMessageSnapshot=false;if(window.liniScrollLatest)window.liniScrollLatest();return;}if(wasAtBottom){if(window.liniScrollLatest)window.liniScrollLatest();return;}if(anchor){var target=box.querySelector('.bubble[data-message-id="'+anchor+'"]');if(target){var newOffset=target.getBoundingClientRect().top-box.getBoundingClientRect().top;box.scrollTop+=newOffset-anchorOffset;}}});},function(err){if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}console.error('Message listener:',err);if(activeChatId!==chatId)return;if(chatLoadRetryCount<1){chatLoadRetryCount++;setTimeout(function(){if(activeChatId===chatId&&el('chatScreen').classList.contains('active'))openRealChat(chatId,other,name,true);},350);return;}box.innerHTML='<div class="empty" style="padding:18px;text-align:center">Не удалось загрузить сообщения: '+err.message+'<br><button type="button" onclick="window.liniRetryActiveChat()" style="margin-top:12px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink)">Повторить</button></div>';});}
   window.openChat=function(name){var foundName=(name||'').trim();if(foundName)alert('Открой диалог через список аккаунтов LINI.');};
   var pendingReply=null;
   function replyPreview(){var composer=el('chatScreen').querySelector('.composer');if(!composer)return;var bar=composer.querySelector('.reply-composer-preview');if(!bar){bar=document.createElement('div');bar.className='reply-composer-preview';bar.innerHTML='<span class="reply-composer-accent"></span><div class="reply-composer-copy"><div class="reply-composer-label"></div><div class="reply-composer-text"></div></div><button type="button" class="reply-composer-close" aria-label="Отменить ответ">×</button>';composer.insertBefore(bar,composer.firstChild);bar.querySelector('button').addEventListener('click',function(){window.liniClearReply();});}if(pendingReply){bar.querySelector('.reply-composer-label').textContent='ОТВЕТ ДЛЯ '+pendingReply.senderName.toUpperCase();bar.querySelector('.reply-composer-text').textContent=pendingReply.type==='image'?'Фотография':pendingReply.text;bar.hidden=false;composer.classList.add('has-reply');}else{bar.hidden=true;composer.classList.remove('has-reply');}}
@@ -2717,5 +2717,62 @@ body.lini-theme-teal #chatScreen #messages[data-wallpaper="night"]{
     linear-gradient(145deg,rgba(7,17,19,.14),rgba(20,52,57,.48))!important;
 }
 </style>
+
+
+<style id="lini-message-swipe-reply-style">
+#messages .bubble{transition:transform .16s ease}
+#messages .bubble.lini-swipe-reply{transform:translateX(var(--lini-swipe-shift,0px))}
+#messages .bubble.lini-swipe-reply::after{content:"↩";position:absolute;top:50%;font-size:19px;opacity:.72;pointer-events:none}
+#messages .bubble:not(.mine).lini-swipe-reply::after{right:-27px;transform:translateY(-50%)}
+#messages .bubble.mine.lini-swipe-reply::after{left:-27px;transform:translateY(-50%) scaleX(-1)}
+</style>
+<script id="lini-message-swipe-reply">
+(function(){
+  var box=document.getElementById('messages');
+  if(!box)return;
+  var start=null,active=null,shift=0,triggered=false;
+  function reset(){
+    if(active){active.classList.remove('lini-swipe-reply');active.style.removeProperty('--lini-swipe-shift');}
+    start=null;active=null;shift=0;triggered=false;
+  }
+  box.addEventListener('touchstart',function(e){
+    if(!e.touches||e.touches.length!==1)return;
+    var bubble=e.target.closest('.bubble[data-message-id]');
+    if(!bubble)return;
+    var t=e.touches[0];
+    start={x:t.clientX,y:t.clientY};
+    active=bubble;shift=0;triggered=false;
+  },{passive:true});
+  box.addEventListener('touchmove',function(e){
+    if(!start||!active||!e.touches||!e.touches.length)return;
+    var t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
+    if(Math.abs(dy)>Math.abs(dx)*.85&&Math.abs(dy)>10){reset();return;}
+    if(Math.abs(dx)<8)return;
+    var mine=active.classList.contains('mine');
+    var allowed=mine?dx>0:dx<0;
+    if(!allowed)return;
+    if(Math.abs(dx)>9&&window.clearTimeout){/* long-press handler cancels itself after movement */}
+    shift=Math.sign(dx)*Math.min(58,Math.abs(dx)*.62);
+    active.classList.add('lini-swipe-reply');
+    active.style.setProperty('--lini-swipe-shift',shift+'px');
+    if(Math.abs(dx)>9&&typeof navigator.vibrate==='function'&&!triggered){/* vibration only on successful threshold */}
+  },{passive:true});
+  box.addEventListener('touchend',function(e){
+    if(!start||!active||!e.changedTouches||!e.changedTouches.length){reset();return;}
+    var t=e.changedTouches[0],dx=t.clientX-start.x,dy=Math.abs(t.clientY-start.y);
+    var mine=active.classList.contains('mine');
+    var correctDirection=mine?dx>=58:dx<=-58;
+    var target=active;
+    if(correctDirection&&dy<48){
+      triggered=true;
+      if(navigator.vibrate)navigator.vibrate(10);
+      if(typeof window.liniReplyToMessage==='function')window.liniReplyToMessage(target);
+    }
+    reset();
+  },{passive:true});
+  box.addEventListener('touchcancel',reset,{passive:true});
+  box.addEventListener('scroll',function(){if(start&&active)reset();},{passive:true});
+})();
+</script>
 
 </body></html>
