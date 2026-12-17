@@ -1241,6 +1241,8 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
     var top=vv ? vv.offsetTop : 0;
     document.documentElement.style.setProperty('--lini-vv-height',height+'px');
     document.documentElement.style.setProperty('--lini-vv-top',top+'px');
+    var chat=document.getElementById('chatScreen');
+    if(chat) chat.classList.toggle('keyboard-open',!!vv && (window.innerHeight-height)>110);
   }
   updateVisibleViewport();
   window.addEventListener('resize',updateVisibleViewport,{passive:true});
@@ -2960,4 +2962,18 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{color:#104
 }
 </style>
 
+
+<style id="lini-keyboard-spacing-fix">
+/* iOS keeps a home-indicator safe-area inset while the keyboard is visible.
+   Do not apply that inset twice to the chat shell and composer. */
+#chatScreen.keyboard-open{
+  padding-bottom:8px!important;
+}
+#chatScreen.keyboard-open .composer{
+  padding-bottom:9px!important;
+}
+#chatScreen.keyboard-open .messages{
+  padding-bottom:10px!important;
+}
+</style>
 </body></html>
