@@ -1344,6 +1344,7 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
     syncChatWallpaper();
   }
 
+  window.liniUpdateViewport=updateVisibleViewport;
   updateVisibleViewport();
   window.addEventListener('resize',updateVisibleViewport,{passive:true});
   window.addEventListener('orientationchange',function(){
