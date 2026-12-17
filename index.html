@@ -4255,4 +4255,114 @@ body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) #chatScre
 }
 </style>
 
+
+<style id="lini-keyboard-wallpaper-and-pinned-layout-v16">
+/* The selected chat wallpaper must cover the whole visible chat, not stop at
+   the message list or leave a dark strip beside the iOS keyboard. */
+html, body { background-color:var(--paper)!important; }
+body.lini-chat-underlay{
+  background-color:var(--paper)!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;
+  background-repeat:var(--lini-chat-wallpaper-repeat,repeat)!important;
+  background-size:var(--lini-chat-wallpaper-size,auto)!important;
+  background-position:var(--lini-chat-wallpaper-position,center)!important;
+  background-attachment:fixed!important;
+}
+#chatScreen.active{
+  background-color:var(--paper)!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;
+  background-repeat:var(--lini-chat-wallpaper-repeat,repeat)!important;
+  background-size:var(--lini-chat-wallpaper-size,auto)!important;
+  background-position:var(--lini-chat-wallpaper-position,center)!important;
+  background-attachment:local!important;
+}
+/* Do not paint a separate opaque footer under the composer. */
+#chatScreen.active .composer{
+  background:color-mix(in srgb,var(--paper) 48%,transparent)!important;
+  -webkit-backdrop-filter:blur(25px) saturate(1.5)!important;
+  backdrop-filter:blur(25px) saturate(1.5)!important;
+}
+#chatScreen.keyboard-open.active,
+#chatScreen.keyboard-open.active .composer{
+  padding-bottom:0!important;
+  margin-bottom:0!important;
+  bottom:0!important;
+}
+/* The pin floats above the messages. Give the first/latest bubble enough
+   clearance so it cannot appear underneath the pinned card. */
+#chatScreen.active.has-pinned-message #messages{
+  padding-top:calc(env(safe-area-inset-top) + 184px)!important;
+  scroll-padding-top:calc(env(safe-area-inset-top) + 184px)!important;
+  padding-bottom:64px!important;
+  scroll-padding-bottom:64px!important;
+}
+#chatScreen.keyboard-open.active.has-pinned-message #messages{
+  padding-top:calc(env(safe-area-inset-top) + 184px)!important;
+  scroll-padding-top:calc(env(safe-area-inset-top) + 184px)!important;
+  padding-bottom:58px!important;
+  scroll-padding-bottom:58px!important;
+}
+/* Replace the barely visible single-looking dot with a consistent, legible
+   repeating texture. Each theme gets its own restrained accent. */
+#chatScreen #messages[data-wallpaper="dots"]{
+  background-image:
+    radial-gradient(circle,rgba(165,180,160,.42) 1.25px,transparent 1.7px),
+    radial-gradient(circle,rgba(165,180,160,.18) .8px,transparent 1.4px)!important;
+  background-size:28px 28px,56px 56px!important;
+  background-repeat:repeat!important;
+}
+body.lini-theme-rose #chatScreen #messages[data-wallpaper="dots"]{
+  background-image:
+    radial-gradient(circle,rgba(255,170,215,.46) 1.25px,transparent 1.7px),
+    radial-gradient(circle,rgba(255,170,215,.20) .8px,transparent 1.4px)!important;
+}
+body.lini-theme-teal #chatScreen #messages[data-wallpaper="dots"]{
+  background-image:
+    radial-gradient(circle,rgba(125,220,210,.46) 1.25px,transparent 1.7px),
+    radial-gradient(circle,rgba(125,220,210,.20) .8px,transparent 1.4px)!important;
+}
+body.lini-dark-theme #chatScreen #messages[data-wallpaper="dots"],
+body.lini-theme-dark #chatScreen #messages[data-wallpaper="dots"]{
+  background-image:
+    radial-gradient(circle,rgba(210,220,210,.34) 1.25px,transparent 1.7px),
+    radial-gradient(circle,rgba(210,220,210,.15) .8px,transparent 1.4px)!important;
+}
+/* Keep the keyboard-open viewport edge flush in Safari and in the installed
+   home-screen version, without a second safe-area gap. */
+@media(max-width:600px){
+  #chatScreen.keyboard-open.active{
+    height:var(--lini-vv-height,100dvh)!important;
+    max-height:var(--lini-vv-height,100dvh)!important;
+    overflow:hidden!important;
+  }
+  #chatScreen.keyboard-open.active .composer{
+    bottom:0!important;
+    padding-bottom:0!important;
+  }
+}
+</style>
+<script id="lini-wallpaper-underlay-refresh-v16">
+(function(){
+  var chat=document.getElementById('chatScreen');
+  var messages=document.getElementById('messages');
+  if(!chat||!messages)return;
+  function refresh(){
+    var active=chat.classList.contains('active');
+    document.body.classList.toggle('lini-chat-underlay',active);
+    if(!active)return;
+    var cs=getComputedStyle(messages);
+    var image=cs.backgroundImage;
+    document.documentElement.style.setProperty('--lini-chat-wallpaper',image&&image!=='none'?image:'none');
+    document.documentElement.style.setProperty('--lini-chat-wallpaper-repeat',cs.backgroundRepeat||'repeat');
+    document.documentElement.style.setProperty('--lini-chat-wallpaper-size',cs.backgroundSize||'auto');
+    document.documentElement.style.setProperty('--lini-chat-wallpaper-position',cs.backgroundPosition||'center');
+  }
+  new MutationObserver(refresh).observe(chat,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(refresh).observe(messages,{attributes:true,attributeFilter:['data-wallpaper','style','class']});
+  window.addEventListener('resize',refresh,{passive:true});
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',refresh,{passive:true});
+  refresh();
+})();
+</script>
+
 </body></html>
