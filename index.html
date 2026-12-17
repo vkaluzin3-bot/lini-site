@@ -1895,11 +1895,31 @@ input, textarea {
     }
     window.addEventListener('focus',autoCheckVerification);
     document.addEventListener('visibilitychange',autoCheckVerification);
+    var authStateResolved=false;
+    var authStateWatchdog=setTimeout(function(){
+      if(authStateResolved)return;
+      // Firebase can stall while restoring persisted auth state on mobile Safari.
+      // Never leave the user trapped behind the boot screen indefinitely.
+      document.documentElement.classList.remove('lini-auth-pending');
+      authScreen.style.display='flex';
+      authScreen.classList.remove('hidden');
+      say('Проверка входа заняла слишком много времени. Попробуй войти ещё раз.',true);
+    },9000);
     liniAuth.onAuthStateChanged(async function(user){
+      authStateResolved=true;
+      clearTimeout(authStateWatchdog);
       document.documentElement.classList.remove('lini-auth-pending');
       if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);}
       else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
       else{authScreen.style.display='flex';authScreen.classList.remove('hidden');}
+    },function(error){
+      authStateResolved=true;
+      clearTimeout(authStateWatchdog);
+      console.error('Firebase auth state:',error);
+      document.documentElement.classList.remove('lini-auth-pending');
+      authScreen.style.display='flex';
+      authScreen.classList.remove('hidden');
+      say('Не удалось восстановить вход. Войди ещё раз.',true);
     });
 
   });
