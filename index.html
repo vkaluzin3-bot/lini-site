@@ -1284,32 +1284,109 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
 
 <script id="lini-v19-runtime">
 (function(){
+  var root=document.documentElement;
+  var app=document.querySelector('.app');
+  var chat=document.getElementById('chatScreen');
+  var messages=document.getElementById('messages');
+  var baselineHeight=0;
+
+  function editableFocused(){
+    var a=document.activeElement;
+    return !!(a && a.matches && a.matches('input:not([type="hidden"]),textarea,[contenteditable="true"]') && !a.disabled && !a.readOnly);
+  }
+
+  function syncChatWallpaper(){
+    if(!app || !chat || !messages) return;
+    var active=chat.classList.contains('active');
+    document.body.classList.toggle('lini-chat-underlay',active);
+    if(!active) return;
+
+    var appStyle=getComputedStyle(app);
+    var paper=(appStyle.getPropertyValue('--paper')||'').trim();
+    if(!paper || paper==='transparent') paper='#111512';
+
+    var wallpaper=messages.getAttribute('data-wallpaper')||'default';
+    var rose=document.body.classList.contains('lini-theme-rose');
+    var teal=document.body.classList.contains('lini-theme-teal');
+    var image='none';
+
+    if(wallpaper==='soft'){
+      if(rose) image='radial-gradient(ellipse 85% 55% at 8% 8%,rgba(255,139,197,.30),transparent 72%),radial-gradient(ellipse 78% 58% at 95% 92%,rgba(185,135,190,.30),transparent 70%),linear-gradient(145deg,rgba(255,139,197,.08),rgba(185,135,190,.18))';
+      else if(teal) image='radial-gradient(ellipse 85% 55% at 8% 8%,rgba(101,228,212,.30),transparent 72%),radial-gradient(ellipse 78% 58% at 95% 92%,rgba(100,160,170,.30),transparent 70%),linear-gradient(145deg,rgba(101,228,212,.08),rgba(100,160,170,.18))';
+      else image='radial-gradient(ellipse 85% 55% at 8% 8%,rgba(160,180,145,.34),transparent 72%),radial-gradient(ellipse 78% 58% at 95% 92%,rgba(145,165,155,.30),transparent 70%),linear-gradient(145deg,rgba(130,150,130,.08),rgba(130,150,130,.20))';
+    }else if(wallpaper==='night'){
+      if(rose) image='radial-gradient(ellipse 90% 60% at 12% 8%,rgba(255,139,197,.27),transparent 72%),radial-gradient(ellipse 90% 65% at 90% 94%,rgba(155,95,155,.32),transparent 70%),linear-gradient(145deg,rgba(18,10,20,.20),rgba(52,30,53,.54))';
+      else if(teal) image='radial-gradient(ellipse 90% 60% at 12% 8%,rgba(101,228,212,.27),transparent 72%),radial-gradient(ellipse 90% 65% at 90% 94%,rgba(65,130,140,.34),transparent 70%),linear-gradient(145deg,rgba(7,17,19,.20),rgba(20,52,57,.56))';
+      else image='radial-gradient(ellipse 90% 60% at 12% 8%,rgba(125,145,130,.28),transparent 72%),radial-gradient(ellipse 90% 65% at 90% 94%,rgba(90,115,105,.34),transparent 70%),linear-gradient(145deg,rgba(8,13,11,.20),rgba(25,34,29,.54))';
+    }
+
+    root.style.setProperty('--lini-chat-underlay-color',paper);
+    root.style.setProperty('--lini-chat-wallpaper',image);
+  }
+
   function updateVisibleViewport(){
     var vv=window.visualViewport;
-    var height=vv ? vv.height : window.innerHeight;
-    var top=vv ? vv.offsetTop : 0;
-    document.documentElement.style.setProperty('--lini-vv-height',height+'px');
-    document.documentElement.style.setProperty('--lini-vv-top',top+'px');
-    var chat=document.getElementById('chatScreen');
-    if(chat) chat.classList.toggle('keyboard-open',!!vv && (window.innerHeight-height)>110);
+    var height=(vv && vv.height>0) ? vv.height : (window.innerHeight || root.clientHeight);
+    var top=(vv && isFinite(vv.offsetTop)) ? vv.offsetTop : 0;
+    var focused=editableFocused();
+
+    if(!baselineHeight) baselineHeight=height;
+    if(!focused) baselineHeight=height;
+
+    var keyboardOpen=focused && (baselineHeight-height)>90;
+    root.style.setProperty('--lini-vv-height',height+'px');
+    root.style.setProperty('--lini-vv-top',top+'px');
+
+    if(chat) chat.classList.toggle('keyboard-open',keyboardOpen);
+    if(chat && chat.classList.contains('active') && window.scrollY>0){
+      window.scrollTo(0,0);
+    }
+    syncChatWallpaper();
   }
+
   updateVisibleViewport();
   window.addEventListener('resize',updateVisibleViewport,{passive:true});
-  window.addEventListener('orientationchange',function(){setTimeout(updateVisibleViewport,120);},{passive:true});
+  window.addEventListener('orientationchange',function(){
+    setTimeout(function(){baselineHeight=0;updateVisibleViewport();},180);
+  },{passive:true});
   if(window.visualViewport){
     window.visualViewport.addEventListener('resize',updateVisibleViewport,{passive:true});
     window.visualViewport.addEventListener('scroll',updateVisibleViewport,{passive:true});
   }
-  document.addEventListener('focusin',function(e){
-    if(e.target && e.target.matches('input,textarea')){
-      updateVisibleViewport();
-      setTimeout(updateVisibleViewport,100);
-      setTimeout(updateVisibleViewport,300);
-    }
+  document.addEventListener('focusin',function(){
+    updateVisibleViewport();
+    setTimeout(updateVisibleViewport,120);
+    setTimeout(updateVisibleViewport,320);
   });
   document.addEventListener('focusout',function(){
-    setTimeout(updateVisibleViewport,100);
+    setTimeout(updateVisibleViewport,160);
+    setTimeout(updateVisibleViewport,360);
   });
+  window.addEventListener('pageshow',function(){
+    baselineHeight=0;
+    updateVisibleViewport();
+  });
+
+  if(chat){
+    new MutationObserver(updateVisibleViewport).observe(chat,{attributes:true,attributeFilter:['class']});
+  }
+  if(messages){
+    new MutationObserver(syncChatWallpaper).observe(messages,{attributes:true,attributeFilter:['data-wallpaper','class','style']});
+  }
+  if(app){
+    new MutationObserver(syncChatWallpaper).observe(app,{attributes:true,attributeFilter:['class']});
+  }
+  new MutationObserver(syncChatWallpaper).observe(document.body,{attributes:true,attributeFilter:['class']});
+
+  // Only the message history may scroll. Swiping the header, wallpaper or composer
+  // must never drag the page or the entire conversation frame.
+  document.addEventListener('touchmove',function(e){
+    if(!chat || !chat.classList.contains('active')) return;
+    var target=e.target;
+    if(target && target.closest && target.closest('#messages')) return;
+    if(target && target.closest && target.closest('#messageInput')) return;
+    if(e.cancelable) e.preventDefault();
+  },{passive:false});
 
   window.setTheme=function(theme){
     if(['light','dark','rose','teal'].indexOf(theme)<0) return;
@@ -4102,431 +4179,133 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
 </style>
 
 
-<style id="lini-keyboard-background-continuity-v14">
-/* Keep the active chat theme visible behind iOS Safari's keyboard accessory area. */
+
+<style id="lini-stable-chat-viewport-v20">
 html,body{
-  min-height:100%!important;
-  background-color:var(--paper)!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
 }
 body.lini-chat-underlay{
-  background-color:var(--paper)!important;
-  background-image:var(--lini-chat-wallpaper,none)!important;
-  background-repeat:var(--lini-chat-wallpaper-repeat,no-repeat)!important;
-  background-size:var(--lini-chat-wallpaper-size,cover)!important;
-  background-position:var(--lini-chat-wallpaper-position,center)!important;
+  background:var(--lini-chat-underlay-color,var(--paper))!important;
 }
-/* The visible viewport ends at the keyboard edge. Keep the composer flush to it,
-   with no safe-area padding or extra dark footer below the input. */
-#chatScreen.active{
+body.lini-chat-underlay::before{
+  content:"";position:fixed;inset:0;z-index:0;display:block;
+  pointer-events:none;background-color:var(--lini-chat-underlay-color,var(--paper));
+  background-image:var(--lini-chat-wallpaper,none);
+  background-repeat:no-repeat;background-size:cover;background-position:center;
+}
+.app.chat-open{
+  position:fixed!important;
+  left:50%!important;top:var(--lini-vv-top,0px)!important;
+  right:auto!important;bottom:auto!important;
+  transform:translateX(-50%)!important;
+  width:min(430px,100vw)!important;max-width:430px!important;
+  height:var(--lini-vv-height,100dvh)!important;
+  min-height:0!important;max-height:var(--lini-vv-height,100dvh)!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  isolation:isolate!important;z-index:10!important;
   background:transparent!important;
 }
-#chatScreen.active .composer{
-  bottom:0!important;
-  margin:0!important;
-  padding-bottom:0!important;
-  transform:none!important;
+.app.chat-open::before{display:none!important;content:none!important}
+.app.chat-open>.screen,
+.app.chat-open>.top,
+.app.chat-open>.bottom{
+  visibility:hidden!important;pointer-events:none!important;
 }
-#chatScreen.keyboard-open.active{
-  padding-bottom:0!important;
-  overflow:visible!important;
+.app.chat-open #chatScreen.chat-screen.active{
+  display:flex!important;position:absolute!important;
+  left:0!important;top:0!important;right:0!important;bottom:0!important;
+  width:100%!important;height:100%!important;
+  min-height:0!important;max-height:100%!important;
+  margin:0!important;padding:0!important;
+  transform:none!important;animation:none!important;
+  overflow:hidden!important;isolation:isolate!important;z-index:20!important;
+  background:transparent!important;background-image:none!important;
+  touch-action:pan-y!important;
 }
-#chatScreen.keyboard-open.active .composer{
-  bottom:0!important;
-  margin-bottom:0!important;
-  padding-bottom:0!important;
+.app.chat-open #chatScreen.active:not(.lini-chat-exit){animation:none!important}
+.app.chat-open #chatScreen.active .chat-top{
+  position:absolute!important;left:0!important;right:0!important;top:0!important;
+  z-index:10!important;width:100%!important;flex:0 0 auto!important;
 }
-</style>
-<script id="lini-keyboard-background-continuity-v14-runtime">
-(function(){
-  var chat=document.getElementById('chatScreen');
-  var messages=document.getElementById('messages');
-  if(!chat||!messages)return;
-  function syncChatUnderlay(){
-    var active=chat.classList.contains('active');
-    document.body.classList.toggle('lini-chat-underlay',active);
-    if(!active){
-      document.documentElement.style.removeProperty('--lini-chat-wallpaper');
-      document.documentElement.style.removeProperty('--lini-chat-wallpaper-repeat');
-      document.documentElement.style.removeProperty('--lini-chat-wallpaper-size');
-      document.documentElement.style.removeProperty('--lini-chat-wallpaper-position');
-      return;
-    }
-    var style=getComputedStyle(messages);
-    var image=style.backgroundImage;
-    document.documentElement.style.setProperty('--lini-chat-wallpaper',image&&image!=='none'?image:'none');
-    document.documentElement.style.setProperty('--lini-chat-wallpaper-repeat',style.backgroundRepeat||'no-repeat');
-    document.documentElement.style.setProperty('--lini-chat-wallpaper-size',style.backgroundSize||'cover');
-    document.documentElement.style.setProperty('--lini-chat-wallpaper-position',style.backgroundPosition||'center');
-  }
-  new MutationObserver(syncChatUnderlay).observe(chat,{attributes:true,attributeFilter:['class']});
-  new MutationObserver(syncChatUnderlay).observe(messages,{attributes:true,attributeFilter:['data-wallpaper','class','style']});
-  window.addEventListener('resize',syncChatUnderlay,{passive:true});
-  if(window.visualViewport){
-    window.visualViewport.addEventListener('resize',syncChatUnderlay,{passive:true});
-  }
-  syncChatUnderlay();
-})();
-</script>
-
-
-<style id="lini-pinned-last-message-and-theme-header-v15">
-/* Keep the newest message below the pinned card. If the chat is short,
-   the flex spacer pushes the conversation down instead of hiding it under the pin. */
-#chatScreen.active #messages::before{
-  content:"";
-  display:block;
-  flex:1 0 0;
-  min-height:0;
-  pointer-events:none;
+.app.chat-open #chatScreen.active #messages{
+  position:absolute!important;inset:0!important;z-index:1!important;
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;height:auto!important;min-height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+  touch-action:pan-y!important;
+  background:transparent!important;background-image:none!important;
+  border-radius:0!important;
 }
-#chatScreen.active.has-pinned-message #messages{
-  padding-top:calc(env(safe-area-inset-top) + 136px)!important;
-  scroll-padding-top:calc(env(safe-area-inset-top) + 136px)!important;
+.app.chat-open #chatScreen.active #liniPinnedMessage{
+  position:absolute!important;z-index:11!important;
 }
-/* Header glass inherits the active palette instead of staying dark teal in every theme. */
-#chatScreen.active .chat-top{
-  background:linear-gradient(112deg,
-    color-mix(in srgb,var(--paper) 91%,transparent),
-    color-mix(in srgb,var(--surface) 84%,transparent))!important;
-  border-bottom:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important;
-  color:var(--ink)!important;
-  -webkit-backdrop-filter:blur(32px) saturate(1.65)!important;
-  backdrop-filter:blur(32px) saturate(1.65)!important;
-  box-shadow:0 7px 24px rgba(0,0,0,.11)!important;
+.app.chat-open #chatScreen.active .composer{
+  position:absolute!important;z-index:12!important;
+  left:12px!important;right:12px!important;bottom:0!important;
+  width:auto!important;margin:0!important;
+  display:grid!important;
+  grid-template-columns:36px minmax(0,1fr) 38px!important;
+  grid-template-rows:42px!important;
+  grid-template-areas:"attach input send"!important;
+  align-items:center!important;gap:7px!important;
+  box-sizing:border-box!important;
+  height:52px!important;min-height:52px!important;
+  padding:4px 6px!important;
+  touch-action:none!important;
 }
-#chatScreen.active .chat-top .back,
-#chatScreen.active .chat-top .chat-tool,
-#chatScreen.active .chat-top .more{
-  background:color-mix(in srgb,var(--surface) 74%,transparent)!important;
-  border:1px solid color-mix(in srgb,var(--line) 82%,transparent)!important;
-  color:var(--ink)!important;
+.app.chat-open #chatScreen.active .composer input#messageInput{
+  grid-area:input!important;width:100%!important;min-width:0!important;
+  height:40px!important;min-height:40px!important;max-height:40px!important;
+  touch-action:manipulation!important;
 }
-/* Dark theme: deep charcoal glass. */
-body.lini-theme-dark #chatScreen.active .chat-top,
-body.lini-dark-theme #chatScreen.active .chat-top{
-  background:linear-gradient(112deg,rgba(12,17,17,.94),color-mix(in srgb,var(--paper) 88%,#152321))!important;
+.app.chat-open #chatScreen.active .composer .attach{
+  grid-area:attach!important;width:36px!important;height:36px!important;
+  min-width:36px!important;min-height:36px!important;flex:none!important;
+  touch-action:manipulation!important;
 }
-/* Rose theme: muted plum glass with a restrained pink edge. */
-body.lini-theme-rose #chatScreen.active .chat-top{
-  background:linear-gradient(112deg,rgba(28,19,29,.95),rgba(67,35,59,.92))!important;
-  border-bottom-color:rgba(255,139,197,.20)!important;
+.app.chat-open #chatScreen.active .composer .send{
+  grid-area:send!important;width:38px!important;height:38px!important;
+  min-width:38px!important;min-height:38px!important;flex:none!important;
+  touch-action:manipulation!important;
 }
-body.lini-theme-rose #chatScreen.active .chat-top .back,
-body.lini-theme-rose #chatScreen.active .chat-top .chat-tool,
-body.lini-theme-rose #chatScreen.active .chat-top .more{
-  background:rgba(22,16,25,.72)!important;
-  border-color:rgba(255,139,197,.17)!important;
-  color:#f7eaf2!important;
+.app.chat-open #chatScreen.active #messages{
+  padding-bottom:calc(82px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))!important;
 }
-/* Teal theme: deep blue-green glass. */
-body.lini-theme-teal #chatScreen.active .chat-top{
-  background:linear-gradient(112deg,rgba(5,22,24,.96),rgba(19,55,56,.93))!important;
-  border-bottom-color:rgba(101,228,212,.19)!important;
+.app.chat-open #chatScreen.active.has-pinned-message #messages{
+  padding-top:64px!important;scroll-padding-top:64px!important;
 }
-body.lini-theme-teal #chatScreen.active .chat-top .back,
-body.lini-theme-teal #chatScreen.active .chat-top .chat-tool,
-body.lini-theme-teal #chatScreen.active .chat-top .more{
-  background:rgba(5,20,23,.72)!important;
-  border-color:rgba(101,228,212,.16)!important;
-  color:#e7f7f4!important;
+.app.chat-open #chatScreen.keyboard-open.active{
+  top:0!important;height:100%!important;max-height:100%!important;
+  padding-bottom:0!important;overflow:hidden!important;
 }
-/* Light theme: soft off-white glass, not a dark bar. */
-body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) #chatScreen.active .chat-top{
-  background:linear-gradient(112deg,rgba(248,249,245,.94),rgba(232,237,228,.91))!important;
-  border-bottom-color:rgba(35,47,37,.10)!important;
+.app.chat-open #chatScreen.keyboard-open.active .composer{
+  bottom:3px!important;padding-bottom:3px!important;
 }
-body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) #chatScreen.active .chat-top .back,
-body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) #chatScreen.active .chat-top .chat-tool,
-body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) #chatScreen.active .chat-top .more{
-  background:rgba(255,255,255,.62)!important;
-  border-color:rgba(35,47,37,.10)!important;
-  color:#202720!important;
+.app.chat-open #chatScreen.keyboard-open.active #messages{
+  padding-bottom:76px!important;scroll-padding-bottom:76px!important;
 }
-</style>
-
-
-<style id="lini-keyboard-wallpaper-and-pinned-layout-v16">
-/* The selected chat wallpaper must cover the whole visible chat, not stop at
-   the message list or leave a dark strip beside the iOS keyboard. */
-html, body { background-color:var(--paper)!important; }
-body.lini-chat-underlay{
-  background-color:var(--paper)!important;
-  background-image:var(--lini-chat-wallpaper,none)!important;
-  background-repeat:var(--lini-chat-wallpaper-repeat,repeat)!important;
-  background-size:var(--lini-chat-wallpaper-size,auto)!important;
-  background-position:var(--lini-chat-wallpaper-position,center)!important;
-  background-attachment:fixed!important;
-}
-#chatScreen.active{
-  background-color:var(--paper)!important;
-  background-image:var(--lini-chat-wallpaper,none)!important;
-  background-repeat:var(--lini-chat-wallpaper-repeat,repeat)!important;
-  background-size:var(--lini-chat-wallpaper-size,auto)!important;
-  background-position:var(--lini-chat-wallpaper-position,center)!important;
-  background-attachment:local!important;
-}
-/* Do not paint a separate opaque footer under the composer. */
-#chatScreen.active .composer{
-  background:color-mix(in srgb,var(--paper) 48%,transparent)!important;
-  -webkit-backdrop-filter:blur(25px) saturate(1.5)!important;
-  backdrop-filter:blur(25px) saturate(1.5)!important;
-}
-#chatScreen.keyboard-open.active,
-#chatScreen.keyboard-open.active .composer{
-  padding-bottom:0!important;
-  margin-bottom:0!important;
-  bottom:0!important;
-}
-/* The pin floats above the messages. Give the first/latest bubble enough
-   clearance so it cannot appear underneath the pinned card. */
-#chatScreen.active.has-pinned-message #messages{
-  padding-top:calc(env(safe-area-inset-top) + 184px)!important;
-  scroll-padding-top:calc(env(safe-area-inset-top) + 184px)!important;
-  padding-bottom:64px!important;
-  scroll-padding-bottom:64px!important;
-}
-#chatScreen.keyboard-open.active.has-pinned-message #messages{
-  padding-top:calc(env(safe-area-inset-top) + 184px)!important;
-  scroll-padding-top:calc(env(safe-area-inset-top) + 184px)!important;
-  padding-bottom:58px!important;
-  scroll-padding-bottom:58px!important;
-}
-/* Replace the barely visible single-looking dot with a consistent, legible
-   repeating texture. Each theme gets its own restrained accent. */
-
-
-
-
-/* Keep the keyboard-open viewport edge flush in Safari and in the installed
-   home-screen version, without a second safe-area gap. */
 @media(max-width:600px){
-  #chatScreen.keyboard-open.active{
-    height:var(--lini-vv-height,100dvh)!important;
-    max-height:var(--lini-vv-height,100dvh)!important;
-    overflow:hidden!important;
-  }
-  #chatScreen.keyboard-open.active .composer{
-    bottom:0!important;
-    padding-bottom:0!important;
-  }
+  .app.chat-open{width:100vw!important;max-width:none!important}
 }
 </style>
-<script id="lini-wallpaper-underlay-refresh-v16">
+<script id="lini-stable-chat-viewport-v20">
 (function(){
-  var chat=document.getElementById('chatScreen');
-  var messages=document.getElementById('messages');
-  if(!chat||!messages)return;
+  var body=document.body,app=document.querySelector('.app'),chat=document.getElementById('chatScreen');
+  if(!app||!chat)return;
   function refresh(){
     var active=chat.classList.contains('active');
-    document.body.classList.toggle('lini-chat-underlay',active);
-    if(!active)return;
-    var cs=getComputedStyle(messages);
-    var image=cs.backgroundImage;
-    document.documentElement.style.setProperty('--lini-chat-wallpaper',image&&image!=='none'?image:'none');
-    document.documentElement.style.setProperty('--lini-chat-wallpaper-repeat',cs.backgroundRepeat||'repeat');
-    document.documentElement.style.setProperty('--lini-chat-wallpaper-size',cs.backgroundSize||'auto');
-    document.documentElement.style.setProperty('--lini-chat-wallpaper-position',cs.backgroundPosition||'center');
+    body.classList.toggle('lini-chat-underlay',active);
+    app.classList.toggle('chat-open',active);
+    if(window.liniUpdateViewport) window.liniUpdateViewport();
   }
   new MutationObserver(refresh).observe(chat,{attributes:true,attributeFilter:['class']});
-  new MutationObserver(refresh).observe(messages,{attributes:true,attributeFilter:['data-wallpaper','style','class']});
-  new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['class']});
-  var app=document.querySelector('.app');
-  if(app)new MutationObserver(refresh).observe(app,{attributes:true,attributeFilter:['class']});
-  window.addEventListener('resize',refresh,{passive:true});
-  if(window.visualViewport)window.visualViewport.addEventListener('resize',refresh,{passive:true});
   refresh();
 })();
 </script>
 
-
-<style id="lini-ios-viewport-wallpaper-sync-v17">
-/* The page-level app backdrop currently paints a solid paper color.
-   Reuse the active chat wallpaper there so it continues below the chat viewport. */
-.app.chat-open::before{
-  background-color:var(--paper)!important;
-  background-image:var(--lini-chat-wallpaper,none)!important;
-  background-repeat:var(--lini-chat-wallpaper-repeat,repeat)!important;
-  background-size:var(--lini-chat-wallpaper-size,auto)!important;
-  background-position:var(--lini-chat-wallpaper-continuous-position,0 0)!important;
-  background-attachment:fixed!important;
-}
-body.lini-chat-underlay{
-  background-color:var(--paper)!important;
-  background-image:var(--lini-chat-wallpaper,none)!important;
-  background-repeat:var(--lini-chat-wallpaper-repeat,repeat)!important;
-  background-size:var(--lini-chat-wallpaper-size,auto)!important;
-  background-position:var(--lini-chat-wallpaper-continuous-position,0 0)!important;
-}
-/* When the keyboard is open, remove the home-indicator inset from the chat
-   content box. It was being added twice in some installed iOS web-app sessions. */
-#chatScreen.keyboard-open.active{
-  padding-bottom:0!important;
-  overflow:hidden!important;
-}
-#chatScreen.keyboard-open.active .composer{
-  bottom:0!important;
-  margin:0!important;
-  padding-bottom:0!important;
-}
-#chatScreen.keyboard-open.active #messages{
-  padding-bottom:70px!important;
-  scroll-padding-bottom:70px!important;
-}
-</style>
-
-<script id="lini-ios-viewport-wallpaper-sync-v17">
-(function(){
-  var root=document.documentElement;
-  var body=document.body;
-  var chat=document.getElementById('chatScreen');
-  var messages=document.getElementById('messages');
-  var baselineVisible=0;
-  var wasFocused=false;
-  var focusStarted=0;
-
-  function viewportMetrics(){
-    var vv=window.visualViewport;
-    var values=[];
-    if(vv && vv.height>0) values.push(vv.height);
-    if(window.innerHeight>0) values.push(window.innerHeight);
-    if(root.clientHeight>0) values.push(root.clientHeight);
-    return {
-      height:vv && vv.height>0 ? vv.height : window.innerHeight,
-      top:vv ? vv.offsetTop : 0,
-      visible:values.length ? Math.min.apply(Math,values) : window.innerHeight
-    };
-  }
-
-  function hasTextFocus(){
-    var active=document.activeElement;
-    if(!active || !active.matches) return false;
-    return active.matches('input:not([type="hidden"]),textarea,[contenteditable="true"]') &&
-      !active.disabled && !active.readOnly;
-  }
-
-  function syncViewport(){
-    var m=viewportMetrics();
-    var focused=hasTextFocus();
-    var now=Date.now();
-
-    if(!baselineVisible) baselineVisible=m.visible;
-    if(focused && !wasFocused) focusStarted=now;
-
-    var shrink=baselineVisible-m.visible;
-    var keyboardOpen=focused && (shrink>75 || now-focusStarted<420);
-
-    if(!focused){
-      wasFocused=false;
-      focusStarted=0;
-      baselineVisible=m.visible;
-    }else{
-      wasFocused=true;
-    }
-
-    root.style.setProperty('--lini-vv-height',m.height+'px');
-    root.style.setProperty('--lini-vv-top',m.top+'px');
-    root.style.setProperty('--lini-vv-bottom',(m.top+m.height)+'px');
-
-    if(chat){
-      chat.classList.toggle('keyboard-open',keyboardOpen);
-    }
-  }
-
-  function syncWallpaper(){
-    if(!chat || !messages) return;
-    var active=chat.classList.contains('active');
-    body.classList.toggle('lini-chat-underlay',active);
-    if(!active) return;
-
-    var cs=getComputedStyle(messages);
-    var app=document.querySelector('.app');
-    var appStyle=app?getComputedStyle(app):getComputedStyle(chat);
-    var paper=(appStyle.getPropertyValue('--paper')||'').trim();
-    if(!paper || paper==='transparent') paper=appStyle.backgroundColor||'#101512';
-
-    root.style.setProperty('--lini-chat-underlay-color',paper);
-    root.style.setProperty('--lini-chat-wallpaper',cs.backgroundImage && cs.backgroundImage!=='none' ? cs.backgroundImage : 'none');
-    root.style.setProperty('--lini-chat-wallpaper-repeat',cs.backgroundRepeat||'no-repeat');
-    root.style.setProperty('--lini-chat-wallpaper-size',cs.backgroundSize||'cover');
-    root.style.setProperty('--lini-chat-wallpaper-position',cs.backgroundPosition||'center');
-  }
-
-  syncViewport();
-  syncWallpaper();
-
-  window.addEventListener('resize',function(){syncViewport();syncWallpaper();},{passive:true});
-  window.addEventListener('orientationchange',function(){
-    setTimeout(function(){baselineVisible=viewportMetrics().visible;syncViewport();syncWallpaper();},180);
-  },{passive:true});
-
-  if(window.visualViewport){
-    window.visualViewport.addEventListener('resize',function(){syncViewport();syncWallpaper();},{passive:true});
-    window.visualViewport.addEventListener('scroll',syncViewport,{passive:true});
-  }
-
-  document.addEventListener('focusin',function(){
-    syncViewport();
-    setTimeout(syncViewport,100);
-    setTimeout(syncViewport,260);
-    setTimeout(syncViewport,480);
-  });
-  document.addEventListener('focusout',function(){
-    setTimeout(syncViewport,120);
-    setTimeout(syncViewport,320);
-  });
-
-  var observer=new MutationObserver(function(){syncWallpaper();});
-  if(chat) observer.observe(chat,{attributes:true,attributeFilter:['class']});
-  if(messages) observer.observe(messages,{attributes:true,attributeFilter:['data-wallpaper','class','style']});
-  observer.observe(body,{attributes:true,attributeFilter:['class']});
-  var app=document.querySelector('.app');
-  if(app) observer.observe(app,{attributes:true,attributeFilter:['class']});
-
-  if(window.ResizeObserver && messages){
-    var ro=new ResizeObserver(syncWallpaper);
-    ro.observe(messages);
-  }
-
-  window.addEventListener('pageshow',function(){
-    baselineVisible=viewportMetrics().visible;
-    syncViewport();
-    syncWallpaper();
-  });
-})();
-</script>
-
-<style id="lini-viewport-wallpaper-canvas-v18">
-/* Keep the selected chat wallpaper on a fixed page canvas.
-   The chat itself may shrink to the iOS VisualViewport when the keyboard opens,
-   while this background continues behind the keyboard accessory region. */
-body.lini-chat-underlay{
-  background:transparent!important;
-}
-body.lini-chat-underlay::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:0;
-  display:block;
-  pointer-events:none;
-  background-color:var(--lini-chat-underlay-color,#101512);
-  background-image:var(--lini-chat-wallpaper,none);
-  background-repeat:var(--lini-chat-wallpaper-repeat,no-repeat);
-  background-size:var(--lini-chat-wallpaper-size,cover);
-  background-position:var(--lini-chat-wallpaper-position,center);
-}
-.app.chat-open{
-  position:relative!important;
-  z-index:1!important;
-  background:transparent!important;
-}
-.app.chat-open::before{display:none!important}
-.app.chat-open .chat-screen,
-#chatScreen.active{
-  background:transparent!important;
-  background-image:none!important;
-}
-</style>
 </body></html>
 
 
