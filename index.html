@@ -4359,6 +4359,9 @@ body.lini-theme-dark #chatScreen #messages[data-wallpaper="dots"]{
   }
   new MutationObserver(refresh).observe(chat,{attributes:true,attributeFilter:['class']});
   new MutationObserver(refresh).observe(messages,{attributes:true,attributeFilter:['data-wallpaper','style','class']});
+  new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['class']});
+  var app=document.querySelector('.app');
+  if(app)new MutationObserver(refresh).observe(app,{attributes:true,attributeFilter:['class']});
   window.addEventListener('resize',refresh,{passive:true});
   if(window.visualViewport)window.visualViewport.addEventListener('resize',refresh,{passive:true});
   refresh();
