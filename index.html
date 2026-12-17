@@ -781,9 +781,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     document.querySelectorAll('#messages .bubble.mine[data-created-at-ms]').forEach(function(b){
       var sentAt=Number(b.dataset.createdAtMs||0),status=b.querySelector('.message-status');
       if(!status)return;
-      if(readMs&&readMs>=sentAt){status.textContent='✓✓';status.classList.add('is-read');status.title='Прочитано';}
-      else if(deliveredMs&&deliveredMs>=sentAt){status.textContent='✓✓';status.classList.remove('is-read');status.title='Доставлено';}
-      else{status.textContent='✓';status.classList.remove('is-read');status.title='Отправлено';}
+      if(readMs&&readMs>=sentAt){status.innerHTML='<svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1.5 8.5 5.2 12.2 12.2 3.8M8.5 8.5 12.2 12.2 19.8 3.8"/></svg>';status.classList.add('is-read');status.title='Прочитано';}
+      else if(deliveredMs&&deliveredMs>=sentAt){status.innerHTML='<svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1.5 8.5 5.2 12.2 12.2 3.8M8.5 8.5 12.2 12.2 19.8 3.8"/></svg>';status.classList.remove('is-read');status.title='Доставлено';}
+      else{status.innerHTML='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M2 8.5 5.7 12.2 12.5 3.8"/></svg>';status.classList.remove('is-read');status.title='Отправлено';}
     });
   }
   function renderPinnedMessage(data){
@@ -809,7 +809,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(pin&&pin.messageId===messageId){await chatRef.update({pinnedMessage:firebase.firestore.FieldValue.delete()});}
     else{await chatRef.update({pinnedMessage:{messageId:messageId,text:m.text||'',type:m.type||'text',senderId:m.senderId||'',senderName:m.senderId===uid?'Вы':(el('chatTitle').textContent||'Собеседник'),pinnedAt:firebase.firestore.FieldValue.serverTimestamp()}});}
   };
-  function openRealChat(chatId,other,name,isRetry){if(!isRetry)chatLoadRetryCount=0;activeChatId=chatId;window.liniActiveChatId=chatId;db.collection('chats').doc(chatId).update('unreadCounts.'+uid,0).catch(function(e){console.warn('Unread reset:',e);});window.liniClearReply&&window.liniClearReply();el('chatScreen').dataset.chatId=chatId;activeOther=other;window.liniApplyChatWallpaper&&window.liniApplyChatWallpaper();var peer=profileCache[other]||contactProfileCache[other]||{};var peerName=peer.displayName||peer.username||name||'Пользователь';safeText(el('chatTitle'),peerName);el('chatAvatar').className='avatar a1';paintAvatar(el('chatAvatar'),peer.avatarUrl||peer.avatarKey,peerName);db.collection('users').doc(other).get().then(function(usnap){if(!usnap.exists)return;var fresh=usnap.data()||{};profileCache[other]=fresh;if(activeChatId===chatId){var freshName=fresh.displayName||fresh.username||peerName;safeText(el('chatTitle'),freshName);paintAvatar(el('chatAvatar'),fresh.avatarUrl||fresh.avatarKey,freshName);}paintRows();}).catch(function(e){console.warn('Initial peer profile fetch:',e);});el('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');var box=el('messages');box.innerHTML='';var oldPin=el('liniPinnedMessage');if(oldPin)oldPin.remove();if(messageUnsub)messageUnsub();if(chatStateUnsub)chatStateUnsub();activeChatState=null;chatStateUnsub=db.collection('chats').doc(chatId).onSnapshot(function(chatSnap){if(!chatSnap.exists||activeChatId!==chatId)return;activeChatState=chatSnap.data()||{};renderPinnedMessage(activeChatState);updateMessageReceipts();},function(e){console.warn('Chat state listener:',e);});var firstMessageSnapshot=true;if(chatLoadTimer)clearTimeout(chatLoadTimer);box.innerHTML='<div class="empty">Загружаем сообщения…</div>';chatLoadTimer=setTimeout(function(){if(firstMessageSnapshot&&activeChatId===chatId&&el('chatScreen').classList.contains('active')){if(chatLoadRetryCount<1){chatLoadRetryCount++;openRealChat(chatId,other,name,true);return;}box.innerHTML='<div class="empty" style="padding:18px;text-align:center">Сообщения не загрузились. Проверь соединение.<br><button type="button" onclick="window.liniRetryActiveChat()" style="margin-top:12px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink)">Повторить</button></div>'; }},4000);messageUnsub=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').onSnapshot({includeMetadataChanges:true},function(snap){if(snap.metadata&&snap.metadata.fromCache&&snap.empty){box.innerHTML='<div class="empty">Загружаем сообщения…</div>';return;}if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}var boxRect=box.getBoundingClientRect(),anchor=null,anchorOffset=0;var visibleBubbles=box.querySelectorAll('.bubble[data-message-id]');for(var ai=0;ai<visibleBubbles.length;ai++){var ar=visibleBubbles[ai].getBoundingClientRect();if(ar.bottom>boxRect.top+2){anchor=visibleBubbles[ai].dataset.messageId;anchorOffset=ar.top-boxRect.top;break;}}var wasAtBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;box.innerHTML='';var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);snap.forEach(function(doc){var m=doc.data();var b=document.createElement('div');b.className='bubble'+(m.senderId===uid?' mine':'');b.dataset.messageId=doc.id;b.dataset.messageType=m.type||'text';b.dataset.messageText=m.text||'';b.dataset.createdAtMs=m.createdAt&&m.createdAt.toMillis?String(m.createdAt.toMillis()):'0';if(m.replyTo){var quote=document.createElement('div');quote.className='message-reply-quote';quote.dataset.replyTarget=m.replyTo.messageId||'';var bar=document.createElement('span');bar.className='message-reply-bar';var meta=document.createElement('div');meta.className='message-reply-meta';safeText(meta,m.replyTo.senderName||'Сообщение');var body=document.createElement('div');body.className='message-reply-text';safeText(body,m.replyTo.type==='image'?'Фотография':(m.replyTo.text||'Сообщение'));quote.appendChild(bar);var quoteContent=document.createElement('div');quoteContent.appendChild(meta);quoteContent.appendChild(body);quote.appendChild(quoteContent);quote.addEventListener('click',function(){var target=document.querySelector('#messages .bubble[data-message-id="'+(m.replyTo.messageId||'')+'"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('reply-target-flash');setTimeout(function(){target.classList.remove('reply-target-flash');},900);}});b.appendChild(quote);}if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';img.src=m.imageUrl;img.alt='Фотография';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';b.classList.add('photo-message');b.appendChild(img);}else{b.appendChild(document.createTextNode('[Вложение]'));}var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);if(m.senderId===uid){var receipt=document.createElement('span');receipt.className='message-status';receipt.textContent='✓';receipt.title='Отправлено';small.appendChild(receipt);}
+  function openRealChat(chatId,other,name,isRetry){if(!isRetry)chatLoadRetryCount=0;activeChatId=chatId;window.liniActiveChatId=chatId;db.collection('chats').doc(chatId).update('unreadCounts.'+uid,0).catch(function(e){console.warn('Unread reset:',e);});window.liniClearReply&&window.liniClearReply();el('chatScreen').dataset.chatId=chatId;activeOther=other;window.liniApplyChatWallpaper&&window.liniApplyChatWallpaper();var peer=profileCache[other]||contactProfileCache[other]||{};var peerName=peer.displayName||peer.username||name||'Пользователь';safeText(el('chatTitle'),peerName);el('chatAvatar').className='avatar a1';paintAvatar(el('chatAvatar'),peer.avatarUrl||peer.avatarKey,peerName);db.collection('users').doc(other).get().then(function(usnap){if(!usnap.exists)return;var fresh=usnap.data()||{};profileCache[other]=fresh;if(activeChatId===chatId){var freshName=fresh.displayName||fresh.username||peerName;safeText(el('chatTitle'),freshName);paintAvatar(el('chatAvatar'),fresh.avatarUrl||fresh.avatarKey,freshName);}paintRows();}).catch(function(e){console.warn('Initial peer profile fetch:',e);});el('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');var box=el('messages');box.innerHTML='';var oldPin=el('liniPinnedMessage');if(oldPin)oldPin.remove();if(messageUnsub)messageUnsub();if(chatStateUnsub)chatStateUnsub();activeChatState=null;chatStateUnsub=db.collection('chats').doc(chatId).onSnapshot(function(chatSnap){if(!chatSnap.exists||activeChatId!==chatId)return;activeChatState=chatSnap.data()||{};renderPinnedMessage(activeChatState);updateMessageReceipts();},function(e){console.warn('Chat state listener:',e);});var firstMessageSnapshot=true;if(chatLoadTimer)clearTimeout(chatLoadTimer);box.innerHTML='<div class="empty">Загружаем сообщения…</div>';chatLoadTimer=setTimeout(function(){if(firstMessageSnapshot&&activeChatId===chatId&&el('chatScreen').classList.contains('active')){if(chatLoadRetryCount<1){chatLoadRetryCount++;openRealChat(chatId,other,name,true);return;}box.innerHTML='<div class="empty" style="padding:18px;text-align:center">Сообщения не загрузились. Проверь соединение.<br><button type="button" onclick="window.liniRetryActiveChat()" style="margin-top:12px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink)">Повторить</button></div>'; }},4000);messageUnsub=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').onSnapshot({includeMetadataChanges:true},function(snap){if(snap.metadata&&snap.metadata.fromCache&&snap.empty){box.innerHTML='<div class="empty">Загружаем сообщения…</div>';return;}if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}var boxRect=box.getBoundingClientRect(),anchor=null,anchorOffset=0;var visibleBubbles=box.querySelectorAll('.bubble[data-message-id]');for(var ai=0;ai<visibleBubbles.length;ai++){var ar=visibleBubbles[ai].getBoundingClientRect();if(ar.bottom>boxRect.top+2){anchor=visibleBubbles[ai].dataset.messageId;anchorOffset=ar.top-boxRect.top;break;}}var wasAtBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;box.innerHTML='';var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);snap.forEach(function(doc){var m=doc.data();var b=document.createElement('div');b.className='bubble'+(m.senderId===uid?' mine':'');b.dataset.messageId=doc.id;b.dataset.messageType=m.type||'text';b.dataset.messageText=m.text||'';b.dataset.createdAtMs=m.createdAt&&m.createdAt.toMillis?String(m.createdAt.toMillis()):'0';if(m.replyTo){var quote=document.createElement('div');quote.className='message-reply-quote';quote.dataset.replyTarget=m.replyTo.messageId||'';var bar=document.createElement('span');bar.className='message-reply-bar';var meta=document.createElement('div');meta.className='message-reply-meta';safeText(meta,m.replyTo.senderName||'Сообщение');var body=document.createElement('div');body.className='message-reply-text';safeText(body,m.replyTo.type==='image'?'Фотография':(m.replyTo.text||'Сообщение'));quote.appendChild(bar);var quoteContent=document.createElement('div');quoteContent.appendChild(meta);quoteContent.appendChild(body);quote.appendChild(quoteContent);quote.addEventListener('click',function(){var target=document.querySelector('#messages .bubble[data-message-id="'+(m.replyTo.messageId||'')+'"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('reply-target-flash');setTimeout(function(){target.classList.remove('reply-target-flash');},900);}});b.appendChild(quote);}if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';img.src=m.imageUrl;img.alt='Фотография';img.loading='eager';img.decoding='async';img.referrerPolicy='no-referrer';b.classList.add('photo-message');b.appendChild(img);}else{b.appendChild(document.createTextNode('[Вложение]'));}var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);if(m.senderId===uid){var receipt=document.createElement('span');receipt.className='message-status';receipt.innerHTML='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M2 8.5 5.7 12.2 12.5 3.8"/></svg>';receipt.title='Отправлено';small.appendChild(receipt);}
       var reactionValues=m.reactions||{},reactionCounts={},allowedReactions=['❤️','😎','👍','🔥'];
       Object.keys(reactionValues).forEach(function(reactionUid){var emoji=reactionValues[reactionUid];if(allowedReactions.indexOf(emoji)!==-1)reactionCounts[emoji]=(reactionCounts[emoji]||0)+1;});
       var reactionEmojis=allowedReactions.filter(function(emoji){return reactionCounts[emoji];});
@@ -3759,6 +3759,73 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
   #chatScreen.active .chat-top .back{width:35px!important;height:35px!important;min-width:35px!important;flex-basis:35px!important}
   #chatScreen.active .chat-top .avatar{width:37px!important;height:37px!important;min-width:37px!important;flex-basis:37px!important}
 }
+</style>
+
+
+<style id="lini-glass-keyboard-receipts-v9">
+/* Dark translucent top glass: wallpaper and messages still softly show through. */
+#chatScreen.active .chat-top{
+  background:rgba(4,17,20,.78)!important;
+  border-bottom:1px solid rgba(135,205,198,.13)!important;
+  -webkit-backdrop-filter:blur(32px) saturate(1.45)!important;
+  backdrop-filter:blur(32px) saturate(1.45)!important;
+  box-shadow:0 7px 24px rgba(0,0,0,.13)!important;
+}
+/* Compact the dock without changing its floating MAX-like silhouette. */
+#chatScreen.active .composer{
+  bottom:0!important;
+  grid-template-columns:36px minmax(0,1fr) 38px!important;
+  grid-template-rows:38px!important;
+  gap:7px!important;
+  padding:4px 6px!important;
+  border-radius:25px!important;
+}
+#chatScreen.active .composer input#messageInput{
+  height:36px!important;min-height:36px!important;max-height:36px!important;
+  border-radius:20px!important;padding:0 12px!important;
+}
+#chatScreen.active .composer .attach{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  border-radius:17px!important;
+}
+#chatScreen.active .composer .send{
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  border-radius:18px!important;
+}
+#chatScreen.keyboard-open.active .composer{
+  bottom:0!important;padding:4px 6px!important;
+}
+#chatScreen.keyboard-open.active .composer input#messageInput{
+  height:36px!important;min-height:36px!important;max-height:36px!important;
+}
+#chatScreen.keyboard-open.active .composer .attach{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+}
+#chatScreen.keyboard-open.active .composer .send{
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+}
+/* Keep the newest bubble above the dock, while older bubbles can scroll behind it. */
+#chatScreen.active #messages{
+  padding-bottom:calc(76px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))!important;
+}
+#chatScreen.keyboard-open.active #messages{
+  padding-bottom:calc(76px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))!important;
+}
+/* Clean, slim MAX-style message ticks. */
+#messages .message-status{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:19px!important;height:13px!important;margin-left:5px!important;
+  vertical-align:-2px!important;letter-spacing:0!important;line-height:0!important;
+  opacity:.72!important;color:currentColor!important;
+}
+#messages .message-status svg{display:block;width:100%;height:100%;overflow:visible}
+#messages .message-status path{
+  fill:none;stroke:currentColor;stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round;
+}
+#messages .message-status.is-read{color:#65dfd0!important;opacity:1!important}
+#messages .message-status[title="Отправлено"]{width:12px!important}
 </style>
 
 </body></html>
