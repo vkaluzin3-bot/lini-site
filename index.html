@@ -4452,4 +4452,30 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 }
 </style>
 
+
+<style id="lini-reply-position-and-message-edge-fix-v1">
+/* Keep the reply preview above the input dock without changing the dock's height or controls. */
+.app.chat-open #chatScreen.active .composer.has-reply .reply-composer-preview{
+  position:absolute!important;
+  left:0!important;right:0!important;
+  bottom:calc(100% + 10px)!important;
+  width:auto!important;
+  max-height:54px!important;
+  margin:0!important;
+  grid-area:auto!important;
+  display:flex!important;
+  box-sizing:border-box!important;
+  z-index:30!important;
+}
+/* Restore the full-bleed message lane: preserve the left edge and remove the extra right inset. */
+.app.chat-open #chatScreen.active #messages{
+  left:-20px!important;
+  right:auto!important;
+  width:calc(100% + 40px)!important;
+  margin:0!important;
+  padding-left:20px!important;
+  padding-right:20px!important;
+}
+</style>
+
 </body></html>
