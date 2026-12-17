@@ -867,7 +867,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.liniShowCurrentPersonProfile=function(){
     if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||'',avatarUrl:d.avatarUrl||d.avatarKey||'',role:d.role||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
   };
-  window.closeChat=(function(){var closing=false;return function(){var screen=el('chatScreen'),app=document.querySelector('.app');if(closing||!screen.classList.contains('active'))return;closing=true;screen.classList.add('lini-chat-exit');screen.style.pointerEvents='none';setTimeout(function(){if(messageUnsub){messageUnsub();messageUnsub=null;}if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}activeChatId=null;window.liniActiveChatId=null;delete screen.dataset.chatId;screen.classList.remove('active','lini-chat-exit');screen.style.pointerEvents='';app.classList.remove('chat-open');document.activeElement&&document.activeElement.blur();closing=false;},250);};})();
+  window.closeChat=(function(){var closing=false;return function(){var screen=el('chatScreen'),app=document.querySelector('.app');if(closing||!screen.classList.contains('active'))return;closing=true;screen.classList.add('lini-chat-exit');screen.style.pointerEvents='none';setTimeout(function(){if(messageUnsub){messageUnsub();messageUnsub=null;}if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}activeChatId=null;window.liniActiveChatId=null;delete screen.dataset.chatId;screen.classList.remove('active','lini-chat-exit');screen.style.pointerEvents='';app.classList.remove('chat-open');document.activeElement&&document.activeElement.blur();closing=false;},330);};})();
 })();
 </script>
 <script id="lini-disable-pinch-zoom-v14">
@@ -2768,23 +2768,30 @@ body.lini-theme-teal #chatScreen #messages[data-wallpaper="night"]{
 </script>
 
 <style id="lini-chat-glass-polish">
-#chatScreen .message-status{display:inline-flex!important;align-items:center;justify-content:center;min-width:17px;margin-left:6px;padding:0 1px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-size:11px!important;font-weight:650!important;line-height:1!important;letter-spacing:-3.1px!important;white-space:nowrap;vertical-align:baseline;color:rgba(255,255,255,.72)!important;opacity:1!important;text-shadow:0 1px 1px rgba(0,0,0,.12)}
-#chatScreen .message-status.is-read{color:#d9f36a!important}
-body.lini-theme-light #chatScreen .message-status.is-read{color:#5576c9!important}
+/* Receipts: use the outgoing bubble's own foreground for reliable contrast. */
+#chatScreen .message-status{display:inline-block!important;margin-left:7px!important;padding:0!important;font:600 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-2px!important;white-space:nowrap;vertical-align:baseline;color:currentColor!important;opacity:.76!important;text-shadow:none!important}
+#chatScreen .message-status.is-read{opacity:1!important;color:#d9f36a!important}
+body.lini-theme-light #chatScreen .message-status.is-read,
 body.lini-theme-dark #chatScreen .message-status.is-read{color:#d9f36a!important}
-body.lini-theme-rose #chatScreen .message-status.is-read{color:#ff9ccc!important}
-body.lini-theme-teal #chatScreen .message-status.is-read{color:#8cecdf!important}
-#chatScreen .chat-top .back{display:grid!important;place-items:center!important;position:relative;width:39px;height:39px;padding:0!important;font-size:0!important;line-height:0!important;color:var(--ink)!important;background:var(--surface)!important;border:0!important}
-#chatScreen .chat-top .back::before{content:"";width:10px;height:10px;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateX(2px) rotate(45deg);border-radius:1px}
-#chatScreen .chat-top{position:relative;z-index:3;isolation:isolate;margin:0 -20px -1px!important;padding:14px 20px 20px!important;border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent)!important;border-radius:0 0 23px 23px;background:color-mix(in srgb,var(--paper) 78%,transparent)!important;-webkit-backdrop-filter:blur(19px) saturate(1.35);backdrop-filter:blur(19px) saturate(1.35);box-shadow:0 8px 24px rgba(0,0,0,.045)}
-#chatScreen .composer{position:relative!important;z-index:3;margin:0 -20px!important;padding:12px 20px calc(10px + env(safe-area-inset-bottom))!important;border-top:1px solid color-mix(in srgb,var(--line) 72%,transparent);border-radius:23px 23px 0 0;background:color-mix(in srgb,var(--paper) 78%,transparent)!important;-webkit-backdrop-filter:blur(19px) saturate(1.35);backdrop-filter:blur(19px) saturate(1.35);box-shadow:0 -9px 26px rgba(0,0,0,.055)}
-#chatScreen .composer input#messageInput{background:color-mix(in srgb,var(--surface) 78%,transparent)!important;border:1px solid color-mix(in srgb,var(--line) 62%,transparent)!important}
-#chatScreen .composer .attach{background:color-mix(in srgb,var(--surface) 82%,transparent)!important;color:var(--muted)!important}
-#chatScreen .composer .send{box-shadow:0 5px 16px color-mix(in srgb,var(--lime) 20%,transparent)}
-#chatScreen.active:not(.lini-chat-exit){animation:liniChatEnter .30s cubic-bezier(.22,.8,.25,1) both}
-#chatScreen.lini-chat-exit{animation:liniChatExit .25s cubic-bezier(.4,0,.2,1) both;pointer-events:none}
-@keyframes liniChatEnter{from{opacity:.72;transform:translate3d(24px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-@keyframes liniChatExit{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:.72;transform:translate3d(38px,0,0)}}
+body.lini-theme-rose #chatScreen .message-status.is-read{color:#70264e!important}
+body.lini-theme-teal #chatScreen .message-status.is-read{color:#104d49!important}
+/* One clean back chevron, no doubled glyph. */
+#chatScreen .chat-top .back{display:grid!important;place-items:center!important;position:relative;flex:0 0 39px;width:39px;height:39px;min-width:39px;padding:0!important;border:0!important;border-radius:50%!important;background:var(--surface,rgba(120,130,120,.12))!important;color:var(--ink)!important;font-size:0!important;line-height:0!important;box-shadow:none!important}
+#chatScreen .chat-top .back::before{content:"";display:block;width:9px;height:9px;border-left:2.4px solid currentColor;border-bottom:2.4px solid currentColor;border-radius:1px;transform:translateX(2px) rotate(45deg)}
+/* Light, genuinely translucent glass instead of opaque theme-colored slabs. */
+#chatScreen .chat-top{position:relative;z-index:5;isolation:isolate;margin:0 -20px -1px!important;padding:14px 20px 20px!important;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent)!important;border-radius:0 0 22px 22px;background:color-mix(in srgb,var(--paper) 48%,transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(1.55);backdrop-filter:blur(26px) saturate(1.55);box-shadow:0 7px 22px rgba(0,0,0,.035)}
+#chatScreen .composer{position:relative!important;z-index:5;margin:0 -20px!important;padding:12px 20px calc(10px + env(safe-area-inset-bottom))!important;border-top:1px solid color-mix(in srgb,var(--line) 72%,transparent)!important;border-radius:22px 22px 0 0;background:color-mix(in srgb,var(--paper) 48%,transparent)!important;-webkit-backdrop-filter:blur(26px) saturate(1.55);backdrop-filter:blur(26px) saturate(1.55);box-shadow:0 -7px 22px rgba(0,0,0,.035)}
+#chatScreen .composer input#messageInput{background:color-mix(in srgb,var(--surface) 72%,transparent)!important;border:1px solid color-mix(in srgb,var(--line) 85%,transparent)!important}
+#chatScreen .composer .attach{background:color-mix(in srgb,var(--surface) 76%,transparent)!important;color:var(--muted)!important}
+#chatScreen .composer .send{box-shadow:0 4px 13px color-mix(in srgb,var(--lime) 18%,transparent)}
+/* No floating emoji/badge on swipe. The message itself follows the finger and eases back. */
+#messages .bubble{transition:transform .34s cubic-bezier(.22,.82,.22,1),filter .24s ease;will-change:transform}
+#messages .bubble.lini-swipe-reply{transform:translate3d(var(--lini-swipe-shift,0px),0,0);filter:brightness(1.035)}
+#messages .bubble.lini-swipe-reply::after{content:none!important;display:none!important}
+#chatScreen.active:not(.lini-chat-exit){animation:liniChatEnter .34s cubic-bezier(.22,.8,.2,1) both}
+#chatScreen.lini-chat-exit{animation:liniChatExit .33s cubic-bezier(.4,0,.18,1) both;pointer-events:none}
+@keyframes liniChatEnter{from{opacity:.94;transform:translate3d(22px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes liniChatExit{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:.96;transform:translate3d(100%,0,0)}}
 @media(prefers-reduced-motion:reduce){#chatScreen.active:not(.lini-chat-exit),#chatScreen.lini-chat-exit{animation-duration:.01ms}#messages .bubble{transition-duration:.01ms}}
 </style>
 </body></html>
