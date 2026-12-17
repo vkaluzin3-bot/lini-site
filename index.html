@@ -3868,4 +3868,78 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
 }
 </style>
 
+
+
+<style id="lini-dock-pin-final-v11">
+/* Keep the floating composer close to the bottom when Safari's keyboard is closed. */
+#chatScreen.active:not(.keyboard-open) .composer{
+  bottom:calc(12px + env(safe-area-inset-bottom))!important;
+  grid-template-columns:34px minmax(0,1fr) 36px!important;
+  grid-template-rows:36px!important;
+  gap:7px!important;
+  padding:4px 6px!important;
+  min-height:0!important;height:auto!important;
+}
+#chatScreen.active:not(.keyboard-open) .composer input#messageInput{
+  height:34px!important;min-height:34px!important;max-height:34px!important;
+  padding:0 11px!important;border-radius:19px!important;
+}
+#chatScreen.active:not(.keyboard-open) .composer .attach{
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  border-radius:16px!important;
+}
+#chatScreen.active:not(.keyboard-open) .composer .send{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  border-radius:17px!important;
+}
+/* When the keyboard is open, use the same compact proportions and sit just above it. */
+#chatScreen.keyboard-open.active .composer{
+  bottom:2px!important;
+  grid-template-columns:34px minmax(0,1fr) 36px!important;
+  grid-template-rows:36px!important;
+  gap:7px!important;
+  padding:4px 6px!important;
+  min-height:0!important;height:auto!important;
+}
+#chatScreen.keyboard-open.active .composer input#messageInput{
+  height:34px!important;min-height:34px!important;max-height:34px!important;
+  padding:0 11px!important;border-radius:19px!important;
+}
+#chatScreen.keyboard-open.active .composer .attach{
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  border-radius:16px!important;
+}
+#chatScreen.keyboard-open.active .composer .send{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  border-radius:17px!important;
+}
+/* Reserve only the space the compact dock actually needs. */
+#chatScreen.active #messages{
+  padding-bottom:calc(82px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))!important;
+}
+#chatScreen.keyboard-open.active #messages{
+  padding-bottom:70px!important;scroll-padding-bottom:70px!important;
+}
+/* Slimmer pinned preview: less empty glass around two short lines. */
+#chatScreen.active #liniPinnedMessage{
+  height:58px!important;min-height:58px!important;max-height:58px!important;
+  padding:6px 10px!important;gap:8px!important;border-radius:17px!important;
+  border-width:1px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-mark{
+  width:3px!important;min-width:3px!important;flex:0 0 3px!important;height:23px!important;
+  border-radius:4px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy{
+  gap:1px!important;line-height:1.15!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy small{
+  font-size:7px!important;line-height:1!important;letter-spacing:1.5px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy span{
+  font-size:12px!important;line-height:1.15!important;
+}
+</style>
+
 </body></html>
