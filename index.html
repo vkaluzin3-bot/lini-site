@@ -4368,4 +4368,160 @@ body.lini-theme-dark #chatScreen #messages[data-wallpaper="dots"]{
 })();
 </script>
 
+
+<style id="lini-ios-viewport-wallpaper-sync-v17">
+/* The page-level app backdrop currently paints a solid paper color.
+   Reuse the active chat wallpaper there so it continues below the chat viewport. */
+.app.chat-open::before{
+  background-color:var(--paper)!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;
+  background-repeat:var(--lini-chat-wallpaper-repeat,repeat)!important;
+  background-size:var(--lini-chat-wallpaper-size,auto)!important;
+  background-position:var(--lini-chat-wallpaper-continuous-position,0 0)!important;
+  background-attachment:fixed!important;
+}
+body.lini-chat-underlay{
+  background-color:var(--paper)!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;
+  background-repeat:var(--lini-chat-wallpaper-repeat,repeat)!important;
+  background-size:var(--lini-chat-wallpaper-size,auto)!important;
+  background-position:var(--lini-chat-wallpaper-continuous-position,0 0)!important;
+}
+/* When the keyboard is open, remove the home-indicator inset from the chat
+   content box. It was being added twice in some installed iOS web-app sessions. */
+#chatScreen.keyboard-open.active{
+  padding-bottom:0!important;
+  overflow:hidden!important;
+}
+#chatScreen.keyboard-open.active .composer{
+  bottom:0!important;
+  margin:0!important;
+  padding-bottom:0!important;
+}
+#chatScreen.keyboard-open.active #messages{
+  padding-bottom:70px!important;
+  scroll-padding-bottom:70px!important;
+}
+</style>
+
+<script id="lini-ios-viewport-wallpaper-sync-v17">
+(function(){
+  var root=document.documentElement;
+  var body=document.body;
+  var chat=document.getElementById('chatScreen');
+  var messages=document.getElementById('messages');
+  var baselineVisible=0;
+  var wasFocused=false;
+  var focusStarted=0;
+
+  function viewportMetrics(){
+    var vv=window.visualViewport;
+    var values=[];
+    if(vv && vv.height>0) values.push(vv.height);
+    if(window.innerHeight>0) values.push(window.innerHeight);
+    if(root.clientHeight>0) values.push(root.clientHeight);
+    return {
+      height:vv && vv.height>0 ? vv.height : window.innerHeight,
+      top:vv ? vv.offsetTop : 0,
+      visible:values.length ? Math.min.apply(Math,values) : window.innerHeight
+    };
+  }
+
+  function hasTextFocus(){
+    var active=document.activeElement;
+    if(!active || !active.matches) return false;
+    return active.matches('input:not([type="hidden"]),textarea,[contenteditable="true"]') &&
+      !active.disabled && !active.readOnly;
+  }
+
+  function syncViewport(){
+    var m=viewportMetrics();
+    var focused=hasTextFocus();
+    var now=Date.now();
+
+    if(!baselineVisible) baselineVisible=m.visible;
+    if(focused && !wasFocused) focusStarted=now;
+
+    var shrink=baselineVisible-m.visible;
+    var keyboardOpen=focused && (shrink>75 || now-focusStarted<420);
+
+    if(!focused){
+      wasFocused=false;
+      focusStarted=0;
+      baselineVisible=m.visible;
+    }else{
+      wasFocused=true;
+    }
+
+    root.style.setProperty('--lini-vv-height',m.height+'px');
+    root.style.setProperty('--lini-vv-top',m.top+'px');
+    root.style.setProperty('--lini-vv-bottom',(m.top+m.height)+'px');
+
+    if(chat){
+      chat.classList.toggle('keyboard-open',keyboardOpen);
+    }
+  }
+
+  function syncWallpaper(){
+    if(!chat || !messages) return;
+    var active=chat.classList.contains('active');
+    body.classList.toggle('lini-chat-underlay',active);
+    if(!active) return;
+
+    var cs=getComputedStyle(messages);
+    var rect=messages.getBoundingClientRect();
+    var tiled=messages.getAttribute('data-wallpaper')==='dots';
+    var position=tiled ? ('0px '+Math.round(rect.top)+'px') : (cs.backgroundPosition||'0 0');
+
+    root.style.setProperty('--lini-chat-wallpaper',cs.backgroundImage && cs.backgroundImage!=='none' ? cs.backgroundImage : 'none');
+    root.style.setProperty('--lini-chat-wallpaper-repeat',cs.backgroundRepeat||'repeat');
+    root.style.setProperty('--lini-chat-wallpaper-size',cs.backgroundSize||'auto');
+    root.style.setProperty('--lini-chat-wallpaper-position',cs.backgroundPosition||'0 0');
+    root.style.setProperty('--lini-chat-wallpaper-continuous-position',position);
+  }
+
+  syncViewport();
+  syncWallpaper();
+
+  window.addEventListener('resize',function(){syncViewport();syncWallpaper();},{passive:true});
+  window.addEventListener('orientationchange',function(){
+    setTimeout(function(){baselineVisible=viewportMetrics().visible;syncViewport();syncWallpaper();},180);
+  },{passive:true});
+
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',function(){syncViewport();syncWallpaper();},{passive:true});
+    window.visualViewport.addEventListener('scroll',syncViewport,{passive:true});
+  }
+
+  document.addEventListener('focusin',function(){
+    syncViewport();
+    setTimeout(syncViewport,100);
+    setTimeout(syncViewport,260);
+    setTimeout(syncViewport,480);
+  });
+  document.addEventListener('focusout',function(){
+    setTimeout(syncViewport,120);
+    setTimeout(syncViewport,320);
+  });
+
+  var observer=new MutationObserver(function(){syncWallpaper();});
+  if(chat) observer.observe(chat,{attributes:true,attributeFilter:['class']});
+  if(messages) observer.observe(messages,{attributes:true,attributeFilter:['data-wallpaper','class','style']});
+  observer.observe(body,{attributes:true,attributeFilter:['class']});
+  var app=document.querySelector('.app');
+  if(app) observer.observe(app,{attributes:true,attributeFilter:['class']});
+
+  if(window.ResizeObserver && messages){
+    var ro=new ResizeObserver(syncWallpaper);
+    ro.observe(messages);
+  }
+
+  window.addEventListener('pageshow',function(){
+    baselineVisible=viewportMetrics().visible;
+    syncViewport();
+    syncWallpaper();
+  });
+})();
+</script>
+
 </body></html>
