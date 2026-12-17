@@ -4179,4 +4179,80 @@ body.lini-chat-underlay{
 })();
 </script>
 
+
+<style id="lini-pinned-last-message-and-theme-header-v15">
+/* Keep the newest message below the pinned card. If the chat is short,
+   the flex spacer pushes the conversation down instead of hiding it under the pin. */
+#chatScreen.active #messages::before{
+  content:"";
+  display:block;
+  flex:1 0 0;
+  min-height:0;
+  pointer-events:none;
+}
+#chatScreen.active.has-pinned-message #messages{
+  padding-top:calc(env(safe-area-inset-top) + 136px)!important;
+  scroll-padding-top:calc(env(safe-area-inset-top) + 136px)!important;
+}
+/* Header glass inherits the active palette instead of staying dark teal in every theme. */
+#chatScreen.active .chat-top{
+  background:linear-gradient(112deg,
+    color-mix(in srgb,var(--paper) 91%,transparent),
+    color-mix(in srgb,var(--surface) 84%,transparent))!important;
+  border-bottom:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important;
+  color:var(--ink)!important;
+  -webkit-backdrop-filter:blur(32px) saturate(1.65)!important;
+  backdrop-filter:blur(32px) saturate(1.65)!important;
+  box-shadow:0 7px 24px rgba(0,0,0,.11)!important;
+}
+#chatScreen.active .chat-top .back,
+#chatScreen.active .chat-top .chat-tool,
+#chatScreen.active .chat-top .more{
+  background:color-mix(in srgb,var(--surface) 74%,transparent)!important;
+  border:1px solid color-mix(in srgb,var(--line) 82%,transparent)!important;
+  color:var(--ink)!important;
+}
+/* Dark theme: deep charcoal glass. */
+body.lini-theme-dark #chatScreen.active .chat-top,
+body.lini-dark-theme #chatScreen.active .chat-top{
+  background:linear-gradient(112deg,rgba(12,17,17,.94),color-mix(in srgb,var(--paper) 88%,#152321))!important;
+}
+/* Rose theme: muted plum glass with a restrained pink edge. */
+body.lini-theme-rose #chatScreen.active .chat-top{
+  background:linear-gradient(112deg,rgba(28,19,29,.95),rgba(67,35,59,.92))!important;
+  border-bottom-color:rgba(255,139,197,.20)!important;
+}
+body.lini-theme-rose #chatScreen.active .chat-top .back,
+body.lini-theme-rose #chatScreen.active .chat-top .chat-tool,
+body.lini-theme-rose #chatScreen.active .chat-top .more{
+  background:rgba(22,16,25,.72)!important;
+  border-color:rgba(255,139,197,.17)!important;
+  color:#f7eaf2!important;
+}
+/* Teal theme: deep blue-green glass. */
+body.lini-theme-teal #chatScreen.active .chat-top{
+  background:linear-gradient(112deg,rgba(5,22,24,.96),rgba(19,55,56,.93))!important;
+  border-bottom-color:rgba(101,228,212,.19)!important;
+}
+body.lini-theme-teal #chatScreen.active .chat-top .back,
+body.lini-theme-teal #chatScreen.active .chat-top .chat-tool,
+body.lini-theme-teal #chatScreen.active .chat-top .more{
+  background:rgba(5,20,23,.72)!important;
+  border-color:rgba(101,228,212,.16)!important;
+  color:#e7f7f4!important;
+}
+/* Light theme: soft off-white glass, not a dark bar. */
+body.lini-theme-light #chatScreen.active .chat-top{
+  background:linear-gradient(112deg,rgba(248,249,245,.94),rgba(232,237,228,.91))!important;
+  border-bottom-color:rgba(35,47,37,.10)!important;
+}
+body.lini-theme-light #chatScreen.active .chat-top .back,
+body.lini-theme-light #chatScreen.active .chat-top .chat-tool,
+body.lini-theme-light #chatScreen.active .chat-top .more{
+  background:rgba(255,255,255,.62)!important;
+  border-color:rgba(35,47,37,.10)!important;
+  color:#202720!important;
+}
+</style>
+
 </body></html>
