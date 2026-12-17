@@ -4262,7 +4262,7 @@ body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) .app.chat
 }
 .app.chat-open #chatScreen.active .composer{
   position:absolute!important;z-index:12!important;
-  left:12px!important;right:12px!important;bottom:0!important;
+  left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
   width:auto!important;margin:0!important;
   display:grid!important;
   grid-template-columns:36px minmax(0,1fr) 38px!important;
@@ -4299,6 +4299,9 @@ body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) .app.chat
 .app.chat-open #chatScreen.keyboard-open.active{
   top:0!important;height:100%!important;max-height:100%!important;
   padding-bottom:0!important;overflow:hidden!important;
+}
+.app.chat-open #chatScreen.active:not(.keyboard-open) .composer{
+  bottom:calc(10px + env(safe-area-inset-bottom))!important;
 }
 .app.chat-open #chatScreen.keyboard-open.active .composer{
   bottom:3px!important;padding-bottom:3px!important;
