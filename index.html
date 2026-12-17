@@ -867,7 +867,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.liniShowCurrentPersonProfile=function(){
     if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||'',avatarUrl:d.avatarUrl||d.avatarKey||'',role:d.role||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
   };
-  window.closeChat=(function(old){return function(){if(messageUnsub){messageUnsub();messageUnsub=null;}activeChatId=null;window.liniActiveChatId=null;delete el('chatScreen').dataset.chatId;el('chatScreen').classList.remove('active');document.querySelector('.app').classList.remove('chat-open');document.activeElement&&document.activeElement.blur();};})();
+  window.closeChat=(function(){var closing=false;return function(){var screen=el('chatScreen'),app=document.querySelector('.app');if(closing||!screen.classList.contains('active'))return;closing=true;screen.classList.add('lini-chat-exit');screen.style.pointerEvents='none';setTimeout(function(){if(messageUnsub){messageUnsub();messageUnsub=null;}if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}activeChatId=null;window.liniActiveChatId=null;delete screen.dataset.chatId;screen.classList.remove('active','lini-chat-exit');screen.style.pointerEvents='';app.classList.remove('chat-open');document.activeElement&&document.activeElement.blur();closing=false;},250);};})();
 })();
 </script>
 <script id="lini-disable-pinch-zoom-v14">
@@ -2720,59 +2720,71 @@ body.lini-theme-teal #chatScreen #messages[data-wallpaper="night"]{
 
 
 <style id="lini-message-swipe-reply-style">
-#messages .bubble{transition:transform .16s ease}
-#messages .bubble.lini-swipe-reply{transform:translateX(var(--lini-swipe-shift,0px))}
-#messages .bubble.lini-swipe-reply::after{content:"↩";position:absolute;top:50%;font-size:19px;opacity:.72;pointer-events:none}
-#messages .bubble:not(.mine).lini-swipe-reply::after{right:-27px;transform:translateY(-50%)}
-#messages .bubble.mine.lini-swipe-reply::after{left:-27px;transform:translateY(-50%) scaleX(-1)}
+#messages .bubble{transition:transform .30s cubic-bezier(.2,.85,.25,1),filter .22s ease;will-change:transform}
+#messages .bubble.lini-swipe-reply{transform:translate3d(var(--lini-swipe-shift,0px),0,0);filter:brightness(1.045)}
+#messages .bubble.lini-swipe-reply::after{content:"↶";position:absolute;top:50%;width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font:600 19px/1 -apple-system,BlinkMacSystemFont,sans-serif;background:var(--surface);color:var(--ink);box-shadow:0 3px 12px rgba(0,0,0,.12);opacity:.96;pointer-events:none;transform:translateY(-50%) scale(.96);animation:liniReplyHint .22s cubic-bezier(.2,.8,.2,1) both}
+#messages .bubble:not(.mine).lini-swipe-reply::after{right:-39px}
+#messages .bubble.mine.lini-swipe-reply::after{left:-39px;transform:translateY(-50%) scaleX(-1) scale(.96)}
+@keyframes liniReplyHint{from{opacity:0;scale:.65}to{opacity:.96;scale:1}}
 </style>
 <script id="lini-message-swipe-reply">
 (function(){
-  var box=document.getElementById('messages');
-  if(!box)return;
-  var start=null,active=null,shift=0,triggered=false;
+  var box=document.getElementById('messages');if(!box)return;
+  var start=null,active=null,shift=0,locked=false,haptic=false;
   function reset(){
     if(active){active.classList.remove('lini-swipe-reply');active.style.removeProperty('--lini-swipe-shift');}
-    start=null;active=null;shift=0;triggered=false;
+    start=null;active=null;shift=0;locked=false;haptic=false;
   }
   box.addEventListener('touchstart',function(e){
     if(!e.touches||e.touches.length!==1)return;
-    var bubble=e.target.closest('.bubble[data-message-id]');
-    if(!bubble)return;
-    var t=e.touches[0];
-    start={x:t.clientX,y:t.clientY};
-    active=bubble;shift=0;triggered=false;
+    var bubble=e.target.closest('.bubble[data-message-id]');if(!bubble)return;
+    var t=e.touches[0];start={x:t.clientX,y:t.clientY};active=bubble;shift=0;locked=false;haptic=false;
   },{passive:true});
   box.addEventListener('touchmove',function(e){
     if(!start||!active||!e.touches||!e.touches.length)return;
     var t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
-    if(Math.abs(dy)>Math.abs(dx)*.85&&Math.abs(dy)>10){reset();return;}
-    if(Math.abs(dx)<8)return;
-    var mine=active.classList.contains('mine');
-    var allowed=mine?dx>0:dx<0;
-    if(!allowed)return;
-    if(Math.abs(dx)>9&&window.clearTimeout){/* long-press handler cancels itself after movement */}
-    shift=Math.sign(dx)*Math.min(58,Math.abs(dx)*.62);
-    active.classList.add('lini-swipe-reply');
+    if(!locked){
+      if(Math.abs(dy)>9&&Math.abs(dy)>Math.abs(dx)*1.12){reset();return;}
+      if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy)*1.12)return;
+      var mine=active.classList.contains('mine');
+      if(mine?dx<0:dx>0){reset();return;}
+      locked=true;
+    }
+    var direction=active.classList.contains('mine')?1:-1;
+    var distance=Math.min(54,Math.max(0,Math.abs(dx)-5)*.72);
+    shift=direction*distance;active.classList.add('lini-swipe-reply');
     active.style.setProperty('--lini-swipe-shift',shift+'px');
-    if(Math.abs(dx)>9&&typeof navigator.vibrate==='function'&&!triggered){/* vibration only on successful threshold */}
+    if(distance>38&&!haptic){haptic=true;if(navigator.vibrate)navigator.vibrate(7);}
   },{passive:true});
   box.addEventListener('touchend',function(e){
     if(!start||!active||!e.changedTouches||!e.changedTouches.length){reset();return;}
     var t=e.changedTouches[0],dx=t.clientX-start.x,dy=Math.abs(t.clientY-start.y);
-    var mine=active.classList.contains('mine');
-    var correctDirection=mine?dx>=58:dx<=-58;
-    var target=active;
-    if(correctDirection&&dy<48){
-      triggered=true;
-      if(navigator.vibrate)navigator.vibrate(10);
-      if(typeof window.liniReplyToMessage==='function')window.liniReplyToMessage(target);
-    }
+    var mine=active.classList.contains('mine'),valid=mine?dx>=72:dx<=-72,target=active;
+    if(valid&&dy<55&&typeof window.liniReplyToMessage==='function')window.liniReplyToMessage(target);
     reset();
   },{passive:true});
   box.addEventListener('touchcancel',reset,{passive:true});
-  box.addEventListener('scroll',function(){if(start&&active)reset();},{passive:true});
 })();
 </script>
 
+<style id="lini-chat-glass-polish">
+#chatScreen .message-status{display:inline-flex!important;align-items:center;justify-content:center;min-width:17px;margin-left:6px;padding:0 1px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-size:11px!important;font-weight:650!important;line-height:1!important;letter-spacing:-3.1px!important;white-space:nowrap;vertical-align:baseline;color:rgba(255,255,255,.72)!important;opacity:1!important;text-shadow:0 1px 1px rgba(0,0,0,.12)}
+#chatScreen .message-status.is-read{color:#d9f36a!important}
+body.lini-theme-light #chatScreen .message-status.is-read{color:#5576c9!important}
+body.lini-theme-dark #chatScreen .message-status.is-read{color:#d9f36a!important}
+body.lini-theme-rose #chatScreen .message-status.is-read{color:#ff9ccc!important}
+body.lini-theme-teal #chatScreen .message-status.is-read{color:#8cecdf!important}
+#chatScreen .chat-top .back{display:grid!important;place-items:center!important;position:relative;width:39px;height:39px;padding:0!important;font-size:0!important;line-height:0!important;color:var(--ink)!important;background:var(--surface)!important;border:0!important}
+#chatScreen .chat-top .back::before{content:"";width:10px;height:10px;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateX(2px) rotate(45deg);border-radius:1px}
+#chatScreen .chat-top{position:relative;z-index:3;isolation:isolate;margin:0 -20px -1px!important;padding:14px 20px 20px!important;border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent)!important;border-radius:0 0 23px 23px;background:color-mix(in srgb,var(--paper) 78%,transparent)!important;-webkit-backdrop-filter:blur(19px) saturate(1.35);backdrop-filter:blur(19px) saturate(1.35);box-shadow:0 8px 24px rgba(0,0,0,.045)}
+#chatScreen .composer{position:relative!important;z-index:3;margin:0 -20px!important;padding:12px 20px calc(10px + env(safe-area-inset-bottom))!important;border-top:1px solid color-mix(in srgb,var(--line) 72%,transparent);border-radius:23px 23px 0 0;background:color-mix(in srgb,var(--paper) 78%,transparent)!important;-webkit-backdrop-filter:blur(19px) saturate(1.35);backdrop-filter:blur(19px) saturate(1.35);box-shadow:0 -9px 26px rgba(0,0,0,.055)}
+#chatScreen .composer input#messageInput{background:color-mix(in srgb,var(--surface) 78%,transparent)!important;border:1px solid color-mix(in srgb,var(--line) 62%,transparent)!important}
+#chatScreen .composer .attach{background:color-mix(in srgb,var(--surface) 82%,transparent)!important;color:var(--muted)!important}
+#chatScreen .composer .send{box-shadow:0 5px 16px color-mix(in srgb,var(--lime) 20%,transparent)}
+#chatScreen.active:not(.lini-chat-exit){animation:liniChatEnter .30s cubic-bezier(.22,.8,.25,1) both}
+#chatScreen.lini-chat-exit{animation:liniChatExit .25s cubic-bezier(.4,0,.2,1) both;pointer-events:none}
+@keyframes liniChatEnter{from{opacity:.72;transform:translate3d(24px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes liniChatExit{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:.72;transform:translate3d(38px,0,0)}}
+@media(prefers-reduced-motion:reduce){#chatScreen.active:not(.lini-chat-exit),#chatScreen.lini-chat-exit{animation-duration:.01ms}#messages .bubble{transition-duration:.01ms}}
+</style>
 </body></html>
