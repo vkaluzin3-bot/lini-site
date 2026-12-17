@@ -868,7 +868,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.liniShowCurrentPersonProfile=function(){
     if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||'',avatarUrl:d.avatarUrl||d.avatarKey||'',role:d.role||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
   };
-  window.closeChat=(function(){var closing=false;return function(){var screen=el('chatScreen'),app=document.querySelector('.app');if(closing||!screen.classList.contains('active'))return;closing=true;screen.classList.add('lini-chat-exit');screen.style.pointerEvents='none';setTimeout(function(){if(messageUnsub){messageUnsub();messageUnsub=null;}if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}activeChatId=null;window.liniActiveChatId=null;delete screen.dataset.chatId;screen.classList.remove('active','lini-chat-exit','has-pinned-message');screen.style.pointerEvents='';app.classList.remove('chat-open');document.activeElement&&document.activeElement.blur();closing=false;},400);};})();
+  window.closeChat=(function(){var closing=false;return function(){var screen=el('chatScreen'),app=document.querySelector('.app');if(closing||!screen.classList.contains('active'))return;closing=true;screen.classList.add('lini-chat-exit');screen.style.pointerEvents='none';setTimeout(function(){if(messageUnsub){messageUnsub();messageUnsub=null;}if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}activeChatId=null;window.liniActiveChatId=null;delete screen.dataset.chatId;screen.classList.remove('active','lini-chat-exit','has-pinned-message');screen.style.pointerEvents='';app.classList.remove('chat-open');document.activeElement&&document.activeElement.blur();closing=false;},245);};})();
 })();
 </script>
 <script id="lini-disable-pinch-zoom-v14">
@@ -3109,5 +3109,54 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
   observer.observe(screen,{attributes:true,attributeFilter:['class']});
 })();
 </script>
+
+
+<style id="lini-composer-and-chat-polish-v2">
+/* Reply context is a full-width first row. The input controls never get squeezed beside it. */
+#chatScreen.active .composer{
+  display:grid!important;
+  grid-template-columns:42px minmax(0,1fr) 47px!important;
+  grid-template-rows:auto 48px!important;
+  grid-template-areas:"reply reply reply" "attach input send"!important;
+  align-items:center!important;
+  column-gap:9px!important;
+  row-gap:8px!important;
+  flex-wrap:initial!important;
+  min-width:0!important;
+}
+#chatScreen.active .composer .reply-composer-preview{
+  grid-area:reply!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+#chatScreen.active .composer .attach{grid-area:attach!important;min-width:0!important}
+#chatScreen.active .composer #messageInput{grid-area:input!important;width:100%!important;min-width:0!important}
+#chatScreen.active .composer .send{grid-area:send!important;min-width:0!important}
+@media(max-width:380px){
+  #chatScreen.active .composer{grid-template-columns:38px minmax(0,1fr) 43px!important}
+}
+#chatScreen.keyboard-open .composer{
+  padding-bottom:8px!important;
+  margin-bottom:0!important;
+  grid-template-rows:auto 48px!important;
+}
+#chatScreen.keyboard-open .composer .reply-composer-preview{max-height:62px!important}
+#chatScreen.keyboard-open .messages{min-height:0!important;padding-bottom:8px!important}
+/* Keep the pinned strip clear of the first message while retaining the glass effect. */
+#chatScreen.has-pinned-message #messages{padding-top:104px!important}
+#chatScreen.active .composer{
+  background:color-mix(in srgb,var(--paper) 68%,transparent)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.55)!important;
+  backdrop-filter:blur(28px) saturate(1.55)!important;
+}
+/* Keep swipe tracking fluid without adding a floating icon. */
+#messages .bubble{transition:transform .20s cubic-bezier(.18,.78,.22,1),filter .18s ease!important}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen.active:not(.lini-chat-exit),#chatScreen.lini-chat-exit{animation-duration:.01ms!important}
+  #messages .bubble{transition-duration:.01ms!important}
+}
+</style>
 
 </body></html>
