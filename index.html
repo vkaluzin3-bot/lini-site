@@ -1828,10 +1828,10 @@ input, textarea {
     window.liniLogout=async function(){if(!window.liniAuth){say('Сервис входа ещё загружается.',true);return;}if(!window.confirm('Выйти из аккаунта LINI на этом устройстве?'))return;try{await window.liniAuth.signOut();password.value='';confirm.value='';setMode('login');verifyPanel.style.display='none';authScreen.style.display='flex';authScreen.classList.remove('hidden');}catch(err){alert('Не удалось выйти: '+(err.message||'ошибка авторизации'));}};
     document.getElementById('authEye').addEventListener('click',function(){password.type=password.type==='password'?'text':'password';});
     try{
-      await load('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+      await load('https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js');
       await Promise.all([
-        load('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'),
-        load('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js')
+        load('https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js'),
+        load('https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js')
       ]);
       if(!firebase.apps.length)firebase.initializeApp(config);
       window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
