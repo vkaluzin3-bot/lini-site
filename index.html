@@ -3942,4 +3942,93 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
 }
 </style>
 
+
+<style id="lini-keyboard-dock-final-v12">
+/* Keep the chat shell exactly inside iOS's visible viewport.
+   Safari's keyboard changes visualViewport, not the layout viewport. */
+#chatScreen.keyboard-open.active{
+  position:fixed!important;
+  top:var(--lini-vv-top,0px)!important;
+  bottom:auto!important;
+  height:var(--lini-vv-height,100dvh)!important;
+  min-height:0!important;
+  max-height:var(--lini-vv-height,100dvh)!important;
+  padding-top:calc(env(safe-area-inset-top) + 8px)!important;
+  padding-bottom:0!important;
+  overflow:hidden!important;
+}
+/* Compact floating input: same proportions with and without the keyboard. */
+#chatScreen.active .composer{
+  position:absolute!important;
+  left:12px!important;right:12px!important;
+  bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  width:auto!important;margin:0!important;
+  display:grid!important;
+  grid-template-columns:42px minmax(0,1fr) 44px!important;
+  grid-template-rows:46px!important;
+  grid-template-areas:"attach input send"!important;
+  align-items:center!important;gap:8px!important;
+  padding:5px 7px!important;
+  height:58px!important;min-height:58px!important;
+  box-sizing:border-box!important;
+  border-radius:30px!important;
+}
+#chatScreen.active .composer input#messageInput{
+  height:44px!important;min-height:44px!important;max-height:44px!important;
+  padding:0 13px!important;border-radius:23px!important;
+  font-size:16px!important;line-height:1.2!important;
+}
+#chatScreen.active .composer .attach{
+  width:42px!important;height:42px!important;
+  min-width:42px!important;min-height:42px!important;
+  border-radius:50%!important;
+}
+#chatScreen.active .composer .send{
+  width:44px!important;height:44px!important;
+  min-width:44px!important;min-height:44px!important;
+  border-radius:50%!important;
+}
+/* Keyboard edge is the bottom edge of visualViewport: no phantom safe-area gap. */
+#chatScreen.keyboard-open.active .composer{
+  bottom:4px!important;
+  padding:5px 7px!important;
+  margin:0!important;
+}
+#chatScreen.keyboard-open.active .messages{
+  padding-bottom:68px!important;
+  scroll-padding-bottom:68px!important;
+}
+/* Pinned message becomes a slim, readable chip instead of a giant glass panel. */
+#chatScreen.active #liniPinnedMessage{
+  height:48px!important;min-height:48px!important;max-height:48px!important;
+  padding:5px 9px!important;gap:8px!important;
+  border-radius:15px!important;border-width:1px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-mark{
+  width:3px!important;min-width:3px!important;flex:0 0 3px!important;
+  height:25px!important;border-radius:4px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy{
+  min-width:0!important;gap:1px!important;line-height:1.1!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy small{
+  font-size:7px!important;line-height:1!important;letter-spacing:1.35px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy span{
+  display:block!important;font-size:12px!important;line-height:1.15!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#chatScreen.has-pinned-message #messages{
+  padding-top:64px!important;
+}
+@media(max-width:390px){
+  #chatScreen.active .composer{
+    left:12px!important;right:12px!important;
+    grid-template-columns:40px minmax(0,1fr) 42px!important;
+  }
+  #chatScreen.active .composer .attach{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+  #chatScreen.active .composer .send{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}
+}
+</style>
+
 </body></html>
