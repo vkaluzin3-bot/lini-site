@@ -545,6 +545,12 @@ html.lini-auth-pending #liniBootLogo{display:flex}
 body.lini-theme-rose .brand-dot,body.lini-theme-teal .brand-dot{background:#c9e77a!important}
 
 </style>
+<style id="lini-boot-visibility-fix">
+/* The boot logo must cover the page only while auth is being restored.
+   A shared wordmark rule previously forced it to stay visible forever. */
+#liniBootLogo{display:none!important}
+html.lini-auth-pending #liniBootLogo{display:flex!important}
+</style>
 </head>
 <body>
 <div id="liniBootLogo" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div>
