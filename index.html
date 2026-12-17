@@ -2631,7 +2631,7 @@ body.lini-theme-teal .app.dark-theme #contactsList .empty{
 #messages[data-wallpaper="soft"]{background:radial-gradient(ellipse at 12% 10%,rgba(150,170,130,.14),transparent 42%),radial-gradient(ellipse at 90% 90%,rgba(150,170,130,.12),transparent 42%)!important;border-radius:18px}
 #messages[data-wallpaper="dots"]{background-image:radial-gradient(rgba(130,145,125,.18) 1px,transparent 1px)!important;background-size:18px 18px!important;border-radius:18px}
 #messages[data-wallpaper="night"]{background:linear-gradient(145deg,rgba(15,20,18,.10),rgba(15,20,18,.32))!important;border-radius:18px}
-.lini-tool-overlay{position:fixed;inset:0;z-index:10020;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(16px + env(safe-area-inset-bottom));background:rgba(5,8,6,.48);backdrop-filter:blur(7px)}
+.lini-tool-overlay{position:absolute;inset:0;z-index:10020;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(16px + env(safe-area-inset-bottom));background:rgba(5,8,6,.48);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .lini-tool-panel{width:min(100%,420px);max-height:75vh;overflow:auto;padding:17px;border:1px solid var(--line);border-radius:24px;background:var(--paper);color:var(--ink);box-shadow:0 20px 70px #0005}
 .lini-tool-title{font:700 20px/1.1 Manrope,sans-serif;letter-spacing:-.6px;margin:0 0 13px}
 .lini-tool-close{float:right;width:31px;height:31px;border:0;border-radius:50%;background:var(--surface,rgba(130,140,130,.12));color:var(--ink);font-size:21px}
@@ -2660,7 +2660,7 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
     var close=document.createElement('button');close.className='lini-tool-close';close.type='button';close.textContent='×';close.onclick=function(){wrap.remove();};
     var heading=document.createElement('h3');heading.className='lini-tool-title';heading.textContent=title;
     panel.append(close,heading);wrap.appendChild(panel);wrap.addEventListener('click',function(e){if(e.target===wrap)wrap.remove();});
-    document.body.appendChild(wrap);return {wrap:wrap,panel:panel};
+    var chatHost=document.getElementById('chatScreen');(chatHost||document.body).appendChild(wrap);return {wrap:wrap,panel:panel};
   }
   window.liniOpenMessageSearch=function(){
     if(!window.liniActiveChatId){return;}
@@ -3259,4 +3259,63 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
 }
 </style>
 
+
+<style id="lini-chat-layout-and-glass-fix">
+/* Keep the message composer attached to the keyboard edge on iPhone. */
+#chatScreen.keyboard-open .composer{
+  margin-top:auto!important;
+  margin-bottom:0!important;
+  padding-top:9px!important;
+  padding-bottom:8px!important;
+}
+#chatScreen.keyboard-open .messages{
+  flex:1 1 0!important;
+  min-height:0!important;
+}
+/* The jump-to-latest control must never cover the send button. */
+#chatScreen #liniChatLatest{
+  bottom:calc(104px + env(safe-area-inset-bottom))!important;
+  right:22px!important;
+}
+#chatScreen.keyboard-open #liniChatLatest{display:none!important}
+/* Header and composer use matching darker translucent glass.
+   The pinned message remains lighter and more transparent for hierarchy. */
+#chatScreen .chat-top{
+  background:color-mix(in srgb,var(--paper) 78%,transparent)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.45)!important;
+  backdrop-filter:blur(28px) saturate(1.45)!important;
+}
+#chatScreen.active .composer{
+  background:color-mix(in srgb,var(--paper) 80%,transparent)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.45)!important;
+  backdrop-filter:blur(28px) saturate(1.45)!important;
+}
+#chatScreen #liniPinnedMessage{
+  background:color-mix(in srgb,var(--paper) 58%,transparent)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.5)!important;
+  backdrop-filter:blur(28px) saturate(1.5)!important;
+}
+/* Search and wallpaper sheets inherit the active chat theme instead of
+   rendering as a light page-level modal over the dark conversation. */
+#chatScreen .lini-tool-overlay{background:rgba(3,8,9,.48)!important}
+#chatScreen .lini-tool-panel{
+  background:color-mix(in srgb,var(--paper) 94%,transparent)!important;
+  border:1px solid var(--line)!important;
+  color:var(--ink)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(1.5)!important;
+  backdrop-filter:blur(30px) saturate(1.5)!important;
+  box-shadow:0 20px 70px rgba(0,0,0,.32)!important;
+}
+#chatScreen .lini-tool-close,
+#chatScreen .lini-message-search-input,
+#chatScreen .lini-message-search-result,
+#chatScreen .lini-wallpaper-choice{
+  background:color-mix(in srgb,var(--surface) 88%,transparent)!important;
+  border-color:var(--line)!important;
+  color:var(--ink)!important;
+}
+#chatScreen .lini-message-search-input::placeholder{color:var(--muted)!important}
+#chatScreen .lini-message-search-result small{color:var(--muted)!important}
+#chatScreen .lini-tool-panel .empty{color:var(--muted)!important}
+</style>
 </body></html>
