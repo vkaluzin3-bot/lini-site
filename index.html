@@ -3482,4 +3482,58 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
 #chatScreen.keyboard-open.active .composer .send{height:41px!important;min-height:41px!important}
 </style>
 
+
+<style id="lini-glass-polish-v6">
+/* Match the header and composer to the pinned card's translucent glass. */
+#chatScreen.active .chat-top{
+  background:color-mix(in srgb,var(--paper) 58%,transparent)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.5)!important;
+  backdrop-filter:blur(28px) saturate(1.5)!important;
+  border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)!important;
+  padding:7px 0 10px!important;
+}
+/* Header controls should be visually secondary to the contact avatar. */
+#chatScreen.active .chat-top .back{
+  width:36px!important;height:36px!important;min-width:36px!important;
+  flex:0 0 36px!important;border-radius:50%!important;
+}
+#chatScreen.active .chat-top .chat-tool{
+  width:32px!important;height:32px!important;min-width:32px!important;
+  flex:0 0 32px!important;font-size:17px!important;
+}
+#chatScreen.active .chat-top .more{
+  width:32px!important;height:32px!important;min-width:32px!important;
+  flex:0 0 32px!important;margin-left:0!important;font-size:18px!important;
+}
+#chatScreen.active .chat-top .avatar{width:38px!important;height:38px!important;flex:0 0 38px!important}
+#chatScreen #liniPinnedMessage{
+  top:calc(env(safe-area-inset-top) + 75px)!important;
+  background:color-mix(in srgb,var(--paper) 58%,transparent)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.5)!important;
+  backdrop-filter:blur(28px) saturate(1.5)!important;
+}
+/* A floating pill composer: keep the conversation visible beneath its glass. */
+#chatScreen.active .composer{
+  background:color-mix(in srgb,var(--paper) 58%,transparent)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.5)!important;
+  backdrop-filter:blur(28px) saturate(1.5)!important;
+  border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)!important;
+  border-radius:23px 23px 0 0!important;
+  box-shadow:0 -5px 18px rgba(0,0,0,.07)!important;
+  padding:5px 12px calc(5px + env(safe-area-inset-bottom))!important;
+}
+#chatScreen.active .composer input#messageInput{
+  border-radius:22px!important;
+  background:color-mix(in srgb,var(--surface) 58%,transparent)!important;
+  border:1px solid color-mix(in srgb,var(--line) 65%,transparent)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.4)!important;
+  backdrop-filter:blur(20px) saturate(1.4)!important;
+}
+#chatScreen.keyboard-open.active .composer{
+  padding:4px 12px 4px!important;
+  border-radius:23px 23px 0 0!important;
+}
+#chatScreen.keyboard-open.active .composer input#messageInput{border-radius:22px!important}
+</style>
+
 </body></html>
