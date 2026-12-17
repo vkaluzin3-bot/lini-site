@@ -2976,4 +2976,138 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{color:#104
   padding-bottom:10px!important;
 }
 </style>
+
+<style id="lini-ios-layout-final-fix">
+/* Stable chat frame: follow the actual iPhone visual viewport when the keyboard opens. */
+#chatScreen{
+  top:var(--lini-vv-top,0px)!important;
+  bottom:auto!important;
+  height:var(--lini-vv-height,100dvh)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  transform:none;
+}
+#chatScreen.active:not(.lini-chat-exit){
+  animation:liniChatAppear .18s ease-out both!important;
+}
+#chatScreen.lini-chat-exit{
+  animation:liniChatDisappear .22s cubic-bezier(.35,0,.2,1) both!important;
+  pointer-events:none!important;
+}
+@keyframes liniChatAppear{
+  from{opacity:0;transform:translateX(7px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes liniChatDisappear{
+  from{opacity:1;transform:translateX(0)}
+  to{opacity:0;transform:translateX(16px)}
+}
+#chatScreen .messages{min-height:0!important;overscroll-behavior:contain}
+#chatScreen .composer{
+  flex-shrink:0!important;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom))!important;
+}
+#chatScreen.keyboard-open{
+  padding-bottom:0!important;
+}
+#chatScreen.keyboard-open .composer{
+  padding-bottom:8px!important;
+  margin-bottom:0!important;
+}
+#chatScreen.keyboard-open .messages{padding-bottom:8px!important}
+/* Match the header, pinned strip and composer: darker translucent glass, not opaque panels. */
+#chatScreen .chat-top{
+  background:color-mix(in srgb,var(--paper) 72%,transparent)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.45)!important;
+  backdrop-filter:blur(24px) saturate(1.45)!important;
+  border-radius:0 0 25px 25px!important;
+}
+#chatScreen #liniPinnedMessage{
+  background:color-mix(in srgb,var(--paper) 64%,transparent)!important;
+  -webkit-backdrop-filter:blur(25px) saturate(1.5)!important;
+  backdrop-filter:blur(25px) saturate(1.5)!important;
+}
+#chatScreen.active .composer{
+  background:color-mix(in srgb,var(--paper) 72%,transparent)!important;
+  -webkit-backdrop-filter:blur(25px) saturate(1.5)!important;
+  backdrop-filter:blur(25px) saturate(1.5)!important;
+  border-radius:25px 25px 0 0!important;
+}
+#chatScreen.active .composer input#messageInput{
+  background:color-mix(in srgb,var(--surface) 78%,transparent)!important;
+}
+/* A clean SF-style back chevron, centered optically. */
+#chatScreen .chat-top .back{
+  font-size:0!important;
+  line-height:0!important;
+  padding:0!important;
+  display:grid!important;
+  place-items:center!important;
+}
+#chatScreen .chat-top .back::before{
+  content:""!important;
+  display:block!important;
+  width:10px!important;height:10px!important;
+  border-left:2.2px solid currentColor!important;
+  border-bottom:2.2px solid currentColor!important;
+  border-radius:1px!important;
+  transform:translateX(2px) rotate(45deg)!important;
+}
+/* Read receipts are simple strokes, with no badge/background. Keep contrast on all themes. */
+#chatScreen .bubble.mine .message-status{
+  display:inline-block!important;
+  min-width:0!important;
+  margin-left:6px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  letter-spacing:-2px!important;
+  line-height:1!important;
+  vertical-align:baseline!important;
+  color:rgba(20,40,35,.68)!important;
+  text-shadow:none!important;
+}
+#chatScreen .bubble.mine .message-status.is-read{
+  color:#254d39!important;
+  background:transparent!important;
+}
+body.lini-theme-dark #chatScreen .bubble.mine .message-status,
+body.lini-theme-dark #chatScreen .bubble.mine .message-status.is-read{
+  color:#dce8df!important;background:transparent!important;
+}
+body.lini-theme-rose #chatScreen .bubble.mine .message-status,
+body.lini-theme-rose #chatScreen .bubble.mine .message-status.is-read{
+  color:#682b4d!important;background:transparent!important;
+}
+body.lini-theme-teal #chatScreen .bubble.mine .message-status,
+body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{
+  color:#14534d!important;background:transparent!important;
+}
+/* Swipe reply: no floating glyph, softer resistance and a shorter settle. */
+#messages .bubble{
+  transition:transform .22s cubic-bezier(.2,.75,.25,1),filter .18s ease!important;
+  will-change:transform;
+}
+#messages .bubble.lini-swipe-reply{filter:brightness(1.025)!important}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen.active:not(.lini-chat-exit),#chatScreen.lini-chat-exit{animation-duration:.01ms!important}
+}
+</style>
+<script id="lini-chat-transition-final-fix">
+(function(){
+  var screen=document.getElementById('chatScreen');
+  if(!screen)return;
+  // Do not let a stale exit class block a newly opened conversation.
+  var observer=new MutationObserver(function(){
+    if(screen.classList.contains('active')&&!screen.classList.contains('lini-chat-exit')){
+      screen.style.pointerEvents='';
+    }
+  });
+  observer.observe(screen,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+
 </body></html>
