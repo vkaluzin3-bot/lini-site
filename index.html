@@ -4363,7 +4363,7 @@ body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) .app.chat
   // select-drag, or move the dock or its parent chat viewport.
   composer.addEventListener('touchstart',function(e){
     if(e.touches && e.touches.length===1) e.stopPropagation();
-  },{capture:true,passive:true});
+  },{passive:true});
 
   composer.addEventListener('touchmove',function(e){
     if(e.cancelable) e.preventDefault();
