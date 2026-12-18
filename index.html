@@ -2082,8 +2082,14 @@ input, textarea {
   }
   function deleteMessage(mode){
     if(!activeMessage) return;
-    // This prototype has no server yet: both delete actions remove the local message.
-    activeMessage.remove();
+    var bubble=activeMessage,messageId=bubble.dataset.messageId,chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId();
+    if(mode==='everyone'){
+      if(!messageId||!chatId||typeof window.liniDeleteMessageForEveryone!=='function'){alert('Не удалось удалить сообщение на сервере.');return;}
+      var actionButtons=document.querySelectorAll('.message-actions [data-action]');actionButtons.forEach(function(button){button.disabled=true;});
+      window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){bubble.remove();closeMessageActions();}).catch(function(err){alert('Не удалось удалить у всех: '+(err.message||err));closeMessageActions();});
+      return;
+    }
+    bubble.remove();
     closeMessageActions();
   }
   function showMessageActions(message){
