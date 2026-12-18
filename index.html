@@ -2016,9 +2016,9 @@ input, textarea {
             pushEnabled: true,
             pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
           },{merge:true});
-          if(tokenBox)tokenBox.value='';
-          if(wrap)wrap.style.display='none';
-          setStatus('Уведомления разрешены, устройство зарегистрировано в LINI. Автоматическая отправка включится после запуска серверной функции.');
+          if(tokenBox)tokenBox.value=token;
+          if(wrap)wrap.style.display='block';
+          setStatus('Устройство зарегистрировано в LINI. Токен можно использовать для отдельного теста доставки из Firebase Console. Автоматическая отправка сообщений включится после запуска серверной функции.');
           if(button)button.textContent='Обновить регистрацию устройства';
         }catch(err){
           console.error('LINI push setup:',err);
