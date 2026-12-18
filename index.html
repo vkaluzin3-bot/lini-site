@@ -637,7 +637,7 @@ html.lini-auth-pending #liniBootLogo{display:flex!important}
   <section class="settings-account" id="liniPushSettings" style="display:block;margin-bottom:18px">
    <div class="settings-account-kicker">УВЕДОМЛЕНИЯ</div>
    <div class="settings-account-title">Сообщения вне LINI</div>
-   <p>Разреши уведомления, чтобы получать новые сообщения, даже когда приложение закрыто.</p>
+   <p id="liniPushIntro">Разреши уведомления, чтобы получать новые сообщения, даже когда приложение закрыто.</p>
    <button type="button" class="settings-logout" id="liniEnablePushBtn" onclick="window.liniEnablePush&&window.liniEnablePush(false)">Включить уведомления</button>
    <p class="profile-hint" id="liniPushStatus" aria-live="polite">Пока уведомления не подключены.</p>
    <div id="liniPushTokenWrap" style="display:none;margin-top:12px">
@@ -2014,6 +2014,7 @@ input, textarea {
             permission=await Notification.requestPermission();
           }
           if(permission!=='granted'){setStatus('Разрешение не выдано. Его можно включить в настройках iPhone.',true);return;}
+          var intro=document.getElementById('liniPushIntro');if(intro)intro.style.display='none';
           if(!firebase.messaging||!firebase.messaging.isSupported||!(await firebase.messaging.isSupported())){if(!silent)setStatus('Уведомления не поддерживаются этим браузером. На iPhone сначала добавь LINI на экран «Домой».',true);return;}
           if(button){button.disabled=true;button.textContent='Подключаем…';}
           var registration=await navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'});
