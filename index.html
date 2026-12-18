@@ -5807,4 +5807,55 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 })();
 </script>
 
+
+<style id="lini-voice-record-button-layout-v1">
+/* Keep the microphone inside the composer as the fourth control. */
+.app.chat-open #chatScreen.active .composer:not(.voice-mode){
+  display:grid!important;
+  grid-template-columns:36px minmax(0,1fr) 38px 38px!important;
+  grid-template-rows:auto 40px!important;
+  grid-template-areas:"reply reply reply reply" "attach input send voice"!important;
+  align-items:center!important;
+  column-gap:7px!important;
+  row-gap:6px!important;
+}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) .reply-composer-preview{
+  grid-area:reply!important;grid-column:1/-1!important;
+}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) .attach{grid-area:attach!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) #messageInput{grid-area:input!important;width:100%!important;min-width:0!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) .send{grid-area:send!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) .voice-record{
+  grid-area:voice!important;
+  display:grid!important;place-items:center!important;
+  box-sizing:border-box!important;
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  padding:0!important;margin:0!important;flex:none!important;
+  border:1px solid color-mix(in srgb,var(--line) 95%,transparent)!important;
+  border-radius:50%!important;
+  color:var(--muted)!important;
+  background:color-mix(in srgb,var(--surface) 88%,var(--paper))!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.10)!important;
+  -webkit-appearance:none!important;appearance:none!important;
+  touch-action:manipulation!important;
+}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) .voice-record .voice-mic-icon{
+  display:block!important;width:19px!important;height:19px!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) .voice-record.is-recording{
+  color:#e47f79!important;background:color-mix(in srgb,#e47f79 12%,var(--surface))!important;
+  border-color:color-mix(in srgb,#e47f79 38%,var(--line))!important;
+}
+@media(max-width:380px){
+  .app.chat-open #chatScreen.active .composer:not(.voice-mode){
+    grid-template-columns:34px minmax(0,1fr) 36px 36px!important;
+  }
+  .app.chat-open #chatScreen.active .composer:not(.voice-mode) .voice-record{
+    width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  }
+}
+</style>
+
 </body></html>
