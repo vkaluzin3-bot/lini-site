@@ -721,6 +721,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 (function(){
   var uid=null,activeChatId=null,activeOther=null,messageUnsub=null,chatsUnsub=null,chatStateUnsub=null,activeChatState=null;
   window.liniGetActiveChatId=function(){return activeChatId;};
+  window.liniGetActiveOtherId=function(){return activeOther;};
   window.liniCloseChatState=function(){if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}if(messageUnsub){messageUnsub();messageUnsub=null;}clearHistoryPageListeners();messageBubbleMap=Object.create(null);activeChatState=null;lastMessageReceiptSignature=null;var pin=el('liniPinnedMessage');if(pin)pin.remove();};
   window.liniRetryActiveChat=function(){if(activeChatId&&activeOther){var id=activeChatId,other=activeOther,name=el('chatTitle').textContent||'Диалог';openRealChat(id,other,name,true);}};
   var chatLoadTimer=null,chatLoadRetryCount=0;var db=null,auth=null,messageBubbleMap=Object.create(null),activeReceiptCache={deliveredMs:0,readMs:0},lastMessageReceiptSignature=null,lastPinnedMessageSignature=null,profileUnsubs={},profileCache={},chatRows=[],hiddenChatIds=Object.create(null),hiddenUnsub=null,myProfileUnsub=null,firstChatSnapshot=true,chatNoticeTimer=null,contactIds=Object.create(null),contactProfileCache=Object.create(null),contactProfileUnsubs={},contactsUnsub=null,profilesHydrating=false,profileFetches=Object.create(null);
@@ -773,17 +774,27 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.liniIsSavedChat=function(chatId){return (chatId||activeChatId)===SAVED_CHAT_ID;};
   window.liniRegisterPendingMessageBubble=function(messageId,bubble){if(messageId&&bubble)messageBubbleMap[messageId]=bubble;};
 
-  var presenceTimer=null,presenceDisplayTimer=null,typingTimer=null,typingRetryTimer=null,typingActive=false,typingChatId=null,typingPublished=false,typingRetryCount=0,typingSession=0,typingWriteQueue=Promise.resolve();
+  var presenceTimer=null,presenceDisplayTimer=null,presenceMode='unknown',presenceWriteQueue=Promise.resolve();
+  var typingTimer=null,typingRetryTimer=null,typingHeartbeatTimer=null,typingLastAttemptAt=0,typingActive=false,typingChatId=null,typingPublished=false,typingRetryCount=0,typingSession=0,typingWriteQueue=Promise.resolve();
   var presenceViewState=Object.create(null);
-  var PRESENCE_FRESH_MS=105000,PRESENCE_STALE_GRACE_MS=20000;
-  function presenceMillis(profile){
-    var last=profile&&profile.lastSeenAt;
-    if(!last)return 0;
-    if(typeof last.toMillis==='function')return last.toMillis();
-    if(typeof last.seconds==='number')return last.seconds*1000+(last.nanoseconds||0)/1000000;
+  var PRESENCE_FRESH_MS=35000,PRESENCE_STALE_GRACE_MS=2500,TYPING_LEASE_MS=10000,TYPING_HEARTBEAT_MS=2800;
+  function timestampMillis(value){
+    if(!value)return 0;
+    if(typeof value.toMillis==='function')return value.toMillis();
+    if(typeof value.seconds==='number')return value.seconds*1000+(value.nanoseconds||0)/1000000;
+    if(value instanceof Date)return value.getTime();
     return 0;
   }
+  function presenceMillis(profile){return timestampMillis(profile&&profile.lastSeenAt);}
+  function isChatTyping(data,userId){
+    if(!data||!userId||!data.typing||data.typing[userId]!==true)return false;
+    var at=data.typingAt&&data.typingAt[userId],ms=timestampMillis(at);
+    if(!ms)return false;
+    var age=Date.now()-ms;
+    return age>=-60000&&age<TYPING_LEASE_MS;
+  }
   function isUserOnline(userId,profile){
+    if(profile&&profile.presenceState==='offline'){presenceViewState[userId]={online:false,staleSince:0};return false;}
     var ms=presenceMillis(profile),now=Date.now();
     if(!ms){presenceViewState[userId]={online:false,staleSince:0};return false;}
     var state=presenceViewState[userId]||(presenceViewState[userId]={online:false,staleSince:0});
@@ -794,20 +805,37 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     }
     state.online=false;state.staleSince=0;return false;
   }
+  function queuePresenceWrite(state){
+    if(!uid||!db)return Promise.resolve();
+    var patch={presenceState:state,lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()};
+    var next=presenceWriteQueue.catch(function(){}).then(function(){return db.collection('users').doc(uid).set(patch,{merge:true});});
+    presenceWriteQueue=next.catch(function(){});
+    next.catch(function(e){console.warn('Presence update ('+state+'):',e);});
+    return next;
+  }
   function publishPresence(){
-    if(!uid||!db||document.visibilityState==='hidden')return;
-    db.collection('users').doc(uid).set({lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(function(e){console.warn('Presence update:',e);});
+    if(!uid||!db||document.visibilityState==='hidden')return Promise.resolve();
+    presenceMode='online';return queuePresenceWrite('online');
+  }
+  function publishPresenceOffline(){
+    if(!uid||!db||presenceMode==='offline')return Promise.resolve();
+    presenceMode='offline';return queuePresenceWrite('offline');
   }
   function startPresence(){
     if(presenceTimer)clearInterval(presenceTimer);
-    publishPresence();
-    presenceTimer=setInterval(publishPresence,20000);
-    if(!presenceDisplayTimer)presenceDisplayTimer=setInterval(function(){renderChatPresence();renderChatListPresence();},12000);
+    presenceMode='unknown';publishPresence();
+    presenceTimer=setInterval(publishPresence,10000);
+    if(!presenceDisplayTimer)presenceDisplayTimer=setInterval(function(){renderChatPresence();renderChatListPresence();},4000);
   }
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')publishPresence();});
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible')publishPresence();
+    else{publishPresenceOffline();if(activeChatId)stopTyping(activeChatId);}
+  });
   window.addEventListener('focus',publishPresence);
   window.addEventListener('pageshow',publishPresence);
   window.addEventListener('online',publishPresence);
+  window.addEventListener('pagehide',function(){publishPresenceOffline();if(activeChatId)stopTyping(activeChatId);});
+  window.addEventListener('beforeunload',publishPresenceOffline);
   function renderChatListPresence(){
     var rows=document.querySelectorAll('#chatList .chat[data-presence-uid]');
     rows.forEach(function(row){
@@ -818,7 +846,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function renderChatPresence(){
     var node=el('chatPresence');if(!node)return;
     if(!activeOther){node.textContent='';node.classList.remove('is-online','is-typing');return;}
-    var typing=activeChatState&&activeChatState.typing&&activeChatState.typing[activeOther];
+    var typing=isChatTyping(activeChatState,activeOther);
     if(typing){node.textContent='печатает';node.classList.remove('is-online');node.classList.add('is-typing');return;}
     node.classList.remove('is-typing');
     var profile=profileCache[activeOther]||contactProfileCache[activeOther]||{},ms=presenceMillis(profile);
@@ -828,55 +856,58 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
   function writeTypingState(chatId,value){
     if(!db||!uid||!chatId||chatId===SAVED_CHAT_ID)return Promise.resolve();
-    var nextWrite=typingWriteQueue.catch(function(){}).then(function(){
-      return db.collection('chats').doc(chatId).update('typing.'+uid,!!value);
-    });
-    typingWriteQueue=nextWrite.catch(function(){});
-    return nextWrite;
+    var patch={};patch['typing.'+uid]=!!value;patch['typingAt.'+uid]=firebase.firestore.FieldValue.serverTimestamp();
+    var nextWrite=typingWriteQueue.catch(function(){}).then(function(){return db.collection('chats').doc(chatId).update(patch);});
+    typingWriteQueue=nextWrite.catch(function(){});return nextWrite;
   }
-  function scheduleTypingRetry(chatId){
+  function scheduleTypingRetry(chatId,session){
     if(typingRetryTimer)return;
-    var delay=Math.min(450*Math.pow(2,Math.min(typingRetryCount,4)),6500);
-    typingRetryCount++;
+    var delay=Math.min(450*Math.pow(2,Math.min(typingRetryCount,4)),5000);typingRetryCount++;
     typingRetryTimer=setTimeout(function(){
-      typingRetryTimer=null;
-      var input=el('messageInput');
-      if(!typingActive||typingChatId!==chatId||activeChatId!==chatId||!input||!input.value.trim())return;
+      typingRetryTimer=null;var input=el('messageInput');
+      if(!typingActive||typingChatId!==chatId||activeChatId!==chatId||typingSession!==session||!input||!input.value.trim()||document.visibilityState==='hidden')return;
       publishTypingState(chatId);
     },delay);
   }
+  function scheduleTypingHeartbeat(chatId,session){
+    if(typingHeartbeatTimer)clearTimeout(typingHeartbeatTimer);
+    typingHeartbeatTimer=setTimeout(function(){
+      typingHeartbeatTimer=null;var input=el('messageInput');
+      if(!typingActive||typingChatId!==chatId||activeChatId!==chatId||typingSession!==session||!input||!input.value.trim()||document.visibilityState==='hidden')return;
+      publishTypingState(chatId);
+    },TYPING_HEARTBEAT_MS);
+  }
   function publishTypingState(chatId){
-    var session=typingSession;
+    if(!typingActive||typingChatId!==chatId)return;
+    var session=typingSession;typingLastAttemptAt=Date.now();
     writeTypingState(chatId,true).then(function(){
       if(typingActive&&typingChatId===chatId&&typingSession===session){
         typingPublished=true;typingRetryCount=0;
         if(typingRetryTimer){clearTimeout(typingRetryTimer);typingRetryTimer=null;}
+        scheduleTypingHeartbeat(chatId,session);
       }
     }).catch(function(e){
       console.warn('Typing status:',e);
-      if(typingActive&&typingChatId===chatId&&typingSession===session)scheduleTypingRetry(chatId);
+      if(typingActive&&typingChatId===chatId&&typingSession===session)scheduleTypingRetry(chatId,session);
     });
   }
-  function stopTyping(chatId){
+  function stopTyping(chatId,skipRemote){
     if(typingTimer){clearTimeout(typingTimer);typingTimer=null;}
     if(typingRetryTimer){clearTimeout(typingRetryTimer);typingRetryTimer=null;}
-    var id=chatId||typingChatId||activeChatId;
-    var shouldClear=!!(typingActive&&typingChatId===id);
-    typingSession++;
-    typingActive=false;typingChatId=null;typingPublished=false;typingRetryCount=0;
-    if(shouldClear&&id)writeTypingState(id,false).catch(function(e){console.warn('Typing status clear:',e);});
+    if(typingHeartbeatTimer){clearTimeout(typingHeartbeatTimer);typingHeartbeatTimer=null;}
+    var id=chatId||typingChatId||activeChatId,shouldClear=!!(typingActive&&typingChatId===id);
+    typingSession++;typingActive=false;typingChatId=null;typingPublished=false;typingRetryCount=0;typingLastAttemptAt=0;
+    if(shouldClear&&id&&!skipRemote)writeTypingState(id,false).catch(function(e){console.warn('Typing status clear:',e);});
   }
+  window.liniStopTyping=stopTyping;
   function handleTypingInput(){
     var id=activeChatId,input=el('messageInput');
     if(!id||id===SAVED_CHAT_ID||!uid||!input)return;
     if(!input.value.trim()){stopTyping(id);return;}
     if(!typingActive||typingChatId!==id){
       if(typingActive&&typingChatId)stopTyping(typingChatId);
-      typingSession++;typingActive=true;typingChatId=id;typingPublished=false;typingRetryCount=0;
-      publishTypingState(id);
-    }else if(!typingPublished&&!typingRetryTimer){
-      publishTypingState(id);
-    }
+      typingSession++;typingActive=true;typingChatId=id;typingPublished=false;typingRetryCount=0;typingLastAttemptAt=0;publishTypingState(id);
+    }else if(!typingPublished&&!typingRetryTimer&&Date.now()-typingLastAttemptAt>1200)publishTypingState(id);
     if(typingTimer)clearTimeout(typingTimer);
     typingTimer=setTimeout(function(){if(typingChatId===id)stopTyping(id);},1800);
   }
@@ -1027,7 +1058,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     });
     document.body.appendChild(overlay);
   }
-  function renderChats(rows){var list=el('chatList');list.innerHTML='';var count=el('home').querySelector('.section-count');if(count)count.textContent=String(rows.length).padStart(2,'0')+' ДИАЛОГОВ';if(!rows.length){list.innerHTML='<div class="empty">Пока нет диалогов. Нажми «+» и найди человека по никнейму.</div>';return;}rows.forEach(function(r){var item=document.createElement('div');item.className='chat'+(r.isSaved?' saved-chat-row':'');item.dataset.name=r.name.toLowerCase();item.dataset.type='personal';item.dataset.chatId=r.isSaved?SAVED_CHAT_ID:r.id;if(!r.isSaved&&r.other)item.dataset.presenceUid=r.other;var av=document.createElement('div');av.className='avatar a1'+(r.isSaved?' saved-chat-avatar':'');if(r.isSaved){av.textContent='★';}else{paintAvatar(av,r.avatarUrl,r.name);}var main=document.createElement('div');main.className='chat-main';var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);var preview=document.createElement('div');preview.className='chat-preview';var isTyping=!r.isSaved&&!!r.other&&!!(r.data.typing&&r.data.typing[r.other]);var lastText=r.isSaved?'Твои сохранённые сообщения':(r.data.lastMessage||'Начните разговор');var senderPrefix=!r.isSaved&&r.data.lastMessage?(r.data.lastSenderId===uid?'Вы':(r.name||'Пользователь')):'';if(isTyping){preview.classList.add('is-typing-preview');safeText(preview,'печатает');}else{safeText(preview,senderPrefix?senderPrefix+': '+lastText:lastText);}main.append(name,preview);var meta=document.createElement('div');meta.className='chat-meta';var time=document.createElement('span');safeText(time,r.isSaved?'ЛИЧНОЕ':timeOf(r.data.updatedAt));meta.appendChild(time);var unreadCount=r.isSaved?0:Number((r.data.unreadCounts||{})[uid]||0);item.dataset.unread=unreadCount>0?'1':'0';if(unreadCount>0){var badge=document.createElement('span');badge.className='chat-unread-badge';safeText(badge,unreadCount>99?'99+':String(unreadCount));meta.appendChild(badge);}item.append(av,main,meta);liniBindChatLongPress(item,r);item.addEventListener('click',function(){if(item.dataset.longPressed==='1'){item.dataset.longPressed='0';return;}openRealChat(r.isSaved?SAVED_CHAT_ID:r.id,r.other,r.name);});list.appendChild(item);});renderChatListPresence();filterChats(el('search').value||'');}
+  function renderChats(rows){var list=el('chatList');list.innerHTML='';var count=el('home').querySelector('.section-count');if(count)count.textContent=String(rows.length).padStart(2,'0')+' ДИАЛОГОВ';if(!rows.length){list.innerHTML='<div class="empty">Пока нет диалогов. Нажми «+» и найди человека по никнейму.</div>';return;}rows.forEach(function(r){var item=document.createElement('div');item.className='chat'+(r.isSaved?' saved-chat-row':'');item.dataset.name=r.name.toLowerCase();item.dataset.type='personal';item.dataset.chatId=r.isSaved?SAVED_CHAT_ID:r.id;if(!r.isSaved&&r.other)item.dataset.presenceUid=r.other;var av=document.createElement('div');av.className='avatar a1'+(r.isSaved?' saved-chat-avatar':'');if(r.isSaved){av.textContent='★';}else{paintAvatar(av,r.avatarUrl,r.name);}var main=document.createElement('div');main.className='chat-main';var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);var preview=document.createElement('div');preview.className='chat-preview';var isTyping=!r.isSaved&&!!r.other&&isChatTyping(r.data,r.other);var lastText=r.isSaved?'Твои сохранённые сообщения':(r.data.lastMessage||'Начните разговор');var senderPrefix=!r.isSaved&&r.data.lastMessage?(r.data.lastSenderId===uid?'Вы':(r.name||'Пользователь')):'';if(isTyping){preview.classList.add('is-typing-preview');safeText(preview,'печатает');}else{safeText(preview,senderPrefix?senderPrefix+': '+lastText:lastText);}main.append(name,preview);var meta=document.createElement('div');meta.className='chat-meta';var time=document.createElement('span');safeText(time,r.isSaved?'ЛИЧНОЕ':timeOf(r.data.updatedAt));meta.appendChild(time);var unreadCount=r.isSaved?0:Number((r.data.unreadCounts||{})[uid]||0);item.dataset.unread=unreadCount>0?'1':'0';if(unreadCount>0){var badge=document.createElement('span');badge.className='chat-unread-badge';safeText(badge,unreadCount>99?'99+':String(unreadCount));meta.appendChild(badge);}item.append(av,main,meta);liniBindChatLongPress(item,r);item.addEventListener('click',function(){if(item.dataset.longPressed==='1'){item.dataset.longPressed='0';return;}openRealChat(r.isSaved?SAVED_CHAT_ID:r.id,r.other,r.name);});list.appendChild(item);});renderChatListPresence();filterChats(el('search').value||'');}
   window.filterNewContacts=async function(q){var list=el('newContactList');list.innerHTML='';var term=(q||'').trim().replace(/^@/,'').toLowerCase();if(!term){var note=document.createElement('div');note.className='modal-note';note.textContent='Введи никнейм пользователя, например vlad.';list.appendChild(note);return;}if(!/^[a-zа-яё0-9_]{3,20}$/i.test(term)){var hint=document.createElement('div');hint.className='modal-note';hint.textContent='Никнейм должен содержать 3–20 символов.';list.appendChild(hint);return;}try{var snap=await db.collection('users').where('usernameLower','==',term).limit(10).get();var found=snap.docs.filter(function(d){return d.id!==uid;});if(!found.length){list.innerHTML='<div class="modal-note">Пользователь с таким никнеймом не найден.</div>';return;}found.forEach(function(d){var u=d.data(),name=u.displayName||u.username||'Пользователь';var b=document.createElement('button');b.className='modal-contact';var av=document.createElement('span');av.className='avatar a1';paintAvatar(av,u.avatarUrl||u.avatarKey,name);var label=document.createElement('span');safeText(label,name+' · @'+(u.username||term));var arrow=document.createElement('b');safeText(arrow,'↗');b.append(av,label,arrow);b.addEventListener('click',function(){closeNewChat();window.liniOpenPersonProfile({id:d.id,name:name,username:u.username||term,avatarUrl:u.avatarUrl||u.avatarKey||'',role:u.role||'',isContact:!!contactIds[d.id]});});list.appendChild(b);});}catch(e){list.innerHTML='<div class="modal-note">Ошибка поиска: '+e.message+'</div>';}};
   async function createOrOpenChat(other,name){try{var cached=chatRows.find(function(c){return c.other===other&&(c.data.participants||[]).length===2;});if(cached){closeNewChat();openRealChat(cached.id,other,name);return;}var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var p=d.data().participants||[];return p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){alert('Не удалось открыть диалог: '+e.message);}}
   function updateMessageReceipts(force){
@@ -1340,16 +1371,15 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var payload={senderId:uid,type:type,createdAt:firebase.firestore.FieldValue.serverTimestamp(),forwardedFrom:{senderId:originalSenderId,senderName:originalSenderName,label:'Пересланное сообщение'}};
     if(type==='text')payload.text=source.text;
     if(type==='image'){payload.imageUrl=source.imageUrl;payload.fileName=source.fileName||'photo';}
-    var messageRef=messageCollectionFor(targetChatId).doc(),batch=db.batch();
-    batch.set(messageRef,payload);
-    var preview=type==='image'?'📷 Фото':source.text;
-    var peer=null;
-    if(!isSaved){peer=(targetData.participants||[]).find(function(id){return id!==uid;});batch.update(targetRef,{lastMessage:preview,lastSenderId:uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});}
+    var messageRef=messageCollectionFor(targetChatId).doc(),batch=db.batch(),now=firebase.firestore.FieldValue.serverTimestamp();
+    payload.createdAt=now;batch.set(messageRef,payload);
+    var preview=type==='image'?'📷 Фото':source.text,peer=null;
+    if(!isSaved){peer=(targetData.participants||[]).find(function(id){return id!==uid;});var targetPatch={lastMessage:preview,lastSenderId:uid,updatedAt:now,lastMessageAt:now};if(peer)targetPatch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);batch.update(targetRef,targetPatch);}
     await batch.commit();
-    if(!isSaved){if(peer)targetRef.update('unreadCounts.'+peer,firebase.firestore.FieldValue.increment(1)).catch(function(e){console.warn('Forward unread counter:',e);});window.liniNotifyPush(messageRef.id,targetChatId);}
+    if(!isSaved)window.liniNotifyPush(messageRef.id,targetChatId);
     return true;
   };
-  window.sendMessage=function(){var input=el('messageInput'),text=input.value.trim();if(!text||!activeChatId||!uid)return;var sentChatId=activeChatId;stopTyping(sentChatId);var isSaved=sentChatId===SAVED_CHAT_ID,chatRef=isSaved?null:db.collection('chats').doc(sentChatId),messageRef=messageCollectionFor(sentChatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch(),payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};batch.set(messageRef,payload);if(!isSaved)batch.update(chatRef,{lastMessage:text,lastSenderId:uid,updatedAt:now,lastMessageAt:now});input.value='';if(replySnapshot){pendingReply=null;replyPreview();}input.focus({preventScroll:true});batch.commit().then(function(){if(!isSaved){window.liniNotifyPush(messageRef.id,sentChatId);if(activeOther){chatRef.update('unreadCounts.'+activeOther,firebase.firestore.FieldValue.increment(1)).catch(function(e){console.warn('Unread counter update:',e);});}}}).catch(function(e){if(!input.value)input.value=text;if(replySnapshot&&!pendingReply){pendingReply=replySnapshot;replyPreview();}alert('Сообщение не сохранено: '+e.message);});};
+  window.sendMessage=function(){var input=el('messageInput'),text=input.value.trim();if(!text||!activeChatId||!uid)return;var sentChatId=activeChatId;stopTyping(sentChatId,true);var isSaved=sentChatId===SAVED_CHAT_ID,chatRef=isSaved?null:db.collection('chats').doc(sentChatId),messageRef=messageCollectionFor(sentChatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch(),payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};batch.set(messageRef,payload);if(!isSaved){var chatPatch={lastMessage:text,lastSenderId:uid,updatedAt:now,lastMessageAt:now};chatPatch['typing.'+uid]=false;chatPatch['typingAt.'+uid]=now;if(activeOther)chatPatch['unreadCounts.'+activeOther]=firebase.firestore.FieldValue.increment(1);batch.update(chatRef,chatPatch);}input.value='';if(replySnapshot){pendingReply=null;replyPreview();}input.focus({preventScroll:true});batch.commit().then(function(){if(!isSaved)window.liniNotifyPush(messageRef.id,sentChatId);}).catch(function(e){if(!input.value)input.value=text;if(replySnapshot&&!pendingReply){pendingReply=replySnapshot;replyPreview();}alert('Сообщение не сохранено: '+e.message);});};
   window.sendPhoto=function(picker){alert('Отправка фотографий подключается отдельно. Сейчас работают текстовые сообщения.');picker.value='';};
   var selectedPerson=null;
   window.liniOpenPersonProfile=function(person){
@@ -2723,14 +2753,16 @@ input, textarea {
       document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
       var small=await compressImage(file,1400,1500*1024);
       var url=await uploadImage(small);
-      var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),chatRef=isSaved?null:window.liniDb.collection('chats').doc(chatId);
-      if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
-      var messageRef=window.liniMessageCollection(chatId).doc();messageId=messageRef.id;preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
-      var now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
-      batch.set(messageRef,{senderId:window.liniAuth.currentUser.uid,type:'image',imageUrl:url,fileName:file.name||'photo',createdAt:now});
-      if(!isSaved)batch.update(chatRef,{lastMessage:'📷 Фото',lastSenderId:window.liniAuth.currentUser.uid,updatedAt:now,lastMessageAt:now});
-      await batch.commit();
-      if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.textContent='Отправлено';}
+      var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),chatRef=isSaved?null:window.liniDb.collection('chats').doc(chatId),senderId=window.liniAuth.currentUser.uid;
+       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
+       if(window.liniStopTyping)window.liniStopTyping(chatId,true);
+       var messageRef=window.liniMessageCollection(chatId).doc();messageId=messageRef.id;preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
+       var now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
+       batch.set(messageRef,{senderId:senderId,type:'image',imageUrl:url,fileName:file.name||'photo',createdAt:now});
+       if(!isSaved){var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId();if(!peer){var chatSnap=await chatRef.get();peer=((chatSnap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}var chatPatch={lastMessage:'📷 Фото',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};chatPatch['typing.'+senderId]=false;chatPatch['typingAt.'+senderId]=now;if(peer)chatPatch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);batch.update(chatRef,chatPatch);}
+       await batch.commit();
+       if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
+if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.textContent='Отправлено';}
       if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
     }catch(err){if(preview)preview.remove();if(messageId&&typeof messageBubbleMap!=='undefined')delete messageBubbleMap[messageId];alert('Не удалось отправить фото: '+err.message);}
     finally{if(previewUrl)URL.revokeObjectURL(previewUrl);picker.value='';picker.dataset.liniSending='0';if(input)input.focus({preventScroll:true});}
