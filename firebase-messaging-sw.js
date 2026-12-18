@@ -6,7 +6,7 @@ self.addEventListener('notificationclick', function(event) {
   const raw = event.notification.data || {};
   const fcm = raw.FCM_MSG || {};
   const data = fcm.data || raw;
-  const requested = data.url || data.link || './';
+  const requested = data.url || data.link || (data.chatId ? './?openChat=' + encodeURIComponent(data.chatId) : './');
   const targetUrl = new URL(requested, self.location.href).href;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
