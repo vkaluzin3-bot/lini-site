@@ -2020,7 +2020,7 @@ input, textarea {
           window.liniPushToken=token;
           if(!window.liniDb)throw new Error('База данных LINI ещё не готова. Перезагрузи приложение и повтори.');
           await window.liniDb.collection('users').doc(window.liniAuth.currentUser.uid).set({
-            pushTokens: firebase.firestore.FieldValue.arrayUnion(token),
+            pushTokens: [token],
             pushEnabled: true,
             pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
           },{merge:true});
