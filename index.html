@@ -977,7 +977,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(m.replyTo&&typeof m.replyTo==='object')reply={messageId:m.replyTo.messageId||'',senderId:m.replyTo.senderId||'',senderName:m.replyTo.senderName||'Сообщение',type:m.replyTo.type||'text',text:m.replyTo.text||''};
     var reactions={};
     if(m.reactions&&typeof m.reactions==='object')Object.keys(m.reactions).forEach(function(key){if(typeof m.reactions[key]==='string')reactions[key]=m.reactions[key];});
-    return {id:id,senderId:m.senderId||'',text:typeof m.text==='string'?m.text:'',type:m.type||'text',imageUrl:typeof m.imageUrl==='string'&&m.imageUrl.indexOf('data:')!==0?m.imageUrl:'',replyTo:reply,reactions:reactions,createdAtMillis:cachedMessageMillis(m)};
+    return {id:id,senderId:m.senderId||'',text:typeof m.text==='string'?m.text:'',type:m.type||'text',imageUrl:typeof m.imageUrl==='string'&&m.imageUrl.indexOf('data:')!==0?m.imageUrl:'',replyTo:reply,forwardedFrom:m.forwardedFrom||null,reactions:reactions,createdAtMillis:cachedMessageMillis(m)};
   }
   function writeChatMessageCache(chatId,merged){
     var rows=Object.keys(merged).map(function(id){return merged[id];});
