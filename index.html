@@ -2177,7 +2177,8 @@ input, textarea {
       '<button class="message-action" data-action="reply"><span class="message-action-icon reply-action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 7 7v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Ответить</span></button>'+
       '<button class="message-action" data-action="pin"><span class="message-action-icon">⌖</span><span>Закрепить / открепить</span></button>'+
       (message.classList.contains('mine') && message.dataset.messageId && message.dataset.messageType==='text' ? '<button class="message-action" data-action="edit"><span class="message-action-icon">✎</span><span>Редактировать</span></button>' : '')+
-      '<button class="message-action" data-action="forward"><span class="message-action-icon">↗</span><span>Переслать</span></button>'+\n      '<button class="message-action" data-action="copy"><span class="message-action-icon">⌑</span><span>Копировать</span></button>'+
+      '<button class="message-action" data-action="forward"><span class="message-action-icon">↗</span><span>Переслать</span></button>'+
+      '<button class="message-action" data-action="copy"><span class="message-action-icon">⌑</span><span>Копировать</span></button>'+
       '<div class="message-action-divider"></div>'+
       '<button class="message-action" data-action="mine"><span class="message-action-icon">×</span><span>Удалить у меня</span></button>'+
       '<button class="message-action danger" data-action="everyone"><span class="message-action-icon">⌫</span><span>Удалить у всех</span></button></div>';
