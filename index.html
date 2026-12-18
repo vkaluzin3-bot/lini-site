@@ -6010,3 +6010,50 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 </style>
 
 </body></html>
+
+<style id="lini-voice-message-compact-v4">
+/* Softer, shorter voice bubbles: keep the waveform readable in every theme. */
+#messages .bubble.voice-message{
+  box-sizing:border-box!important;
+  min-height:0!important;
+  padding:8px 10px 6px!important;
+  border-radius:17px 17px 6px 17px!important;
+  background:color-mix(in srgb,var(--surface) 91%,var(--paper))!important;
+  color:var(--ink)!important;
+  border:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.07)!important;
+}
+#messages .bubble.voice-message.mine{
+  background:color-mix(in srgb,var(--surface) 84%,var(--lime) 16%)!important;
+  color:var(--ink)!important;
+  border-color:color-mix(in srgb,var(--lime) 34%,var(--line))!important;
+}
+#messages .bubble.voice-message .lini-audio-card{
+  height:32px!important;min-height:32px!important;gap:7px!important;
+}
+#messages .bubble.voice-message .lini-audio-play{
+  width:28px!important;height:28px!important;min-width:28px!important;flex-basis:28px!important;
+}
+#messages .bubble.voice-message .lini-audio-play svg{width:12px!important;height:12px!important}
+#messages .bubble.voice-message .lini-audio-current,
+#messages .bubble.voice-message .lini-audio-total{
+  font-size:9px!important;min-width:25px!important;
+}
+#messages .bubble.voice-message .lini-audio-wave{
+  height:24px!important;gap:2px!important;
+}
+#messages .bubble.voice-message .lini-audio-wave i{
+  opacity:.34!important;
+}
+#messages .bubble.voice-message .lini-audio-wave i.is-played{
+  opacity:.9!important;
+}
+#messages .bubble.voice-message small{
+  display:block!important;margin:4px 0 0!important;padding:0 2px!important;
+  line-height:1.15!important;font-size:10px!important;
+}
+@media(max-width:370px){
+  #messages .bubble.voice-message{min-width:190px!important;padding:7px 8px 5px!important}
+  #messages .bubble.voice-message .lini-audio-card{gap:5px!important}
+}
+</style>
