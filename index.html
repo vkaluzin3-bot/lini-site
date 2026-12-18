@@ -773,7 +773,27 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.liniIsSavedChat=function(chatId){return (chatId||activeChatId)===SAVED_CHAT_ID;};
   window.liniRegisterPendingMessageBubble=function(messageId,bubble){if(messageId&&bubble)messageBubbleMap[messageId]=bubble;};
 
-  var presenceTimer=null,presenceDisplayTimer=null,typingTimer=null,typingRetryTimer=null,typingActive=false,typingChatId=null,typingPublished=false,typingRetryCount=0;
+  var presenceTimer=null,presenceDisplayTimer=null,typingTimer=null,typingRetryTimer=null,typingActive=false,typingChatId=null,typingPublished=false,typingRetryCount=0,typingSession=0,typingWriteQueue=Promise.resolve();
+  var presenceViewState=Object.create(null);
+  var PRESENCE_FRESH_MS=105000,PRESENCE_STALE_GRACE_MS=20000;
+  function presenceMillis(profile){
+    var last=profile&&profile.lastSeenAt;
+    if(!last)return 0;
+    if(typeof last.toMillis==='function')return last.toMillis();
+    if(typeof last.seconds==='number')return last.seconds*1000+(last.nanoseconds||0)/1000000;
+    return 0;
+  }
+  function isUserOnline(userId,profile){
+    var ms=presenceMillis(profile),now=Date.now();
+    if(!ms){presenceViewState[userId]={online:false,staleSince:0};return false;}
+    var state=presenceViewState[userId]||(presenceViewState[userId]={online:false,staleSince:0});
+    if(now-ms<PRESENCE_FRESH_MS){state.online=true;state.staleSince=0;return true;}
+    if(state.online){
+      if(!state.staleSince)state.staleSince=now;
+      if(now-state.staleSince<PRESENCE_STALE_GRACE_MS)return true;
+    }
+    state.online=false;state.staleSince=0;return false;
+  }
   function publishPresence(){
     if(!uid||!db||document.visibilityState==='hidden')return;
     db.collection('users').doc(uid).set({lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(function(e){console.warn('Presence update:',e);});
@@ -781,16 +801,18 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function startPresence(){
     if(presenceTimer)clearInterval(presenceTimer);
     publishPresence();
-    presenceTimer=setInterval(publishPresence,30000);
-    if(!presenceDisplayTimer)presenceDisplayTimer=setInterval(function(){renderChatPresence();renderChatListPresence();},15000);
+    presenceTimer=setInterval(publishPresence,20000);
+    if(!presenceDisplayTimer)presenceDisplayTimer=setInterval(function(){renderChatPresence();renderChatListPresence();},12000);
   }
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')publishPresence();});
+  window.addEventListener('focus',publishPresence);
+  window.addEventListener('pageshow',publishPresence);
+  window.addEventListener('online',publishPresence);
   function renderChatListPresence(){
     var rows=document.querySelectorAll('#chatList .chat[data-presence-uid]');
     rows.forEach(function(row){
-      var other=row.dataset.presenceUid,profile=profileCache[other]||contactProfileCache[other]||{},last=profile.lastSeenAt;
-      var ms=last&&typeof last.toMillis==='function'?last.toMillis():(last&&typeof last.seconds==='number'?last.seconds*1000:0);
-      row.classList.toggle('chat-is-online',!!ms&&(Date.now()-ms<75000));
+      var other=row.dataset.presenceUid,profile=profileCache[other]||contactProfileCache[other]||{};
+      row.classList.toggle('chat-is-online',isUserOnline(other,profile));
     });
   }
   function renderChatPresence(){
@@ -799,35 +821,40 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var typing=activeChatState&&activeChatState.typing&&activeChatState.typing[activeOther];
     if(typing){node.textContent='печатает';node.classList.remove('is-online');node.classList.add('is-typing');return;}
     node.classList.remove('is-typing');
-    var profile=profileCache[activeOther]||contactProfileCache[activeOther]||{},last=profile.lastSeenAt;
-    var ms=last&&typeof last.toMillis==='function'?last.toMillis():(last&&last.seconds?last.seconds*1000:0);
-    var online=!!ms&&(Date.now()-ms<75000);
+    var profile=profileCache[activeOther]||contactProfileCache[activeOther]||{},ms=presenceMillis(profile);
+    var online=isUserOnline(activeOther,profile);
     node.textContent=online?'в сети':(ms?'был(а) недавно':'не в сети');
     node.classList.toggle('is-online',online);
   }
   function writeTypingState(chatId,value){
     if(!db||!uid||!chatId||chatId===SAVED_CHAT_ID)return Promise.resolve();
-    return db.collection('chats').doc(chatId).update('typing.'+uid,!!value);
+    var nextWrite=typingWriteQueue.catch(function(){}).then(function(){
+      return db.collection('chats').doc(chatId).update('typing.'+uid,!!value);
+    });
+    typingWriteQueue=nextWrite.catch(function(){});
+    return nextWrite;
   }
   function scheduleTypingRetry(chatId){
-    if(typingRetryTimer||typingRetryCount>=3)return;
+    if(typingRetryTimer)return;
+    var delay=Math.min(450*Math.pow(2,Math.min(typingRetryCount,4)),6500);
     typingRetryCount++;
     typingRetryTimer=setTimeout(function(){
       typingRetryTimer=null;
       var input=el('messageInput');
       if(!typingActive||typingChatId!==chatId||activeChatId!==chatId||!input||!input.value.trim())return;
       publishTypingState(chatId);
-    },750);
+    },delay);
   }
   function publishTypingState(chatId){
+    var session=typingSession;
     writeTypingState(chatId,true).then(function(){
-      if(typingActive&&typingChatId===chatId){
-        typingPublished=true;
+      if(typingActive&&typingChatId===chatId&&typingSession===session){
+        typingPublished=true;typingRetryCount=0;
         if(typingRetryTimer){clearTimeout(typingRetryTimer);typingRetryTimer=null;}
       }
     }).catch(function(e){
       console.warn('Typing status:',e);
-      if(typingActive&&typingChatId===chatId)scheduleTypingRetry(chatId);
+      if(typingActive&&typingChatId===chatId&&typingSession===session)scheduleTypingRetry(chatId);
     });
   }
   function stopTyping(chatId){
@@ -835,6 +862,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(typingRetryTimer){clearTimeout(typingRetryTimer);typingRetryTimer=null;}
     var id=chatId||typingChatId||activeChatId;
     var shouldClear=!!(typingActive&&typingChatId===id);
+    typingSession++;
     typingActive=false;typingChatId=null;typingPublished=false;typingRetryCount=0;
     if(shouldClear&&id)writeTypingState(id,false).catch(function(e){console.warn('Typing status clear:',e);});
   }
@@ -844,16 +872,22 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(!input.value.trim()){stopTyping(id);return;}
     if(!typingActive||typingChatId!==id){
       if(typingActive&&typingChatId)stopTyping(typingChatId);
-      typingActive=true;typingChatId=id;typingPublished=false;typingRetryCount=0;
+      typingSession++;typingActive=true;typingChatId=id;typingPublished=false;typingRetryCount=0;
       publishTypingState(id);
-    }else if(!typingPublished&&!typingRetryTimer&&typingRetryCount>=3){
-      typingRetryCount=0;publishTypingState(id);
+    }else if(!typingPublished&&!typingRetryTimer){
+      publishTypingState(id);
     }
     if(typingTimer)clearTimeout(typingTimer);
-    typingTimer=setTimeout(function(){if(typingChatId===id)stopTyping(id);},3500);
+    typingTimer=setTimeout(function(){if(typingChatId===id)stopTyping(id);},1800);
   }
   var typingInput=el('messageInput');
-  if(typingInput){typingInput.addEventListener('input',handleTypingInput);typingInput.addEventListener('blur',function(){stopTyping(activeChatId);});}
+  if(typingInput){
+    typingInput.addEventListener('input',handleTypingInput);
+    typingInput.addEventListener('compositionend',handleTypingInput);
+    typingInput.addEventListener('paste',function(){setTimeout(handleTypingInput,0);});
+    typingInput.addEventListener('focus',function(){if(typingInput.value.trim())handleTypingInput();});
+    typingInput.addEventListener('blur',function(){stopTyping(activeChatId);});
+  }
   function initials(name){return (name||'?').trim().charAt(0).toUpperCase();}
   function safeText(node,text){node.textContent=text==null?'':String(text);}
   function paintAvatar(node,url,name){if(!node)return;if(url&&window.liniApplyAvatar){window.liniApplyAvatar(node,url);}else{node.style.backgroundImage='';node.style.backgroundSize='';safeText(node,initials(name));}}
