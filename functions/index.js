@@ -59,10 +59,10 @@ exports.notifyNewChatMessage = onDocumentCreated(
       },
       data: {
         chatId: event.params.chatId,
-        url: APP_URL
+        url: APP_URL + '?openChat=' + encodeURIComponent(event.params.chatId)
       },
       webpush: {
-        fcmOptions: { link: APP_URL },
+        fcmOptions: { link: APP_URL + '?openChat=' + encodeURIComponent(event.params.chatId) },
         notification: {
           icon: APP_URL + "lini-icon.png",
           badge: APP_URL + "lini-icon.png",
