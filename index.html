@@ -762,7 +762,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var node=el('chatPresence');if(!node)return;
     if(!activeOther){node.textContent='';node.classList.remove('is-online','is-typing');return;}
     var typing=activeChatState&&activeChatState.typing&&activeChatState.typing[activeOther];
-    if(typing){node.textContent='печатает…';node.classList.remove('is-online');node.classList.add('is-typing');return;}
+    if(typing){node.textContent='печатает';node.classList.remove('is-online');node.classList.add('is-typing');return;}
     node.classList.remove('is-typing');
     var profile=profileCache[activeOther]||contactProfileCache[activeOther]||{},last=profile.lastSeenAt;
     var ms=last&&typeof last.toMillis==='function'?last.toMillis():(last&&last.seconds?last.seconds*1000:0);
@@ -5026,6 +5026,21 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   top:var(--lini-vv-top,0px)!important;bottom:auto!important;
   width:min(100vw,430px)!important;height:var(--lini-vv-height,100dvh)!important;
   transform:translateX(-50%)!important;
+}
+</style>
+
+<style id="lini-typing-dots-animation">
+.online.is-typing::after{
+  content:".";display:inline-block;width:1.15em;text-align:left;
+  animation:liniTypingDots 1.05s steps(1,end) infinite;
+}
+@keyframes liniTypingDots{
+  0%,33%{content:"."}
+  34%,66%{content:".."}
+  67%,100%{content:"..."}
+}
+@media (prefers-reduced-motion:reduce){
+  .online.is-typing::after{animation:none;content:"..."}
 }
 </style>
 </body></html>
