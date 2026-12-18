@@ -15,6 +15,19 @@ function doGet() {
   return json_({ ok: true, service: 'lini-push-gateway' });
 }
 
+// Run once from the Apps Script editor to trigger the owner's OAuth consent.
+function authorizeGateway() {
+  const token = ScriptApp.getOAuthToken();
+  const response = UrlFetchApp.fetch(
+    'https://firestore.googleapis.com/v1/projects/' + LINI_PROJECT_ID + '/databases/(default)',
+    { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true }
+  );
+  if (response.getResponseCode() !== 200) {
+    throw new Error('Firestore authorization check failed: ' + response.getResponseCode() + ' ' + response.getContentText());
+  }
+  return 'Authorization successful. Firestore database is reachable.';
+}
+
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
