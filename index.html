@@ -2007,13 +2007,14 @@ input, textarea {
         try{
           if(!window.liniAuth||!window.liniAuth.currentUser)return;
           if(!('serviceWorker' in navigator)||!('Notification' in window)||!window.isSecureContext){if(!silent)setStatus('Этот браузер не поддерживает уведомления.',true);return;}
-          if(!firebase.messaging||!firebase.messaging.isSupported||!(await firebase.messaging.isSupported())){if(!silent)setStatus('Уведомления не поддерживаются этим браузером.',true);return;}
           var permission=Notification.permission;
           if(permission!=='granted'){
             if(silent)return;
+            // Системный запрос должен быть вызван сразу из нажатия пользователя, до любых await.
             permission=await Notification.requestPermission();
           }
           if(permission!=='granted'){setStatus('Разрешение не выдано. Его можно включить в настройках iPhone.',true);return;}
+          if(!firebase.messaging||!firebase.messaging.isSupported||!(await firebase.messaging.isSupported())){if(!silent)setStatus('Уведомления не поддерживаются этим браузером. На iPhone сначала добавь LINI на экран «Домой».',true);return;}
           if(button){button.disabled=true;button.textContent='Подключаем…';}
           var registration=await navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'});
           await navigator.serviceWorker.ready;
@@ -2042,6 +2043,27 @@ input, textarea {
           setStatus('Не удалось подключить уведомления: '+(err&&err.message?err.message:'ошибка'),true);
           if(button){button.textContent='Повторить подключение';button.style.display='';}
         }finally{if(button)button.disabled=false;}
+      };
+      window.liniShowPushOnboarding=function(user){
+        if(!user||!user.uid||!('Notification' in window))return;
+        if(Notification.permission==='granted'){window.liniEnablePush(true);return;}
+        if(Notification.permission==='denied')return;
+        var key='lini_push_prompt_v1_'+user.uid;
+        try{if(localStorage.getItem(key)==='done')return;}catch(e){}
+        if(document.getElementById('liniPushWelcome'))return;
+        var overlay=document.createElement('div');
+        overlay.id='liniPushWelcome';
+        overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;';
+        var card=document.createElement('div');
+        card.style.cssText='width:100%;max-width:390px;background:var(--card,#17282b);color:var(--text,#e8f1f0);border:1px solid rgba(105,220,207,.28);border-radius:26px;padding:26px;box-sizing:border-box;box-shadow:0 20px 70px rgba(0,0,0,.35);';
+        var title=document.createElement('div');title.textContent='Не пропускай сообщения';title.style.cssText='font-size:23px;font-weight:750;line-height:1.2;margin-bottom:12px;';
+        var copy=document.createElement('p');copy.textContent='Разреши уведомления один раз. LINI сможет сообщать о новых сообщениях, даже когда приложение закрыто. Повторно спрашивать разрешение не будем.';copy.style.cssText='font-size:15px;line-height:1.55;opacity:.78;margin:0 0 22px;';
+        var allow=document.createElement('button');allow.type='button';allow.textContent='Включить уведомления';allow.style.cssText='width:100%;border:0;border-radius:15px;padding:16px;background:var(--accent,#62e0d1);color:#082321;font-size:16px;font-weight:700;';
+        var later=document.createElement('button');later.type='button';later.textContent='Не сейчас';later.style.cssText='width:100%;border:0;background:transparent;color:inherit;opacity:.7;padding:15px 8px 2px;font-size:14px;';
+        card.appendChild(title);card.appendChild(copy);card.appendChild(allow);card.appendChild(later);overlay.appendChild(card);document.body.appendChild(overlay);
+        function close(){try{localStorage.setItem(key,'done');}catch(e){}overlay.remove();}
+        allow.addEventListener('click',function(){close();window.liniEnablePush(false);});
+        later.addEventListener('click',close);
       };
       document.addEventListener('click',function(e){
         if(e.target&&e.target.id==='liniCopyPushTokenBtn'){
@@ -2109,7 +2131,7 @@ input, textarea {
     document.addEventListener('visibilitychange',autoCheckVerification);
     liniAuth.onAuthStateChanged(async function(user){
       document.documentElement.classList.remove('lini-auth-pending');
-      if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);if('Notification' in window&&Notification.permission==='granted')window.liniEnablePush(true);}
+      if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);if(window.liniShowPushOnboarding)window.liniShowPushOnboarding(user);}
       else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
       else{authScreen.style.display='flex';authScreen.classList.remove('hidden');}
     });
