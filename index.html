@@ -912,7 +912,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
   function writeChatMessageCache(chatId,merged){
     var rows=Object.keys(merged).map(function(id){return merged[id];});
-    rows.sort(function(a,b){return (a.createdAtMillis||0)-(b.createdAtMillis||0);});
+    rows.sort(function(a,b){var diff=(a.createdAtMillis||0)-(b.createdAtMillis||0);return diff||(a.id<b.id?-1:(a.id>b.id?1:0));});
     while(rows.length>2000)rows.shift();
     var encoded=JSON.stringify(rows);
     while(encoded.length>1200000&&rows.length>1){rows.shift();encoded=JSON.stringify(rows);}
@@ -1011,7 +1011,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var box=el('messages'),beforeHeight=box.scrollHeight,beforeTop=box.scrollTop;
     var sorted=docs.slice().sort(function(a,b){
       var am=cachedMessageMillis(a.data()),bm=cachedMessageMillis(b.data());
-      return am-bm||String(a.id).localeCompare(String(b.id));
+      return am-bm||(a.id<b.id?-1:(a.id>b.id?1:0));
     });
     var fragment=document.createDocumentFragment(),added=0;
     sorted.forEach(function(doc){
@@ -1050,9 +1050,12 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var firstPageCallback=true,pageListenerStarted=false,pageUnsub=null;
       pageUnsub=olderQuery.onSnapshot({includeMetadataChanges:true},function(pageSnap){
         if(activeChatId!==chatId)return;
-        if(pageSnap.docs.length){
-          saveChatMessageCache(chatId,pageSnap.docs,true);
-          insertOlderMessageDocs(chatId,pageSnap.docs);
+        var pageChanges=pageSnap.docChanges();
+        if(firstPageCallback||pageChanges.length){
+          if(pageSnap.docs.length){
+            saveChatMessageCache(chatId,pageSnap.docs,true);
+            insertOlderMessageDocs(chatId,pageSnap.docs);
+          }
         }
         if(!pageSnap.metadata||!pageSnap.metadata.fromCache){
           if(pageSnap.docs.length===0||pageSnap.docs.length<50)olderMessagesExhausted=true;
