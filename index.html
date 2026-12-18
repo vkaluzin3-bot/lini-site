@@ -2489,14 +2489,14 @@ input, textarea {
       document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
       var small=await compressImage(file,1400,1500*1024);
       var url=await uploadImage(small);
-      var chatRef=window.liniDb.collection('chats').doc(chatId);
-      var messageRef=chatRef.collection('messages').doc();messageId=messageRef.id;preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());if(typeof messageBubbleMap!=='undefined')messageBubbleMap[messageId]=preview;
+      var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),chatRef=isSaved?null:window.liniDb.collection('chats').doc(chatId);
+      var messageRef=window.liniMessageCollection(chatId).doc();messageId=messageRef.id;preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
       var now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
       batch.set(messageRef,{senderId:window.liniAuth.currentUser.uid,type:'image',imageUrl:url,fileName:file.name||'photo',createdAt:now});
-      batch.update(chatRef,{lastMessage:'📷 Фото',lastSenderId:window.liniAuth.currentUser.uid,updatedAt:now,lastMessageAt:now});
+      if(!isSaved)batch.update(chatRef,{lastMessage:'📷 Фото',lastSenderId:window.liniAuth.currentUser.uid,updatedAt:now,lastMessageAt:now});
       await batch.commit();
       if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.textContent='Отправлено';}
-      if(window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
+      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
     }catch(err){if(preview)preview.remove();if(messageId&&typeof messageBubbleMap!=='undefined')delete messageBubbleMap[messageId];alert('Не удалось отправить фото: '+err.message);}
     finally{if(previewUrl)URL.revokeObjectURL(previewUrl);picker.value='';picker.dataset.liniSending='0';if(input)input.focus({preventScroll:true});}
   };
