@@ -90,9 +90,9 @@ function doPost(e) {
             message: {
               token: token,
               notification: { title: title, body: text },
-              data: { chatId: chatId, url: LINI_APP_URL },
+              data: { chatId: chatId, url: LINI_APP_URL + '?openChat=' + encodeURIComponent(chatId) },
               webpush: {
-                fcmOptions: { link: LINI_APP_URL },
+                fcmOptions: { link: LINI_APP_URL + '?openChat=' + encodeURIComponent(chatId) },
                 notification: {
                   icon: LINI_APP_URL + 'lini-icon.png',
                   badge: LINI_APP_URL + 'lini-icon.png',
