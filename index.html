@@ -1169,7 +1169,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       b.appendChild(quote);
     }
     if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}
-    else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';img.src=m.imageUrl;img.alt='Фотография';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';b.classList.add('photo-message');b.appendChild(img);}
+    else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';var imageWidth=Number(m.imageWidth)||0,imageHeight=Number(m.imageHeight)||0;if(imageWidth>0&&imageHeight>0&&imageWidth<=12000&&imageHeight<=12000){img.width=imageWidth;img.height=imageHeight;img.style.aspectRatio=imageWidth+'/'+imageHeight;}img.src=m.imageUrl;img.alt='Фотография';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';b.classList.add('photo-message');b.appendChild(img);}
     else{b.appendChild(document.createTextNode('[Вложение]'));}
     var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);
     if(m.senderId===uid&&activeChatId!==SAVED_CHAT_ID){var receipt=document.createElement('span');receipt.className='message-status';if(activeReceiptCache.ready)applyReceiptStatus(receipt,Number(b.dataset.createdAtMs||0),activeReceiptCache);else receipt.style.visibility='hidden';small.appendChild(receipt);}
@@ -1378,7 +1378,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var originalSenderName=originalSenderId===uid?'Вы':(originalSenderProfile.displayName||originalSenderProfile.username||(originalSenderId===activeOther?el('chatTitle').textContent:'Собеседник'));
     var payload={senderId:uid,type:type,createdAt:firebase.firestore.FieldValue.serverTimestamp(),forwardedFrom:{senderId:originalSenderId,senderName:originalSenderName,label:'Пересланное сообщение'}};
     if(type==='text')payload.text=source.text;
-    if(type==='image'){payload.imageUrl=source.imageUrl;payload.fileName=source.fileName||'photo';}
+    if(type==='image'){payload.imageUrl=source.imageUrl;payload.fileName=source.fileName||'photo';if(Number(source.imageWidth)>0&&Number(source.imageHeight)>0){payload.imageWidth=Number(source.imageWidth);payload.imageHeight=Number(source.imageHeight);}}
     var messageRef=messageCollectionFor(targetChatId).doc(),batch=db.batch(),now=firebase.firestore.FieldValue.serverTimestamp();
     payload.createdAt=now;batch.set(messageRef,payload);
     var preview=type==='image'?'📷 Фото':source.text,peer=null;
@@ -2758,8 +2758,9 @@ input, textarea {
     try{
       if(!chatId)throw new Error('Сначала открой диалог.');
       if(!file.type.startsWith('image/'))throw new Error('Выбери изображение.');
+      var imageMeta=await createImageBitmap(file),imageWidth=imageMeta.width,imageHeight=imageMeta.height;imageMeta.close();
       preview=document.createElement('div');preview.className='bubble mine photo-message';preview.style.width='fit-content';preview.style.maxWidth='min(78%,300px)';preview.style.padding='7px';preview.style.opacity='.78';
-      var previewImg=document.createElement('img');previewImg.className='lini-message-image';previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;previewImg.alt='Отправляем фотографию';preview.appendChild(previewImg);
+      var previewImg=document.createElement('img');previewImg.className='lini-message-image';previewImg.width=imageWidth;previewImg.height=imageHeight;previewImg.style.aspectRatio=imageWidth+'/'+imageHeight;previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;previewImg.alt='Отправляем фотографию';preview.appendChild(previewImg);
       var status=document.createElement('small');status.textContent='Отправляем…';preview.appendChild(status);
       document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
       var small=await compressImage(file,1400,1500*1024);
@@ -2769,7 +2770,7 @@ input, textarea {
        if(window.liniStopTyping)window.liniStopTyping(chatId,true);
        var messageRef=window.liniMessageCollection(chatId).doc();messageId=messageRef.id;preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
        var now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
-       batch.set(messageRef,{senderId:senderId,type:'image',imageUrl:url,fileName:file.name||'photo',createdAt:now});
+       batch.set(messageRef,{senderId:senderId,type:'image',imageUrl:url,fileName:file.name||'photo',imageWidth:imageWidth,imageHeight:imageHeight,createdAt:now});
        if(!isSaved){var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId();if(!peer){var chatSnap=await chatRef.get();peer=((chatSnap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}var chatPatch={lastMessage:'📷 Фото',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};chatPatch['typing.'+senderId]=false;chatPatch['typingAt.'+senderId]=now;if(peer)chatPatch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);batch.update(chatRef,chatPatch);}
        await batch.commit();
 if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.textContent='Отправлено';}
