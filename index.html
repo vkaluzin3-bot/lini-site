@@ -638,7 +638,7 @@ html.lini-auth-pending #liniBootLogo{display:flex!important}
    <div class="settings-account-kicker">УВЕДОМЛЕНИЯ</div>
    <div class="settings-account-title">Сообщения вне LINI</div>
    <p>Разреши уведомления, чтобы получать новые сообщения, даже когда приложение закрыто.</p>
-   <button type="button" class="settings-logout" id="liniEnablePushBtn" onclick="window.liniEnablePush&&window.liniEnablePush()">Включить уведомления</button>
+   <button type="button" class="settings-logout" id="liniEnablePushBtn" onclick="window.liniEnablePush&&window.liniEnablePush(false)">Включить уведомления</button>
    <p class="profile-hint" id="liniPushStatus" aria-live="polite">Пока уведомления не подключены.</p>
    <div id="liniPushTokenWrap" style="display:none;margin-top:12px">
     <p class="profile-hint">Тестовый токен устройства. Не публикуй его и не отправляй посторонним.</p>
@@ -2001,36 +2001,46 @@ input, textarea {
       window.liniServerTimestamp=firebase.firestore.FieldValue.serverTimestamp;
       window.liniShowApp=showApp;
       window.liniSetAuthMessage=say;
-      window.liniEnablePush=async function(){
-        var status=document.getElementById('liniPushStatus'),wrap=document.getElementById('liniPushTokenWrap'),tokenBox=document.getElementById('liniPushToken'),button=document.getElementById('liniEnablePushBtn');
+      window.liniEnablePush=async function(silent){
+        var status=document.getElementById('liniPushStatus'),button=document.getElementById('liniEnablePushBtn');
         function setStatus(t,bad){if(status){status.textContent=t;status.style.color=bad?'#d36b62':'';}}
         try{
-          if(!window.liniAuth||!window.liniAuth.currentUser){setStatus('Сначала войди в аккаунт LINI.',true);return;}
-          if(!('serviceWorker' in navigator)||!('Notification' in window)||!window.isSecureContext){setStatus('Этот браузер не поддерживает необходимые функции уведомлений.',true);return;}
-          if(!firebase.messaging||!firebase.messaging.isSupported||!(await firebase.messaging.isSupported())){setStatus('Firebase Messaging не поддерживается этим браузером.',true);return;}
-          if(button){button.disabled=true;button.textContent='Подключаем…';}
+          if(!window.liniAuth||!window.liniAuth.currentUser)return;
+          if(!('serviceWorker' in navigator)||!('Notification' in window)||!window.isSecureContext){if(!silent)setStatus('Этот браузер не поддерживает уведомления.',true);return;}
+          if(!firebase.messaging||!firebase.messaging.isSupported||!(await firebase.messaging.isSupported())){if(!silent)setStatus('Уведомления не поддерживаются этим браузером.',true);return;}
           var permission=Notification.permission;
-          if(permission!=='granted')permission=await Notification.requestPermission();
-          if(permission!=='granted'){setStatus('Разрешение не выдано. Разреши уведомления в настройках iPhone.',true);return;}
+          if(permission!=='granted'){
+            if(silent)return;
+            permission=await Notification.requestPermission();
+          }
+          if(permission!=='granted'){setStatus('Разрешение не выдано. Его можно включить в настройках iPhone.',true);return;}
+          if(button){button.disabled=true;button.textContent='Подключаем…';}
           var registration=await navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'});
           await navigator.serviceWorker.ready;
           var messaging=firebase.messaging();
           var token=await messaging.getToken({vapidKey:"BPd9foF6r8b4l0JqWm5REz2idT7VyS35YbdbFT89xqT96n6cLNrAvzc343gVH4ej6jT33fEu499CN0kjR0cQFow",serviceWorkerRegistration:registration});
           if(!token)throw new Error('Firebase не выдал токен устройства.');
+          if(!window.liniDb)throw new Error('База данных LINI ещё не готова.');
+          var userRef=window.liniDb.collection('users').doc(window.liniAuth.currentUser.uid);
+          var userSnap=await userRef.get();
+          var saved=userSnap.exists?userSnap.data():{};
+          var savedTokens=Array.isArray(saved.pushTokens)?saved.pushTokens:[];
+          if(savedTokens.length!==1||savedTokens[0]!==token||saved.pushEnabled!==true){
+            await userRef.set({
+              pushTokens:[token],
+              pushEnabled:true,
+              pushUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
+            },{merge:true});
+          }
           window.liniPushToken=token;
-          if(!window.liniDb)throw new Error('База данных LINI ещё не готова. Перезагрузи приложение и повтори.');
-          await window.liniDb.collection('users').doc(window.liniAuth.currentUser.uid).set({
-            pushTokens: [token],
-            pushEnabled: true,
-            pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          },{merge:true});
-          if(tokenBox)tokenBox.value=token;
-          if(wrap)wrap.style.display='block';
-          setStatus('Устройство зарегистрировано в LINI. Токен можно использовать для отдельного теста доставки из Firebase Console. Автоматическая отправка сообщений включится после запуска серверной функции.');
-          if(button)button.textContent='Обновить регистрацию устройства';
+          var tokenWrap=document.getElementById('liniPushTokenWrap');
+          if(tokenWrap)tokenWrap.style.display='none';
+          setStatus('Уведомления включены. LINI будет обновлять регистрацию автоматически, повторно разрешать её не нужно.');
+          if(button){button.textContent='Уведомления включены';button.style.display='none';}
         }catch(err){
           console.error('LINI push setup:',err);
           setStatus('Не удалось подключить уведомления: '+(err&&err.message?err.message:'ошибка'),true);
+          if(button){button.textContent='Повторить подключение';button.style.display='';}
         }finally{if(button)button.disabled=false;}
       };
       document.addEventListener('click',function(e){
@@ -2099,7 +2109,7 @@ input, textarea {
     document.addEventListener('visibilitychange',autoCheckVerification);
     liniAuth.onAuthStateChanged(async function(user){
       document.documentElement.classList.remove('lini-auth-pending');
-      if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);}
+      if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);if('Notification' in window&&Notification.permission==='granted')window.liniEnablePush(true);}
       else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
       else{authScreen.style.display='flex';authScreen.classList.remove('hidden');}
     });
