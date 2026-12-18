@@ -688,7 +688,7 @@ html.lini-auth-pending #liniBootLogo{display:flex!important}
    <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()"><svg class="lini-attach-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
    <input id="messageInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
    <button class="send" type="button" onclick="sendMessage()" onpointerdown="this.dataset.keepFocus='1';event.preventDefault()">↗</button>
-   <button class="voice-record" id="voiceRecordButton" type="button" aria-label="Записать голосовое сообщение" onclick="window.liniToggleVoiceRecording&&window.liniToggleVoiceRecording()">⌁</button>
+   <button class="voice-record" id="voiceRecordButton" type="button" aria-label="Записать голосовое сообщение" aria-pressed="false" onclick="window.liniToggleVoiceRecording&&window.liniToggleVoiceRecording()"><svg class="voice-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"></path></svg></button>
   </div>
  </section>
 </div>
@@ -5071,6 +5071,7 @@ body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) .app.chat
 }
 .app.chat-open #chatScreen.active .composer .attach,
 .app.chat-open #chatScreen.active .composer .send,
+.app.chat-open #chatScreen.active .composer .voice-record,
 .app.chat-open #chatScreen.active .composer .reply-composer-close{
   pointer-events:auto!important;
 }
@@ -5309,24 +5310,62 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 </style>
 
 
-<style id="lini-voice-message-ui-v1">
-.chat-screen .composer{grid-template-columns:40px minmax(0,1fr) 42px 42px!important;grid-template-areas:"reply reply reply reply" "attach input send voice"!important}
-.chat-screen .composer .voice-record{grid-area:voice;width:42px;height:47px;border:0;border-radius:15px;background:#e4eadf;color:#526b43;font-size:23px;display:grid;place-items:center;touch-action:manipulation!important;transition:background .18s,transform .18s}
-.chat-screen .composer .voice-record:active{transform:scale(.94)}
-.chat-screen .composer .voice-record.is-recording{background:#f3d9d5;color:#bd5148;animation:liniVoicePulse 1.15s ease-in-out infinite}
-@keyframes liniVoicePulse{50%{box-shadow:0 0 0 5px rgba(189,81,72,.12)}}
+<style id="lini-voice-message-ui-v2">
+/* Four controls share one row. The mic never falls below the input, including with iOS keyboard open. */
+.app.chat-open #chatScreen.active .composer,
+.app.chat-open #chatScreen.active .composer.has-reply{
+  grid-template-columns:36px minmax(0,1fr) 38px 38px!important;
+  grid-template-rows:42px!important;
+  grid-template-areas:"attach input send voice"!important;
+}
+.app.chat-open #chatScreen.active .composer .voice-record{
+  grid-area:voice!important;
+  display:grid!important;place-items:center!important;
+  box-sizing:border-box!important;
+  width:38px!important;height:38px!important;
+  min-width:38px!important;min-height:38px!important;
+  padding:0!important;margin:0!important;flex:none!important;
+  border:1px solid color-mix(in srgb,var(--line) 90%,transparent)!important;
+  border-radius:50%!important;
+  background:color-mix(in srgb,var(--lime) 9%,var(--surface))!important;
+  color:var(--muted)!important;
+  font-size:0!important;line-height:0!important;
+  box-shadow:none!important;
+  touch-action:manipulation!important;
+  -webkit-tap-highlight-color:transparent!important;
+  transition:background .18s,color .18s,transform .18s!important;
+}
+.app.chat-open #chatScreen.active .composer .voice-record svg{
+  display:block!important;width:18px!important;height:18px!important;
+  overflow:visible!important;flex:none!important;
+}
+.app.chat-open #chatScreen.active .composer .voice-record .voice-mic-icon{
+  fill:none!important;stroke:currentColor!important;
+  stroke-width:1.65!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.app.chat-open #chatScreen.active .composer .voice-record .voice-stop-icon{
+  fill:currentColor!important;stroke:none!important;
+}
+.app.chat-open #chatScreen.active .composer .voice-record:active{transform:scale(.93)!important}
+.app.chat-open #chatScreen.active .composer .voice-record.is-recording{
+  background:color-mix(in srgb,#e77770 16%,var(--surface))!important;
+  border-color:color-mix(in srgb,#e77770 34%,var(--line))!important;
+  color:#e7837b!important;
+  animation:liniVoicePulse 1.15s ease-in-out infinite;
+}
+@keyframes liniVoicePulse{50%{box-shadow:0 0 0 4px rgba(231,119,112,.11)}}
 #messages .bubble.voice-message{width:min(270px,78%);min-width:190px;padding:10px 12px;background:#e5ebe1;color:#202820}
 #messages .bubble.voice-message.mine{background:#273229;color:#f4f6f1}
 #messages .lini-voice-player{display:block;width:100%;height:40px;max-width:100%;accent-color:#a6c85c}
 #messages .bubble.voice-message small{margin-top:5px}
-@media(prefers-reduced-motion:reduce){.chat-screen .composer .voice-record.is-recording{animation:none}}
+@media(prefers-reduced-motion:reduce){.app.chat-open #chatScreen.active .composer .voice-record.is-recording{animation:none}}
 </style>
 <script id="lini-voice-messages-v1">
 (function(){
   var CLOUD_NAME='owjeof9n',UPLOAD_PRESET='lini_uploads';
   var recorder=null,stream=null,chunks=[],startedAt=0,recordTimer=null,busy=false;
   var button=document.getElementById('voiceRecordButton');
-  function setButton(recording){if(!button)return;button.classList.toggle('is-recording',!!recording);button.textContent=recording?'■':'⌁';button.setAttribute('aria-label',recording?'Остановить запись':'Записать голосовое сообщение');}
+  function setButton(recording){if(!button)return;button.classList.toggle('is-recording',!!recording);button.innerHTML=recording?'<svg class="voice-stop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="7.5" width="9" height="9" rx="2.2"></rect></svg>':'<svg class="voice-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"></path></svg>';button.setAttribute('aria-label',recording?'Остановить запись':'Записать голосовое сообщение');button.setAttribute('aria-pressed',recording?'true':'false');}
   function stopTracks(){if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}}
   function formatDuration(ms){var sec=Math.max(1,Math.round(ms/1000));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
   async function uploadAudio(blob){
