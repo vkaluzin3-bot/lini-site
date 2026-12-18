@@ -773,8 +773,10 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.liniRegisterPendingMessageBubble=function(messageId,bubble){if(messageId&&bubble)messageBubbleMap[messageId]=bubble;};
 
   var presenceTimer=null,presenceDisplayTimer=null,presenceMode='unknown',presenceWriteQueue=Promise.resolve();
+  var presenceOwnerUid=null,presenceSessionId=null,lastPresenceWriteAt=0;
+  var profileServerConfirmed=Object.create(null);
   var typingTimer=null,typingRetryTimer=null,typingHeartbeatTimer=null,typingLastAttemptAt=0,typingActive=false,typingChatId=null,typingPublished=false,typingRetryCount=0,typingSession=0,typingWriteQueue=Promise.resolve();
-  var PRESENCE_FRESH_MS=30000,TYPING_LEASE_MS=10000,TYPING_HEARTBEAT_MS=2800;
+  var PRESENCE_FRESH_MS=35000,TYPING_LEASE_MS=10000,TYPING_HEARTBEAT_MS=2800;
   function timestampMillis(value){
     if(!value)return 0;
     if(typeof value.toMillis==='function')return value.toMillis();
@@ -782,10 +784,17 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(value instanceof Date)return value.getTime();
     return 0;
   }
-  function presenceMillis(profile){
-    var clientMs=Number(profile&&profile.lastSeenAtMs);
-    if(Number.isFinite(clientMs)&&clientMs>0)return clientMs;
-    return timestampMillis(profile&&profile.lastSeenAt);
+  function createPresenceSessionId(){
+    return 's_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12);
+  }
+  function presenceLastSeenMillis(profile){
+    var latest=timestampMillis(profile&&profile.lastSeenAt);
+    var sessions=profile&&profile.presenceSessions||{};
+    Object.keys(sessions).forEach(function(id){
+      var ms=timestampMillis(sessions[id]&&sessions[id].lastSeenAt);
+      if(ms>latest)latest=ms;
+    });
+    return latest;
   }
   function isChatTyping(data,userId){
     if(!data||!userId||!data.typing||data.typing[userId]!==true)return false;
@@ -795,32 +804,70 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     return age>=-60000&&age<TYPING_LEASE_MS;
   }
   function isUserOnline(userId,profile){
-    if(!profile||profile.presenceState==='offline')return false;
-    var ms=presenceMillis(profile),age=Date.now()-ms;
-    return !!ms&&age>=-60000&&age<PRESENCE_FRESH_MS;
+    if(!userId||profileServerConfirmed[userId]!==true||!profile)return false;
+    var sessions=profile.presenceSessions||{},now=Date.now(),online=false;
+    Object.keys(sessions).some(function(id){
+      var session=sessions[id]||{};
+      if(session.state!=='online')return false;
+      var ms=timestampMillis(session.lastSeenAt);
+      if(!ms)return false;
+      var age=now-ms;
+      if(age>=-60000&&age<PRESENCE_FRESH_MS){online=true;return true;}
+      return false;
+    });
+    return online;
   }
-  function queuePresenceWrite(state){
-    if(!uid||!db)return Promise.resolve();
-    var targetUid=uid,targetDb=db,patch={presenceState:state,lastSeenAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeenAtMs:Date.now()};
-    var next=presenceWriteQueue.catch(function(){}).then(function(){return targetDb.collection('users').doc(targetUid).set(patch,{merge:true});});
+  function queuePresenceWrite(state,targetUid,targetSessionId){
+    targetUid=targetUid||presenceOwnerUid||uid;
+    targetSessionId=targetSessionId||presenceSessionId;
+    if(!targetUid||!targetSessionId||!db)return Promise.resolve();
+    var targetDb=db,now=Date.now(),session={state:state,lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()};
+    var patch={presenceSessions:{}};
+    patch.presenceSessions[targetSessionId]=session;
+    // Keep legacy timestamps fresh only while this page is actually online.
+    // Offline writes touch only this device's session, never another device's presence.
+    if(state==='online'){
+      patch.presenceState='online';
+      patch.lastSeenAt=firebase.firestore.FieldValue.serverTimestamp();
+      patch.lastSeenAtMs=now;
+    }
+    var next=presenceWriteQueue.catch(function(){}).then(function(){
+      return targetDb.collection('users').doc(targetUid).set(patch,{merge:true});
+    });
     presenceWriteQueue=next.catch(function(){});
     next.catch(function(e){console.warn('Presence update ('+state+'):',e);});
     return next;
   }
   function publishPresence(){
-    if(!uid||!db||document.visibilityState==='hidden')return Promise.resolve();
-    presenceMode='online';return queuePresenceWrite('online');
+    if(!uid||!db||!presenceSessionId||presenceOwnerUid!==uid||document.visibilityState==='hidden'||navigator.onLine===false)return Promise.resolve();
+    var now=Date.now();
+    if(presenceMode==='online'&&now-lastPresenceWriteAt<4000)return Promise.resolve();
+    presenceMode='online';lastPresenceWriteAt=now;
+    return queuePresenceWrite('online',presenceOwnerUid,presenceSessionId);
   }
   function publishPresenceOffline(){
-    if(!uid||!db||presenceMode==='offline')return Promise.resolve();
-    presenceMode='offline';return queuePresenceWrite('offline');
+    if(!presenceOwnerUid||!presenceSessionId||presenceMode==='offline')return Promise.resolve();
+    presenceMode='offline';lastPresenceWriteAt=0;
+    return queuePresenceWrite('offline',presenceOwnerUid,presenceSessionId);
   }
   window.liniSetPresenceOffline=publishPresenceOffline;
+  function stopPresence(){
+    if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}
+    return publishPresenceOffline();
+  }
+  window.liniStopBackendPresence=stopPresence;
   function startPresence(){
     if(presenceTimer)clearInterval(presenceTimer);
-    presenceMode='unknown';publishPresence();
-    presenceTimer=setInterval(publishPresence,8000);
-    if(!presenceDisplayTimer)presenceDisplayTimer=setInterval(function(){renderChatPresence();renderChatListPresence();},3000);
+    if(presenceOwnerUid&&presenceOwnerUid!==uid&&presenceSessionId){
+      queuePresenceWrite('offline',presenceOwnerUid,presenceSessionId);
+      presenceSessionId=null;
+    }
+    if(!presenceSessionId||presenceOwnerUid!==uid){
+      presenceOwnerUid=uid;presenceSessionId=createPresenceSessionId();presenceMode='unknown';lastPresenceWriteAt=0;
+    }
+    publishPresence();
+    presenceTimer=setInterval(publishPresence,12000);
+    if(!presenceDisplayTimer)presenceDisplayTimer=setInterval(function(){renderChatPresence();renderChatListPresence();},2500);
   }
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible')publishPresence();
@@ -844,7 +891,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var typing=isChatTyping(activeChatState,activeOther);
     if(typing){node.textContent='печатает';node.classList.remove('is-online');node.classList.add('is-typing');return;}
     node.classList.remove('is-typing');
-    var profile=profileCache[activeOther]||contactProfileCache[activeOther]||{},ms=presenceMillis(profile);
+    var profile=profileCache[activeOther]||contactProfileCache[activeOther]||{},ms=presenceLastSeenMillis(profile);
     var online=isUserOnline(activeOther,profile);
     node.textContent=online?'в сети':(ms?'был(а) недавно':'не в сети');
     node.classList.toggle('is-online',online);
@@ -950,7 +997,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     else{status.innerHTML=singleCheck;status.classList.remove('is-read');status.title='Отправлено';}
   }
 
-  function start(user){if(!window.liniDb||!user)return;var nextUid=user.uid;if(uid&&uid!==nextUid){if(myProfileUnsub){myProfileUnsub();myProfileUnsub=null;}if(chatsUnsub){chatsUnsub();chatsUnsub=null;}if(hiddenUnsub){hiddenUnsub();hiddenUnsub=null;}if(contactsUnsub){contactsUnsub();contactsUnsub=null;}Object.keys(profileUnsubs).forEach(function(id){profileUnsubs[id]();delete profileUnsubs[id];});Object.keys(contactProfileUnsubs).forEach(function(id){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];});profileCache=Object.create(null);contactProfileCache=Object.create(null);chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);activeChatId=null;activeOther=null;window.liniActiveChatId=null;}db=window.liniDb;auth=window.liniAuth;uid=nextUid;SAVED_CHAT_ID='__lini_saved__'+uid;savedChatEnsurePromise=null;var begin=function(){if(uid!==nextUid)return;if(chatsUnsub&&hiddenUnsub&&contactsUnsub&&myProfileUnsub)return;loadProfile();watchChats();watchContacts();ensureSavedChatDocument().catch(function(e){console.warn('Saved chat initialization:',e);});};if(window.liniFirestoreReady&&typeof window.liniFirestoreReady.then==='function'){window.liniFirestoreReady.then(function(){begin();startPresence();});}else{begin();startPresence();}}
+  function start(user){if(!window.liniDb||!user)return;var nextUid=user.uid;if(uid&&uid!==nextUid){if(myProfileUnsub){myProfileUnsub();myProfileUnsub=null;}if(chatsUnsub){chatsUnsub();chatsUnsub=null;}if(hiddenUnsub){hiddenUnsub();hiddenUnsub=null;}if(contactsUnsub){contactsUnsub();contactsUnsub=null;}Object.keys(profileUnsubs).forEach(function(id){profileUnsubs[id]();delete profileUnsubs[id];});Object.keys(contactProfileUnsubs).forEach(function(id){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];});profileCache=Object.create(null);contactProfileCache=Object.create(null);profileServerConfirmed=Object.create(null);chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);activeChatId=null;activeOther=null;window.liniActiveChatId=null;}db=window.liniDb;auth=window.liniAuth;uid=nextUid;SAVED_CHAT_ID='__lini_saved__'+uid;savedChatEnsurePromise=null;var begin=function(){if(uid!==nextUid)return;if(chatsUnsub&&hiddenUnsub&&contactsUnsub&&myProfileUnsub)return;loadProfile();watchChats();watchContacts();ensureSavedChatDocument().catch(function(e){console.warn('Saved chat initialization:',e);});};if(window.liniFirestoreReady&&typeof window.liniFirestoreReady.then==='function'){window.liniFirestoreReady.then(function(){begin();startPresence();});}else{begin();startPresence();}}
   window.liniStartBackend=start;
   function tryOpenNotificationChat(){
     var params=new URLSearchParams(window.location.search);
@@ -979,10 +1026,10 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var needed=Object.create(null);
       chatRows=snap.docs.map(function(doc){var d=doc.data(),other=(d.participants||[]).find(function(x){return x!==uid;});if(other)needed[other]=true;return other?{id:doc.id,data:d,other:other,name:'Пользователь'}:null;}).filter(Boolean);
       snap.docs.forEach(function(doc){var unread=Number((doc.data().unreadCounts||{})[uid]||0);if(doc.id===activeChatId&&unread>0)doc.ref.update('unreadCounts.'+uid,0).catch(function(e){console.warn('Active chat read state:',e);});});
-      Object.keys(profileUnsubs).forEach(function(id){if(!needed[id]){profileUnsubs[id]();delete profileUnsubs[id];delete profileCache[id];}});
+      Object.keys(profileUnsubs).forEach(function(id){if(!needed[id]){profileUnsubs[id]();delete profileUnsubs[id];delete profileCache[id];if(!contactProfileUnsubs[id])delete profileServerConfirmed[id];}});
       // A single profile listener serves both the local cache and live server updates.
       // Avoid duplicate forced-server get() requests for every chat participant.
-      Object.keys(needed).forEach(function(id){if(!profileUnsubs[id])profileUnsubs[id]=db.collection('users').doc(id).onSnapshot(function(usnap){if(usnap.exists)profileCache[id]=usnap.data()||{};else if(!profileCache[id])profileCache[id]={};paintRows();if(activeOther===id)renderChatPresence();},function(e){console.warn('Profile listener:',e);});});
+      Object.keys(needed).forEach(function(id){if(!profileUnsubs[id])profileUnsubs[id]=db.collection('users').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;if(usnap.exists)profileCache[id]=usnap.data()||{};else if(!profileCache[id])profileCache[id]={};paintRows();if(activeOther===id)renderChatPresence();},function(e){profileServerConfirmed[id]=false;console.warn('Profile listener:',e);});});
       var isCacheSnapshot=!!(snap.metadata&&snap.metadata.fromCache);
       if(!firstChatSnapshot&&!isCacheSnapshot)snap.docChanges().forEach(function(change){if(change.type==='modified'){var d=change.doc.data();if(d.lastSenderId&&d.lastSenderId!==uid&&activeChatId!==change.doc.id){var other=(d.participants||[]).find(function(x){return x!==uid;});var p=profileCache[other]||{};showIncomingNotice(chatRows.find(function(r){return r.id===change.doc.id;}),p.displayName||p.username||'Новое сообщение',d.lastMessage||'Новое сообщение');}}});
       if(!isCacheSnapshot)firstChatSnapshot=false;
@@ -1008,8 +1055,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(contactsUnsub)contactsUnsub();
     contactsUnsub=db.collection('users').doc(uid).collection('contacts').onSnapshot(function(snap){
       var next=Object.create(null);snap.forEach(function(d){next[d.id]=true;});contactIds=next;
-      Object.keys(contactProfileUnsubs).forEach(function(id){if(!contactIds[id]){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];delete contactProfileCache[id];}});
-      Object.keys(contactIds).forEach(function(id){if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('users').doc(id).onSnapshot(function(usnap){contactProfileCache[id]=usnap.exists?usnap.data():{};renderPeople();if(activeOther===id)renderChatPresence();},function(err){console.warn('Contact profile:',err);});});
+      Object.keys(contactProfileUnsubs).forEach(function(id){if(!contactIds[id]){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];delete contactProfileCache[id];if(!profileUnsubs[id])delete profileServerConfirmed[id];}});
+      Object.keys(contactIds).forEach(function(id){if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('users').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;contactProfileCache[id]=usnap.exists?usnap.data():{};renderPeople();if(activeOther===id)renderChatPresence();},function(err){profileServerConfirmed[id]=false;console.warn('Contact profile:',err);});});
       renderPeople();
     },function(err){console.error('Contacts:',err);el('contactsList').innerHTML='<div class="empty">Не удалось загрузить контакты: '+err.message+'</div>';});
   }
@@ -2646,7 +2693,7 @@ input, textarea {
       document.documentElement.classList.remove('lini-auth-pending');
       if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);if(window.liniShowPushOnboarding)window.liniShowPushOnboarding(user);}
       else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
-      else{authScreen.style.display='flex';authScreen.classList.remove('hidden');}
+      else{if(window.liniStopBackendPresence)window.liniStopBackendPresence();authScreen.style.display='flex';authScreen.classList.remove('hidden');}
     });
 
   });
