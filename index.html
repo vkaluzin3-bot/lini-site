@@ -839,7 +839,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     return next;
   }
   function publishPresence(){
-    if(!uid||!db||!presenceSessionId||presenceOwnerUid!==uid||document.visibilityState==='hidden'||navigator.onLine===false)return Promise.resolve();
+    var signedInUser=auth&&auth.currentUser;
+    if(!uid||!db||!presenceSessionId||presenceOwnerUid!==uid||!signedInUser||signedInUser.uid!==presenceOwnerUid||document.visibilityState==='hidden'||navigator.onLine===false)return Promise.resolve();
     var now=Date.now();
     if(presenceMode==='online'&&now-lastPresenceWriteAt<4000)return Promise.resolve();
     presenceMode='online';lastPresenceWriteAt=now;
