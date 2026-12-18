@@ -1324,7 +1324,7 @@ if(!box.querySelector('.day')){
     insertChatMessageBubble(box,fresh,snap.docs,change.newIndex);
   });
 }
-if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(function(d){return (d.data()||{}).senderId!==uid;})){db.collection('chats').doc(chatId).update('lastDeliveredAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Delivery marker:',e);});}db.collection('chats').doc(chatId).update('lastReadAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Read marker:',e);});}updateMessageReceipts(true);requestAnimationFrame(function(){if(isFirstRender){var pinHeight=el('liniPinnedMessage')?el('liniPinnedMessage').offsetHeight:0;box.scrollTop=box.scrollHeight;requestAnimationFrame(function(){if(activeChatId!==chatId)return;box.scrollTop=box.scrollHeight;setTimeout(function(){if(activeChatId===chatId)box.scrollTop=box.scrollHeight;},120);});return;}if(wasAtBottom){if(window.liniScrollLatest)window.liniScrollLatest();return;}if(anchor){var target=box.querySelector('.bubble[data-message-id="'+anchor+'"]');if(target){var newOffset=target.getBoundingClientRect().top-box.getBoundingClientRect().top;box.scrollTop+=newOffset-anchorOffset;}}});};if(cachedMessages.length){handleMessageSnapshot(makeCachedMessageSnapshot(cachedMessages));firstMessageSnapshot=true;}else{box.innerHTML='<div class="empty chat-loading-indicator">Загружаем сообщения…</div>';}var attachMessageListener=function(){if(activeChatId!==chatId)return;messageUnsub=messageCollectionFor(chatId).orderBy('createdAt','asc').limitToLast(50).onSnapshot({includeMetadataChanges:true},handleMessageSnapshot,function(err){if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}console.error('Message listener:',err);if(activeChatId!==chatId)return;chatLoadRetryCount++;var retryDelay=Math.min(1000*Math.pow(2,Math.min(chatLoadRetryCount-1,4)),15000);console.warn('Message listener failed; automatic reconnect in '+Math.round(retryDelay)+'ms (attempt '+chatLoadRetryCount+').',err);setTimeout(function(){if(activeChatId===chatId&&el('chatScreen').classList.contains('active'))openRealChat(chatId,other,name,true);},retryDelay);return;});};if(isSavedChat){ensureSavedChatDocument().then(attachMessageListener).catch(function(err){console.error('Saved chat setup failed:',err);if(activeChatId===chatId)box.innerHTML='<div class="empty">Не удалось открыть Избранное: '+String(err.message||err)+'</div>';});}else{attachMessageListener();}}
+if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(function(d){return (d.data()||{}).senderId!==uid;})){db.collection('chats').doc(chatId).update('lastDeliveredAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Delivery marker:',e);});}db.collection('chats').doc(chatId).update('lastReadAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Read marker:',e);});}updateMessageReceipts(true);requestAnimationFrame(function(){if(isFirstRender){var scrollToLatest=function(){if(activeChatId!==chatId||!el('chatScreen').classList.contains('active'))return;var last=box.querySelector('.bubble[data-message-id]:last-of-type')||box.querySelector('.bubble[data-message-id]:last-child');box.scrollTop=box.scrollHeight;if(last&&typeof last.scrollIntoView==='function')last.scrollIntoView({block:'end',behavior:'auto'});box.scrollTop=box.scrollHeight;};scrollToLatest();requestAnimationFrame(function(){scrollToLatest();requestAnimationFrame(scrollToLatest);});setTimeout(scrollToLatest,180);setTimeout(scrollToLatest,450);return;}if(wasAtBottom){if(window.liniScrollLatest)window.liniScrollLatest();return;}if(anchor){var target=box.querySelector('.bubble[data-message-id="'+anchor+'"]');if(target){var newOffset=target.getBoundingClientRect().top-box.getBoundingClientRect().top;box.scrollTop+=newOffset-anchorOffset;}}});};if(cachedMessages.length){handleMessageSnapshot(makeCachedMessageSnapshot(cachedMessages));firstMessageSnapshot=true;}else{box.innerHTML='<div class="empty chat-loading-indicator">Загружаем сообщения…</div>';}var attachMessageListener=function(){if(activeChatId!==chatId)return;messageUnsub=messageCollectionFor(chatId).orderBy('createdAt','asc').limitToLast(50).onSnapshot({includeMetadataChanges:true},handleMessageSnapshot,function(err){if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}console.error('Message listener:',err);if(activeChatId!==chatId)return;chatLoadRetryCount++;var retryDelay=Math.min(1000*Math.pow(2,Math.min(chatLoadRetryCount-1,4)),15000);console.warn('Message listener failed; automatic reconnect in '+Math.round(retryDelay)+'ms (attempt '+chatLoadRetryCount+').',err);setTimeout(function(){if(activeChatId===chatId&&el('chatScreen').classList.contains('active'))openRealChat(chatId,other,name,true);},retryDelay);return;});};if(isSavedChat){ensureSavedChatDocument().then(attachMessageListener).catch(function(err){console.error('Saved chat setup failed:',err);if(activeChatId===chatId)box.innerHTML='<div class="empty">Не удалось открыть Избранное: '+String(err.message||err)+'</div>';});}else{attachMessageListener();}}
   window.openChat=function(name){var foundName=(name||'').trim();if(foundName)alert('Открой диалог через список аккаунтов LINI.');};
   var pendingReply=null;
   function replyPreview(){var composer=el('chatScreen').querySelector('.composer');if(!composer)return;var bar=composer.querySelector('.reply-composer-preview');if(!bar){bar=document.createElement('div');bar.className='reply-composer-preview';bar.innerHTML='<span class="reply-composer-accent"></span><div class="reply-composer-copy"><div class="reply-composer-label"></div><div class="reply-composer-text"></div></div><button type="button" class="reply-composer-close" aria-label="Отменить ответ">×</button>';composer.insertBefore(bar,composer.firstChild);bar.querySelector('button').addEventListener('click',function(){window.liniClearReply();});}if(pendingReply){bar.querySelector('.reply-composer-label').textContent='ОТВЕТ ДЛЯ '+pendingReply.senderName.toUpperCase();bar.querySelector('.reply-composer-text').textContent=pendingReply.type==='image'?'Фотография':pendingReply.text;bar.hidden=false;composer.classList.add('has-reply');}else{bar.hidden=true;composer.classList.remove('has-reply');}}
@@ -5081,12 +5081,35 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 }
 /* Restore the full-bleed message lane: preserve the left edge and remove the extra right inset. */
 .app.chat-open #chatScreen.active #messages{
-  left:-20px!important;
-  right:auto!important;
-  width:calc(100% + 40px)!important;
-  margin:0!important;
-  padding-left:20px!important;
-  padding-right:20px!important;
+  left:-20px!important;right:auto!important;width:calc(100% + 40px)!important;
+  margin:0!important;padding-left:20px!important;padding-right:20px!important;
+}
+/* Use a real block scroll area on iOS. The old flex column let the message
+   children shrink to the viewport and could leave no scrollable overflow. */
+.app.chat-open #chatScreen.active #messages{
+  display:block!important;position:absolute!important;
+  top:0!important;bottom:0!important;height:auto!important;
+  overflow-x:hidden!important;overflow-y:scroll!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;overscroll-behavior-y:contain!important;
+  pointer-events:auto!important;z-index:5!important;
+  padding-top:calc(env(safe-area-inset-top) + 145px)!important;
+  padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;
+  scroll-behavior:auto!important;
+}
+.app.chat-open #chatScreen.active #messages>.bubble{
+  display:table!important;width:fit-content!important;max-width:78%!important;
+  margin-left:0!important;margin-right:auto!important;
+}
+.app.chat-open #chatScreen.active #messages>.bubble.mine{
+  margin-left:auto!important;margin-right:0!important;
+}
+.app.chat-open #chatScreen.active #messages>.day{
+  display:block!important;width:100%!important;text-align:center!important;
+}
+.app.chat-open #chatScreen.active .chat-top,
+.app.chat-open #chatScreen.active .composer{
+  z-index:30!important;position:absolute!important;
 }
 /* Saved and regular chats must keep message bubbles at their natural height.
    Otherwise flex-shrink makes a short history fit the viewport and disables scrolling
