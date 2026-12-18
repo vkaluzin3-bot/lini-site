@@ -1152,6 +1152,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     return JSON.stringify([m.senderId||'',m.text||'',m.type||'text',m.imageUrl||'',ms,m.replyTo||null,m.forwardedFrom||null,m.reactions||{}]);
   }
   function buildChatMessageBubble(doc){
+    if(activeChatId&&isMessageHiddenForMe(activeChatId,doc.id))return null;
     var m=doc.data()||{},b=document.createElement('div');
     b.className='bubble'+(m.senderId===uid?' mine':'');
     b.dataset.messageId=doc.id;b.dataset.senderId=m.senderId||'';b.dataset.messageType=m.type||'text';b.dataset.messageText=m.text||'';
@@ -1211,6 +1212,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var rowTime=Number(row.createdAtMillis)||0,bubbleTime=Number(bubble.dataset.createdAtMs)||0;
     return rowTime<bubbleTime||(rowTime===bubbleTime&&String(row.id)<String(bubble.dataset.messageId));
   }
+  function hiddenMessagesKey(chatId){return 'lini-hidden-messages-v1:'+uid+':'+chatId;}
+  function isMessageHiddenForMe(chatId,messageId){try{var ids=JSON.parse(localStorage.getItem(hiddenMessagesKey(chatId))||'[]');return Array.isArray(ids)&&ids.indexOf(messageId)!==-1;}catch(e){return false;}}
+  window.liniHideMessageForMe=function(messageId,chatId){if(!uid||!messageId||!chatId)return Promise.reject(new Error('Не удалось определить сообщение.'));try{var key=hiddenMessagesKey(chatId),ids=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(ids))ids=[];if(ids.indexOf(messageId)===-1)ids.push(messageId);if(ids.length>3000)ids=ids.slice(-3000);localStorage.setItem(key,JSON.stringify(ids));return Promise.resolve();}catch(e){return Promise.reject(new Error('Не удалось сохранить удаление на этом устройстве.'));}};
   function insertOlderMessageDocs(chatId,docs){
     if(activeChatId!==chatId||!docs||!docs.length)return;
     var box=el('messages'),beforeHeight=box.scrollHeight,beforeTop=box.scrollTop;
@@ -1220,6 +1224,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     });
     var fragment=document.createDocumentFragment(),added=0;
     sorted.forEach(function(doc){
+      if(isMessageHiddenForMe(chatId,doc.id)){var hiddenExisting=findChatMessageBubble(box,doc.id);if(hiddenExisting)hiddenExisting.remove();delete messageBubbleMap[doc.id];return;}
       var existing=findChatMessageBubble(box,doc.id),fresh=buildChatMessageBubble(doc);
       if(existing){
         if(existing.dataset.renderSignature!==fresh.dataset.renderSignature){existing.parentNode.replaceChild(fresh,existing);messageBubbleMap[doc.id]=fresh;}
@@ -1305,13 +1310,14 @@ if(!box.querySelector('.day')){
   box.innerHTML='';
   var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);ensureOlderMessagesButton(box);
   var initialFragment=document.createDocumentFragment();
-  snap.docs.forEach(function(doc){var bubble=buildChatMessageBubble(doc);messageBubbleMap[doc.id]=bubble;initialFragment.appendChild(bubble);});
+  snap.docs.forEach(function(doc){var bubble=buildChatMessageBubble(doc);if(bubble){messageBubbleMap[doc.id]=bubble;initialFragment.appendChild(bubble);}});
   box.appendChild(initialFragment);
 }else{
   changes.forEach(function(change){
     var id=change.doc.id,existing=findChatMessageBubble(box,id);
     if(change.type==='removed'){if(existing)existing.remove();delete messageBubbleMap[id];return;}
     var fresh=buildChatMessageBubble(change.doc);
+    if(!fresh){if(existing)existing.remove();delete messageBubbleMap[id];return;}
     if(existing&&existing.dataset.renderSignature===fresh.dataset.renderSignature)return;
     if(existing)existing.remove();
     messageBubbleMap[id]=fresh;
@@ -2302,7 +2308,8 @@ input, textarea {
       window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){bubble.remove();closeMessageActions();}).catch(function(err){alert('Не удалось удалить у всех: '+(err.message||err));closeMessageActions();});
       return;
     }
-    bubble.remove();
+    if(!messageId||!chatId||typeof window.liniHideMessageForMe!=='function'){alert('Не удалось сохранить удаление.');return;}
+    window.liniHideMessageForMe(messageId,chatId).then(function(){bubble.remove();closeMessageActions();}).catch(function(err){alert(err.message||'Не удалось удалить у меня.');});
     closeMessageActions();
   }
   function showMessageActions(message){
@@ -2326,7 +2333,7 @@ input, textarea {
       '<button class="message-action" data-action="copy"><span class="message-action-icon">⌑</span><span>Копировать</span></button>'+
       '<div class="message-action-divider"></div>'+
       '<button class="message-action" data-action="mine"><span class="message-action-icon">×</span><span>Удалить у меня</span></button>'+
-      '<button class="message-action danger" data-action="everyone"><span class="message-action-icon">⌫</span><span>Удалить у всех</span></button></div>';
+      (window.liniIsSavedChat&&window.liniIsSavedChat(window.liniGetActiveChatId&&window.liniGetActiveChatId())?'':'<button class="message-action danger" data-action="everyone"><span class="message-action-icon">⌫</span><span>Удалить у всех</span></button>')+'</div>';
     overlay.addEventListener('click',function(e){
       if(e.target===overlay){closeMessageActions();return;}
       var reaction=e.target.closest('[data-reaction]');
@@ -3780,7 +3787,8 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{color:#104
   from{opacity:1;transform:translateX(0)}
   to{opacity:0;transform:translateX(16px)}
 }
-#chatScreen .messages{min-height:0!important;overscroll-behavior:contain}
+#chatScreen .messages{min-height:0!important;min-width:0!important;flex:1 1 0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;scroll-behavior:smooth}
+#chatScreen #messages{overflow-y:auto!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
 #chatScreen .composer{
   flex-shrink:0!important;
   padding-bottom:calc(8px + env(safe-area-inset-bottom))!important;
