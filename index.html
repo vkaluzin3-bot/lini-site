@@ -1062,10 +1062,11 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
           button.textContent=olderMessagesExhausted?'Начало переписки':'Предыдущие сообщения';
           button.disabled=olderMessagesExhausted;
         }else if(firstPageCallback){
-          button.textContent=pageSnap.docs.length?'Предыдущие сообщения':'Нет сети · Повторить';
-          button.disabled=false;
+          button.textContent=pageSnap.docs.length?'Предыдущие сообщения':'Ожидаем соединение…';
+          button.disabled=!pageSnap.docs.length;
         }
-        firstPageCallback=false;olderMessagesLoading=false;
+        firstPageCallback=false;
+        if(!pageSnap.metadata||!pageSnap.metadata.fromCache||pageSnap.docs.length)olderMessagesLoading=false;
       },function(err){
         if(activeChatId!==chatId)return;
         console.warn('Older message page listener:',err);
