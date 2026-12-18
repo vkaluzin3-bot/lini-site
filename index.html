@@ -5084,33 +5084,6 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   left:-20px!important;right:auto!important;width:calc(100% + 40px)!important;
   margin:0!important;padding-left:20px!important;padding-right:20px!important;
 }
-/* Use a real block scroll area on iOS. The old flex column let the message
-   children shrink to the viewport and could leave no scrollable overflow. */
-.app.chat-open #chatScreen.active #messages{
-  display:block!important;position:absolute!important;
-  top:0!important;bottom:0!important;height:auto!important;
-  overflow-x:hidden!important;overflow-y:scroll!important;
-  -webkit-overflow-scrolling:touch!important;
-  touch-action:pan-y!important;overscroll-behavior-y:contain!important;
-  pointer-events:auto!important;z-index:5!important;
-  padding-top:calc(env(safe-area-inset-top) + 145px)!important;
-  padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;
-  scroll-behavior:auto!important;
-}
-.app.chat-open #chatScreen.active #messages>.bubble{
-  display:table!important;width:fit-content!important;max-width:78%!important;
-  margin-left:0!important;margin-right:auto!important;
-}
-.app.chat-open #chatScreen.active #messages>.bubble.mine{
-  margin-left:auto!important;margin-right:0!important;
-}
-.app.chat-open #chatScreen.active #messages>.day{
-  display:block!important;width:100%!important;text-align:center!important;
-}
-.app.chat-open #chatScreen.active .chat-top,
-.app.chat-open #chatScreen.active .composer{
-  z-index:30!important;position:absolute!important;
-}
 /* Saved and regular chats must keep message bubbles at their natural height.
    Otherwise flex-shrink makes a short history fit the viewport and disables scrolling
    until the keyboard reduces the available height. */
