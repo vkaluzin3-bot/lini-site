@@ -6068,3 +6068,15 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 #liniPhotoViewer.is-dismissing .lini-photo-viewer-image{transition:transform .25s cubic-bezier(.22,.8,.25,1)!important}
 @media(prefers-reduced-motion:reduce){#liniPhotoViewer.is-dismissing .lini-photo-viewer-image{transition-duration:.12s!important}}
 </style>
+
+<style id="lini-voice-receipts-contrast-v6">
+/* Voice receipts: parent timestamp opacity was dimming the checks too. Reset it at the source. */
+#chatScreen #messages .bubble.voice-message.mine small{opacity:1!important;color:var(--ink)!important}
+#chatScreen #messages .bubble.voice-message.mine .message-status{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:19px!important;height:18px!important;margin-left:7px!important;opacity:1!important;visibility:visible!important;color:#f5fbf8!important;text-shadow:0 1px 3px rgba(0,0,0,.55)!important;filter:none!important}
+#chatScreen #messages .bubble.voice-message.mine .message-status svg{display:block!important;width:18px!important;height:16px!important;overflow:visible!important;stroke:currentColor!important;stroke-width:2.6!important;stroke-linecap:round!important;stroke-linejoin:round!important;fill:none!important;opacity:1!important}
+#chatScreen #messages .bubble.voice-message.mine .message-status.is-read{color:#e2ff83!important;text-shadow:0 1px 3px rgba(0,0,0,.5)!important}
+body.lini-theme-rose #chatScreen #messages .bubble.voice-message.mine .message-status{color:#fff3fa!important}
+body.lini-theme-rose #chatScreen #messages .bubble.voice-message.mine .message-status.is-read{color:#ffc0df!important}
+body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-status{color:#effffc!important}
+body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-status.is-read{color:#9bfff0!important}
+</style>
