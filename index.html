@@ -1046,8 +1046,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       if(activeChatId!==chatId)return;
       if(!cursorSnap.exists)throw new Error('Не удалось найти границу истории. Повтори загрузку.');
       var olderQuery=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').endBefore(cursorSnap).limitToLast(50);
-      var firstPageCallback=true;
-      var pageUnsub=olderQuery.onSnapshot({includeMetadataChanges:true},function(pageSnap){
+      var firstPageCallback=true,pageListenerStarted=false,pageUnsub=null;
+      pageUnsub=olderQuery.onSnapshot({includeMetadataChanges:true},function(pageSnap){
         if(activeChatId!==chatId)return;
         if(pageSnap.docs.length){
           saveChatMessageCache(chatId,pageSnap.docs,true);
@@ -1066,11 +1066,12 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         if(activeChatId!==chatId)return;
         console.warn('Older message page listener:',err);
         olderMessagesLoading=false;button.disabled=false;button.textContent='Повторить загрузку';
+        if(pageUnsub){pageUnsub();historyPageUnsubs=historyPageUnsubs.filter(function(unsub){return unsub!==pageUnsub;});}
       });
-      historyPageUnsubs.push(pageUnsub);
+      pageListenerStarted=true;historyPageUnsubs.push(pageUnsub);
     }catch(err){
       if(activeChatId===chatId){console.warn('Load older messages:',err);button.disabled=false;button.textContent='Повторить загрузку';}
-    }finally{if(activeChatId===chatId)olderMessagesLoading=false;}
+    }finally{if(activeChatId===chatId&&!pageListenerStarted)olderMessagesLoading=false;}
   };
   function installOlderMessageScroll(box){
     if(box.dataset.liniPagingReady==='1')return;
@@ -1079,7 +1080,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       if(box.scrollTop<35&&window.liniLoadOlderMessages&&!olderMessagesLoading&&!olderMessagesExhausted)window.liniLoadOlderMessages();
     },{passive:true});
   }
-  function openRealChat(chatId,other,name,isRetry){document.querySelector('.app').classList.add('chat-open');el('chatScreen').classList.add('active');if(!isRetry)chatLoadRetryCount=0;activeChatId=chatId;window.liniActiveChatId=chatId;db.collection('chats').doc(chatId).update('unreadCounts.'+uid,0).catch(function(e){console.warn('Unread reset:',e);});window.liniClearReply&&window.liniClearReply();el('chatScreen').dataset.chatId=chatId;activeOther=other;window.liniApplyChatWallpaper&&window.liniApplyChatWallpaper();var peer=profileCache[other]||contactProfileCache[other]||{};var peerName=peer.displayName||peer.username||name||'Пользователь';safeText(el('chatTitle'),peerName);el('chatAvatar').className='avatar a1';paintAvatar(el('chatAvatar'),peer.avatarUrl||peer.avatarKey,peerName);var box=el('messages');box.innerHTML='';var oldPin=el('liniPinnedMessage');if(oldPin)oldPin.remove();clearHistoryPageListeners();olderMessagesLoading=false;olderMessagesExhausted=false;var olderButton=ensureOlderMessagesButton(box);installOlderMessageScroll(box);var oldPin=el('liniPinnedMessage');if(oldPin)oldPin.remove();lastMessageReceiptSignature=null;lastPinnedMessageSignature=null;messageBubbleMap=Object.create(null);activeReceiptCache=readReceiptCache(chatId);if(messageUnsub)messageUnsub();if(chatStateUnsub)chatStateUnsub();activeChatState=null;chatStateUnsub=db.collection('chats').doc(chatId).onSnapshot(function(chatSnap){if(!chatSnap.exists||activeChatId!==chatId)return;activeChatState=chatSnap.data()||{};updateReceiptCache(chatId,activeChatState);renderPinnedMessage(activeChatState);updateMessageReceipts(true);},function(e){console.warn('Chat state listener:',e);});var firstMessageSnapshot=true,hasAuthoritativeMessages=false;if(chatLoadTimer)clearTimeout(chatLoadTimer);var allCachedMessages=readChatMessageCache(chatId),cachedMessages=allCachedMessages.slice(-50);var handleMessageSnapshot=function(snap){var changes=snap.docChanges();if(!snap._liniLocalCache&&changes.length){if(firstMessageSnapshot)saveChatMessageCache(chatId,snap.docs,true);else updateChatMessageCache(chatId,changes.filter(function(change){return change.type!=='removed';}));}
+  function openRealChat(chatId,other,name,isRetry){document.querySelector('.app').classList.add('chat-open');el('chatScreen').classList.add('active');if(!isRetry)chatLoadRetryCount=0;activeChatId=chatId;window.liniActiveChatId=chatId;db.collection('chats').doc(chatId).update('unreadCounts.'+uid,0).catch(function(e){console.warn('Unread reset:',e);});window.liniClearReply&&window.liniClearReply();el('chatScreen').dataset.chatId=chatId;activeOther=other;window.liniApplyChatWallpaper&&window.liniApplyChatWallpaper();var peer=profileCache[other]||contactProfileCache[other]||{};var peerName=peer.displayName||peer.username||name||'Пользователь';safeText(el('chatTitle'),peerName);el('chatAvatar').className='avatar a1';paintAvatar(el('chatAvatar'),peer.avatarUrl||peer.avatarKey,peerName);var box=el('messages');box.innerHTML='';var oldPin=el('liniPinnedMessage');if(oldPin)oldPin.remove();clearHistoryPageListeners();olderMessagesLoading=false;olderMessagesExhausted=false;ensureOlderMessagesButton(box);installOlderMessageScroll(box);lastMessageReceiptSignature=null;lastPinnedMessageSignature=null;messageBubbleMap=Object.create(null);activeReceiptCache=readReceiptCache(chatId);if(messageUnsub)messageUnsub();if(chatStateUnsub)chatStateUnsub();activeChatState=null;chatStateUnsub=db.collection('chats').doc(chatId).onSnapshot(function(chatSnap){if(!chatSnap.exists||activeChatId!==chatId)return;activeChatState=chatSnap.data()||{};updateReceiptCache(chatId,activeChatState);renderPinnedMessage(activeChatState);updateMessageReceipts(true);},function(e){console.warn('Chat state listener:',e);});var firstMessageSnapshot=true;if(chatLoadTimer)clearTimeout(chatLoadTimer);var allCachedMessages=readChatMessageCache(chatId),cachedMessages=allCachedMessages.slice(-50);var handleMessageSnapshot=function(snap){var changes=snap.docChanges();if(!snap._liniLocalCache&&changes.length){if(firstMessageSnapshot)saveChatMessageCache(chatId,snap.docs,true);else updateChatMessageCache(chatId,changes.filter(function(change){return change.type!=='removed';}));}
 if(!firstMessageSnapshot&&changes.length===0){updateMessageReceipts();return;}
 var isFirstRender=firstMessageSnapshot;
 firstMessageSnapshot=false;
@@ -1092,7 +1093,7 @@ for(var ai=0;ai<visibleBubbles.length;ai++){var ar=visibleBubbles[ai].getBoundin
 var wasAtBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
 if(!box.querySelector('.day')){
   box.innerHTML='';
-  var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);
+  var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);ensureOlderMessagesButton(box);
   var initialFragment=document.createDocumentFragment();
   snap.docs.forEach(function(doc){var bubble=buildChatMessageBubble(doc);messageBubbleMap[doc.id]=bubble;initialFragment.appendChild(bubble);});
   box.appendChild(initialFragment);
