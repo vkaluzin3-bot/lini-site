@@ -7,6 +7,9 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="preload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" as="script" crossorigin>
+<link rel="preload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" as="script" crossorigin>
+<link rel="preload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" as="script" crossorigin>
 <meta name="theme-color" content="#f3f2ee">
 <title>Lini — мессенджер</title>
 <style>
@@ -2693,7 +2696,7 @@ input, textarea {
       };
       window.liniShowPushOnboarding=function(user){
         if(!user||!user.uid||!('Notification' in window))return;
-        if(Notification.permission==='granted'){window.liniEnablePush(true);return;}
+        if(Notification.permission==='granted'){setTimeout(function(){window.liniEnablePush(true);},4500);return;}
         if(Notification.permission==='denied')return;
         var key='lini_push_prompt_v1_'+user.uid;
         try{if(localStorage.getItem(key)==='done')return;}catch(e){}
