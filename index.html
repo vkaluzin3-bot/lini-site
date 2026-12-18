@@ -634,6 +634,18 @@ html.lini-auth-pending #liniBootLogo{display:flex!important}
    <div class="message-size-labels"><span>Меньше</span><span>Больше</span></div>
   </div>
 
+  <section class="settings-account" id="liniPushSettings" style="display:block;margin-bottom:18px">
+   <div class="settings-account-kicker">УВЕДОМЛЕНИЯ</div>
+   <div class="settings-account-title">Сообщения вне LINI</div>
+   <p>Разреши уведомления, чтобы получать новые сообщения, даже когда приложение закрыто.</p>
+   <button type="button" class="settings-logout" id="liniEnablePushBtn" onclick="window.liniEnablePush&&window.liniEnablePush()">Включить уведомления</button>
+   <p class="profile-hint" id="liniPushStatus" aria-live="polite">Пока уведомления не подключены.</p>
+   <div id="liniPushTokenWrap" style="display:none;margin-top:12px">
+    <p class="profile-hint">Тестовый токен устройства. Не публикуй его и не отправляй посторонним.</p>
+    <textarea id="liniPushToken" readonly rows="4" style="width:100%;box-sizing:border-box;border-radius:12px;padding:10px;font-size:11px;overflow-wrap:anywhere;resize:vertical"></textarea>
+    <button type="button" class="settings-logout" id="liniCopyPushTokenBtn" style="margin-top:8px">Скопировать токен</button>
+   </div>
+  </section>
   <section class="settings-account"><div><div class="settings-account-kicker">АККАУНТ</div><div class="settings-account-title">Завершить сеанс</div><p>Выйди из LINI на этом устройстве. Твои переписки останутся в аккаунте.</p></div><button type="button" class="settings-logout" onclick="liniLogout()"><span>↗</span> Выйти из аккаунта</button></section>
  </div>
  <nav class="bottom">
@@ -1969,7 +1981,8 @@ input, textarea {
       await load('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
       await Promise.all([
         load('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'),
-        load('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js')
+        load('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'),
+        load('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js')
       ]);
       if(!firebase.apps.length)firebase.initializeApp(config);
       window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
@@ -1980,6 +1993,39 @@ input, textarea {
       window.liniServerTimestamp=firebase.firestore.FieldValue.serverTimestamp;
       window.liniShowApp=showApp;
       window.liniSetAuthMessage=say;
+      window.liniEnablePush=async function(){
+        var status=document.getElementById('liniPushStatus'),wrap=document.getElementById('liniPushTokenWrap'),tokenBox=document.getElementById('liniPushToken'),button=document.getElementById('liniEnablePushBtn');
+        function setStatus(t,bad){if(status){status.textContent=t;status.style.color=bad?'#d36b62':'';}}
+        try{
+          if(!window.liniAuth||!window.liniAuth.currentUser){setStatus('Сначала войди в аккаунт LINI.',true);return;}
+          if(!('serviceWorker' in navigator)||!('Notification' in window)||!window.isSecureContext){setStatus('Этот браузер не поддерживает необходимые функции уведомлений.',true);return;}
+          if(!firebase.messaging||!firebase.messaging.isSupported||!(await firebase.messaging.isSupported())){setStatus('Firebase Messaging не поддерживается этим браузером.',true);return;}
+          if(button){button.disabled=true;button.textContent='Подключаем…';}
+          var permission=Notification.permission;
+          if(permission!=='granted')permission=await Notification.requestPermission();
+          if(permission!=='granted'){setStatus('Разрешение не выдано. Разреши уведомления в настройках iPhone.',true);return;}
+          var registration=await navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'});
+          await navigator.serviceWorker.ready;
+          var messaging=firebase.messaging();
+          var token=await messaging.getToken({vapidKey:"BPd9foF6r8b4l0JqWm5REz2idT7VyS35YbdbFT89xqT96n6cLNrAvzc343gVH4ej6jT33fEu499CN0kjR0cQFow",serviceWorkerRegistration:registration});
+          if(!token)throw new Error('Firebase не выдал токен устройства.');
+          window.liniPushToken=token;
+          if(tokenBox)tokenBox.value=token;
+          if(wrap)wrap.style.display='block';
+          setStatus('Уведомления разрешены. Токен устройства получен. Следующий этап — тестовая отправка из Firebase Console.');
+          if(button)button.textContent='Обновить токен устройства';
+        }catch(err){
+          console.error('LINI push setup:',err);
+          setStatus('Не удалось подключить уведомления: '+(err&&err.message?err.message:'ошибка'),true);
+        }finally{if(button)button.disabled=false;}
+      };
+      document.addEventListener('click',function(e){
+        if(e.target&&e.target.id==='liniCopyPushTokenBtn'){
+          var box=document.getElementById('liniPushToken');if(!box||!box.value)return;
+          if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(box.value).then(function(){var b=e.target;b.textContent='Скопировано';setTimeout(function(){b.textContent='Скопировать токен';},1800);}).catch(function(){box.select();document.execCommand('copy');});}
+          else{box.select();document.execCommand('copy');e.target.textContent='Скопировано';}
+        }
+      });
     }catch(e){document.documentElement.classList.remove('lini-auth-pending');authScreen.style.display='flex';authScreen.classList.remove('hidden');say('Не удалось загрузить Firebase. Проверь подключение и обнови страницу.',true);return;}
     form.addEventListener('submit',async function(e){
       e.preventDefault();var email=document.getElementById('authEmail').value.trim().toLowerCase();
