@@ -12,7 +12,7 @@ This gateway sends an FCM Web Push immediately after Lini successfully writes a 
 2. In the editor, replace the contents of `Code.gs` with the contents of this repository's `apps-script/Code.gs`. In Project Settings, enable **Show "appsscript.json" manifest file in editor**, then replace its contents with `apps-script/appsscript.json`.
 3. In Project Settings → Google Cloud Platform (GCP) Project → **Change project**, enter project number **332555890216** (the Firebase project's messaging sender ID / project number) and save. This connects the script to the Lini Firebase project.
 4. In Google Cloud Console for project `lini-a1bcf`, ensure **Cloud Firestore API** and **Firebase Cloud Messaging API** are enabled. The Google account that owns/runs the Apps Script must have permission to read Firestore and the **Firebase Cloud Messaging API Admin** role (or a broader existing Owner/Editor role).
-5. In Apps Script, run `doGet` once from the editor and approve the requested Google permissions. If prompted to review scopes, approve them. This authorizes the script owner's Google account, not Lini users.
+5. In Apps Script, select `authorizeGateway` in the function list and click **Run** once. Approve the requested Google permissions. The function checks that the script can reach the Firestore database. This authorizes the script owner's Google account, not Lini users.
 6. Click **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Anyone**, then deploy. Copy the URL ending in `/exec`.
 7. Send that `/exec` URL back to the Lini maintainer so it can be added to `window.LINI_PUSH_GATEWAY_URL` in `index.html`. Until this URL is configured, Lini will not call the gateway.
 
