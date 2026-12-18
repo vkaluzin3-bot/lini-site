@@ -3176,7 +3176,7 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
         var button=document.createElement('button');button.type='button';button.className='lini-message-search-result';
         var meta=document.createElement('small');meta.textContent=(b.classList.contains('mine')?'Вы':'Собеседник')+' · '+(b.querySelector('small')?.textContent||'');
         var body=document.createElement('span');body.textContent=(b.innerText||'').replace(/\s*(сейчас|\d{1,2}:\d{2})\s*$/,'').trim();
-        button.append(meta,body);button.onclick=function(){ui.wrap.remove();b.scrollIntoView({behavior:'smooth',block:'center'});b.classList.add('reply-target-flash');setTimeout(function(){b.classList.remove('reply-target-flash');},900);};results.appendChild(button);
+        button.append(meta,body);button.onclick=function(){ui.wrap.remove();var box=document.getElementById('messages');if(!box||!box.contains(b))return;requestAnimationFrame(function(){var boxRect=box.getBoundingClientRect(),bubbleRect=b.getBoundingClientRect();var targetTop=box.scrollTop+(bubbleRect.top-boxRect.top)-(box.clientHeight-b.offsetHeight)/2;box.scrollTo({top:Math.max(0,targetTop),behavior:'smooth'});b.classList.remove('reply-target-flash');void b.offsetWidth;b.classList.add('reply-target-flash');setTimeout(function(){b.classList.remove('reply-target-flash');},1400);});};results.appendChild(button);
       });
     }
     input.addEventListener('input',run);run();setTimeout(function(){input.focus();},80);
