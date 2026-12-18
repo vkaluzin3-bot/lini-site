@@ -1227,8 +1227,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var currentTime=document.createElement('span');currentTime.className='lini-audio-current';currentTime.textContent='0:00';
       var wave=document.createElement('button');wave.type='button';wave.className='lini-audio-wave';wave.setAttribute('aria-label','Перемотать голосовое сообщение');
       var seed=0;String(doc.id||'voice').split('').forEach(function(ch){seed=(seed*31+ch.charCodeAt(0))>>>0;});
-      var bars=[];for(var wi=0;wi<30;wi++){seed=(seed*1664525+1013904223)>>>0;var bar=document.createElement('i');bar.style.height=(4+(seed%13))+'px';wave.appendChild(bar);bars.push(bar);}      var totalTime=document.createElement('span');totalTime.className='lini-audio-total';totalTime.textContent=formatVoiceTime(Number(m.duration)||0);
+      var bars=[];for(var wi=0;wi<30;wi++){seed=(seed*1664525+1013904223)>>>0;var bar=document.createElement('i');bar.style.height=(4+(seed%13))+'px';wave.appendChild(bar);bars.push(bar);}      var totalTime=document.createElement('span');totalTime.className='lini-audio-total';
       function formatVoiceTime(value){var sec=Math.max(0,Math.floor(Number(value)||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+      totalTime.textContent=formatVoiceTime(Number(m.duration)||0);
       function syncVoicePlayer(){
         var duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:(Number(m.duration)||0);
         var current=Number(audio.currentTime)||0,progress=duration>0?Math.max(0,Math.min(1,current/duration)):0;
@@ -5494,7 +5495,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   var CLOUD_NAME='owjeof9n',UPLOAD_PRESET='lini_uploads';
   var recorder=null,stream=null,chunks=[],startedAt=0,recordTimer=null,autoStopTimer=null,busy=false;
   var recordingState='idle',pendingBlob=null,pendingDuration=0,previewAudio=null,previewUrl=null;
-  var audioContext=null,analyser=null,sourceNode=null,waveBars=[],visualizerData=null,discardRequested=false;
+  var audioContext=null,analyser=null,sourceNode=null,waveBars=[],visualizerData=null,discardRequested=false,requestGeneration=0;
   var button=document.getElementById('voiceRecordButton');
   var composer=document.querySelector('#chatScreen .composer');
   var panel=null;
@@ -5674,7 +5675,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
     }catch(err){placeholder.remove();throw err;}
   }
   function resetVoiceUI(){
-    clearTimers();stopVisualizer();stopTracks();
+    requestGeneration++;clearTimers();stopVisualizer();stopTracks();
     if(previewAudio){try{previewAudio.pause();previewAudio.src='';}catch(e){}previewAudio=null;}
     if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
     pendingBlob=null;pendingDuration=0;chunks=[];recorder=null;discardRequested=false;recordingState='idle';busy=false;
@@ -5713,19 +5714,26 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       alert('Не удалось отправить голосовое: '+e.message);
     }
   }
-  async function startRecording(){
+  async function startRecording(requestToken){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('Запись аудио не поддерживается этим браузером. Открой Lini в Safari.');
     if(!composer)throw new Error('Не найдена строка ввода сообщения.');
     var input=document.getElementById('messageInput');if(input)input.blur();
     setPanelState('starting');
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    var acquiredStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(requestToken!==requestGeneration||recordingState!=='starting'){
+      acquiredStream.getTracks().forEach(function(track){try{track.stop();}catch(e){}});
+      return;
+    }
+    stream=acquiredStream;
     var preferred=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'];
     var mime=preferred.find(function(type){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type);});
     recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
     chunks=[];discardRequested=false;
     recorder.ondataavailable=function(event){if(event.data&&event.data.size)chunks.push(event.data);};
     recorder.onerror=function(){
-      discardRequested=true;clearTimers();stopTracks();stopVisualizer();resetVoiceUI();
+      discardRequested=true;clearTimers();
+      try{if(recorder&&recorder.state==='recording')recorder.stop();else resetVoiceUI();}
+      catch(e){resetVoiceUI();}
       alert('Во время записи произошла ошибка.');
     };
     recorder.onstop=function(){
@@ -5767,14 +5775,16 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
     if(recordingState==='recording'){stopRecording();return;}
     if(recordingState==='preview'||recordingState==='uploading'||recordingState==='starting')return;
     busy=true;if(button)button.disabled=true;
-    try{await startRecording();}
+    var requestToken=++requestGeneration;
+    try{await startRecording(requestToken);}
     catch(error){resetVoiceUI();alert('Не удалось включить микрофон: '+error.message);}
     finally{if(recordingState!=='idle')busy=false;if(button)button.disabled=false;}
   };
   window.addEventListener('pagehide',function(){
     discardRequested=true;clearTimers();
-    if(recorder&&recorder.state==='recording'){try{recorder.stop();}catch(e){}}
-    resetVoiceUI();
+    if(recorder&&recorder.state==='recording'){
+      try{recorder.stop();}catch(e){resetVoiceUI();}
+    }else resetVoiceUI();
   });
 })();
 </script>
