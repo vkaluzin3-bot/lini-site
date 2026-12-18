@@ -4,6 +4,9 @@
 <script>document.documentElement.classList.add('lini-auth-pending');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com">
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="theme-color" content="#f3f2ee">
 <title>Lini — мессенджер</title>
 <style>
@@ -1371,16 +1374,18 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
   var startX=0, startY=0, tracking=false;
   chat.addEventListener('touchstart',function(e){
     if(!chat.classList.contains('active') || !e.touches || e.touches.length!==1) return;
+    var target=e.target;
+    var onMessage=!!(target&&target.closest&&target.closest('#messages .bubble[data-message-id]'));
     var t=e.touches[0];
     startX=t.clientX; startY=t.clientY;
-    tracking=startX<=32;
+    tracking=!onMessage&&startX<=64;
   },{passive:true});
   chat.addEventListener('touchend',function(e){
     if(!tracking || !e.changedTouches || !e.changedTouches.length) return;
     var t=e.changedTouches[0];
     var dx=t.clientX-startX, dy=Math.abs(t.clientY-startY);
     tracking=false;
-    if(dx>95 && dy<75) closeChat();
+    if(dx>70 && dy<85) closeChat();
   },{passive:true});
   chat.addEventListener('touchcancel',function(){tracking=false;},{passive:true});
   var send=document.querySelector('.composer .send');
@@ -2313,6 +2318,12 @@ input, textarea {
     appId:"1:332555890216:web:a2fb9d3705cd1c45444f1d"
   };
   function load(src){return new Promise(function(resolve,reject){var x=document.createElement('script'),done=false,timer=setTimeout(function(){if(done)return;done=true;x.onload=x.onerror=null;if(x.parentNode)x.parentNode.removeChild(x);reject(new Error('Firebase load timeout'));},12000);x.onload=function(){if(done)return;done=true;clearTimeout(timer);resolve();};x.onerror=function(){if(done)return;done=true;clearTimeout(timer);reject(new Error('Firebase network error'));};x.src=src;document.head.appendChild(x);});}
+  var messagingSdkPromise=null;
+  function ensureMessagingSdk(){
+    if(firebase.messaging)return Promise.resolve();
+    if(!messagingSdkPromise){messagingSdkPromise=load('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js').catch(function(err){messagingSdkPromise=null;throw err;});}
+    return messagingSdkPromise;
+  }
   document.addEventListener('DOMContentLoaded',async function(){
     var message=document.getElementById('authMessage'),form=document.getElementById('authForm');
     var submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword');
@@ -2340,8 +2351,7 @@ input, textarea {
       await load('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
       await Promise.all([
         load('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'),
-        load('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'),
-        load('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js')
+        load('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js')
       ]);
       if(!firebase.apps.length)firebase.initializeApp(config);
       window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
@@ -2366,6 +2376,7 @@ input, textarea {
           }
           if(permission!=='granted'){setStatus('Разрешение не выдано. Его можно включить в настройках iPhone.',true);return;}
           var intro=document.getElementById('liniPushIntro');if(intro)intro.style.display='none';
+          await ensureMessagingSdk();
           if(!firebase.messaging||!firebase.messaging.isSupported||!(await firebase.messaging.isSupported())){if(!silent)setStatus('Уведомления не поддерживаются этим браузером. На iPhone сначала добавь LINI на экран «Домой».',true);return;}
           if(button){button.disabled=true;button.textContent='Подключаем…';}
           var registration=await navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'});
@@ -3374,8 +3385,8 @@ body.lini-theme-teal #chatScreen #messages[data-wallpaper="night"]{
     if(!start||!active||!e.touches||!e.touches.length)return;
     var t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
     if(!locked){
-      if(Math.abs(dy)>9&&Math.abs(dy)>Math.abs(dx)*1.12){reset();return;}
-      if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy)*1.12)return;
+      if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.08){reset();return;}
+      if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy)*1.08)return;
       var mine=active.classList.contains('mine');
       if(mine?dx<0:dx>0){reset();return;}
       locked=true;
@@ -3389,8 +3400,8 @@ body.lini-theme-teal #chatScreen #messages[data-wallpaper="night"]{
   box.addEventListener('touchend',function(e){
     if(!start||!active||!e.changedTouches||!e.changedTouches.length){reset();return;}
     var t=e.changedTouches[0],dx=t.clientX-start.x,dy=Math.abs(t.clientY-start.y);
-    var mine=active.classList.contains('mine'),valid=mine?dx>=72:dx<=-72,target=active;
-    if(valid&&dy<55&&typeof window.liniReplyToMessage==='function')window.liniReplyToMessage(target);
+    var mine=active.classList.contains('mine'),valid=mine?dx>=52:dx<=-52,target=active;
+    if(valid&&dy<65&&typeof window.liniReplyToMessage==='function')window.liniReplyToMessage(target);
     reset();
   },{passive:true});
   box.addEventListener('touchcancel',reset,{passive:true});
