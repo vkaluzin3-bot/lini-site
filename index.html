@@ -1043,7 +1043,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         button.textContent='Предыдущие сообщения';button.disabled=false;
         return;
       }
-      var cursorSnap=await db.collection('chats').doc(chatId).collection('messages').doc(oldest.dataset.messageId).get({source:'server'});
+      var cursorSnap=await db.collection('chats').doc(chatId).collection('messages').doc(oldest.dataset.messageId).get();
       if(activeChatId!==chatId)return;
       if(!cursorSnap.exists)throw new Error('Не удалось найти границу истории. Повтори загрузку.');
       var olderQuery=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').endBefore(cursorSnap).limitToLast(50);
