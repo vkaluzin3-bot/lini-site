@@ -1203,12 +1203,13 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function buildChatMessageBubble(doc){
     if(activeChatId&&isMessageHiddenForMe(activeChatId,doc.id))return null;
     var m=doc.data()||{},b=document.createElement('div');
-    b.className='bubble'+(m.senderId===uid?' mine':'');
-    b.dataset.messageId=doc.id;b.dataset.senderId=m.senderId||'';b.dataset.messageType=m.type||'text';b.dataset.messageText=m.text||'';
+    var deletedForEveryone=m.text==='__LINI_DELETED_FOR_EVERYONE__';
+    b.className='bubble'+(m.senderId===uid?' mine':'')+(deletedForEveryone?' message-deleted':'');
+    b.dataset.messageId=doc.id;b.dataset.senderId=m.senderId||'';b.dataset.messageType=deletedForEveryone?'deleted':(m.type||'text');b.dataset.messageText=deletedForEveryone?'Сообщение удалено':(m.text||'');
     b.dataset.createdAtMs=m.createdAt&&m.createdAt.toMillis?String(m.createdAt.toMillis()):(m.createdAt&&typeof m.createdAt.seconds==='number'?String(m.createdAt.seconds*1000):String(m.createdAtMillis||0));
     b.dataset.renderSignature=messageRenderSignature(m);
-    if(m.forwardedFrom){var forwarded=document.createElement('div');forwarded.className='message-forwarded-label';var originalName=m.forwardedFrom.senderName||'';if(!originalName){var originalId=m.forwardedFrom.senderId||'',originalProfile=profileCache[originalId]||contactProfileCache[originalId]||{};originalName=originalId===uid?'Вы':(originalProfile.displayName||originalProfile.username||(originalId===activeOther?el('chatTitle').textContent:'Собеседник'));}safeText(forwarded,originalName==='Вы'?'Переслано вами':'Переслано от '+originalName);b.appendChild(forwarded);}
-    if(m.replyTo){
+    if(!deletedForEveryone&&m.forwardedFrom){var forwarded=document.createElement('div');forwarded.className='message-forwarded-label';var originalName=m.forwardedFrom.senderName||'';if(!originalName){var originalId=m.forwardedFrom.senderId||'',originalProfile=profileCache[originalId]||contactProfileCache[originalId]||{};originalName=originalId===uid?'Вы':(originalProfile.displayName||originalProfile.username||(originalId===activeOther?el('chatTitle').textContent:'Собеседник'));}safeText(forwarded,originalName==='Вы'?'Переслано вами':'Переслано от '+originalName);b.appendChild(forwarded);}
+    if(!deletedForEveryone&&m.replyTo){
       var quote=document.createElement('div');quote.className='message-reply-quote';quote.dataset.replyTarget=m.replyTo.messageId||'';
       var bar=document.createElement('span');bar.className='message-reply-bar';
       var meta=document.createElement('div');meta.className='message-reply-meta';safeText(meta,m.replyTo.senderName||'Сообщение');
@@ -1217,7 +1218,13 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       quote.addEventListener('click',function(){var target=document.querySelector('#messages .bubble[data-message-id="'+(m.replyTo.messageId||'')+'"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('reply-target-flash');setTimeout(function(){target.classList.remove('reply-target-flash');},900);}});
       b.appendChild(quote);
     }
-    if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}
+    if(deletedForEveryone){
+      var deletedLabel=document.createElement('span');
+      deletedLabel.className='deleted-message-label';
+      deletedLabel.textContent='Сообщение удалено';
+      b.appendChild(deletedLabel);
+    }
+    else if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}
     else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';var imageWidth=Number(m.imageWidth)||0,imageHeight=Number(m.imageHeight)||0;if(imageWidth>0&&imageHeight>0&&imageWidth<=12000&&imageHeight<=12000){img.width=imageWidth;img.height=imageHeight;img.style.aspectRatio=imageWidth+'/'+imageHeight;}else{img.style.aspectRatio='4 / 3';}img.onload=function(){if(img.naturalWidth&&img.naturalHeight)img.style.aspectRatio=img.naturalWidth+'/'+img.naturalHeight;img.classList.add('lini-image-ready');};img.onerror=function(){img.classList.add('lini-image-error');};img.src=m.imageUrl;img.alt='Фотография';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';b.classList.add('photo-message');b.appendChild(img);}
     else if(m.type==='audio'&&m.audioUrl){
       b.classList.add('voice-message');
@@ -1423,14 +1430,27 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(!snap.exists||snap.data().senderId!==uid)throw new Error('Можно редактировать только свои сообщения.');
     await ref.update({text:newText.trim(),editedAt:firebase.firestore.FieldValue.serverTimestamp()});
   };
+  var LINI_DELETED_MESSAGE_MARKER='__LINI_DELETED_FOR_EVERYONE__';
   window.liniDeleteMessageForEveryone=async function(messageId,chatId){
     if(!uid||!messageId||!chatId)throw new Error('Не удалось определить сообщение.');
     var ref=messageCollectionFor(chatId).doc(messageId),snap=await ref.get();
     if(!snap.exists)return;
-    if((snap.data()||{}).senderId!==uid)throw new Error('Удалить у всех можно только своё сообщение.');
-    await ref.delete();
+    var messageData=snap.data()||{};
+    if(messageData.senderId!==uid)throw new Error('Удалить у всех можно только своё сообщение.');
+    if(messageData.text===LINI_DELETED_MESSAGE_MARKER)return;
+    // Firestore rules currently deny document deletes. Editing a message is allowed,
+    // so replace its visible content with a private tombstone using the same update path.
+    await ref.update({
+      text:LINI_DELETED_MESSAGE_MARKER,
+      editedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
     var rows=readChatMessageCache(chatId),merged=Object.create(null);
-    rows.forEach(function(row){if(row.id!==messageId)merged[row.id]=row;});
+    rows.forEach(function(row){
+      if(row.id===messageId)merged[row.id]=Object.assign({},row,{
+        text:LINI_DELETED_MESSAGE_MARKER,type:'deleted',imageUrl:''
+      });
+      else merged[row.id]=row;
+    });
     writeChatMessageCache(chatId,merged);
   };
   window.LINI_PUSH_GATEWAY_URL=window.LINI_PUSH_GATEWAY_URL||"https://script.google.com/macros/s/AKfycbzqd6x0N5ZVGuJlWV4_BkSkB70GbEKwUpSwtpZz0sVQisHnjJIfAkBjwn0fLIAkT66V/exec";
@@ -2391,7 +2411,12 @@ input, textarea {
     if(mode==='everyone'){
       if(!messageId||!chatId||typeof window.liniDeleteMessageForEveryone!=='function'){alert('Не удалось удалить сообщение на сервере.');return;}
       var actionButtons=document.querySelectorAll('.message-actions [data-action]');actionButtons.forEach(function(button){button.disabled=true;});
-      window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){bubble.remove();closeMessageActions();}).catch(function(err){alert('Не удалось удалить у всех: '+(err.message||err));closeMessageActions();});
+      window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){
+        bubble.classList.add('message-deleted');
+        bubble.dataset.messageType='deleted';bubble.dataset.messageText='Сообщение удалено';
+        bubble.innerHTML='<span class="deleted-message-label">Сообщение удалено</span>';
+        closeMessageActions();
+      }).catch(function(err){alert('Не удалось удалить у всех: '+(err.message||err));closeMessageActions();});
       return;
     }
     if(!messageId||!chatId||typeof window.liniHideMessageForMe!=='function'){alert('Не удалось сохранить удаление.');return;}
@@ -2400,6 +2425,7 @@ input, textarea {
   }
   function showMessageActions(message){
     closeMessageActions();
+    if(!message||message.dataset.messageType==='deleted')return;
     activeMessage=message;
     var overlay=document.createElement('div');
     overlay.className='message-actions-backdrop';
@@ -5856,6 +5882,55 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
     width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
   }
 }
+</style>
+
+
+<style id="lini-clean-photo-bubbles-v1">
+/* Photos are previews, not cards inside a second colored card. */
+.app.chat-open #chatScreen.active #messages .bubble.photo-message{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  align-self:flex-start!important;
+  width:fit-content!important;max-width:min(78%,300px)!important;
+  min-width:0!important;height:auto!important;min-height:0!important;
+  padding:0!important;margin-top:3px!important;
+  overflow:visible!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:var(--ink)!important;
+}
+.app.chat-open #chatScreen.active #messages .bubble.photo-message.mine{
+  align-self:flex-end!important;
+}
+.app.chat-open #chatScreen.active #messages .bubble.photo-message img.lini-message-image{
+  display:block!important;flex:none!important;
+  width:min(280px,72vw)!important;
+  height:auto!important;aspect-ratio:4/3!important;
+  min-height:0!important;max-width:100%!important;max-height:215px!important;
+  object-fit:contain!important;object-position:center!important;
+  margin:0!important;padding:0!important;
+  border:0!important;border-radius:15px!important;
+  outline:0!important;box-shadow:none!important;
+  background:transparent!important;
+}
+.app.chat-open #chatScreen.active #messages .bubble.photo-message small{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  gap:4px!important;width:100%!important;
+  padding:0 4px!important;margin-top:6px!important;
+  color:var(--ink)!important;opacity:.72!important;
+  background:transparent!important;
+}
+/* A removed message remains as a quiet synchronized marker, with no old media. */
+.app.chat-open #chatScreen.active #messages .bubble.message-deleted{
+  display:block!important;flex:0 0 auto!important;
+  width:fit-content!important;max-width:78%!important;min-width:0!important;
+  padding:10px 14px!important;border-radius:14px!important;
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent)!important;
+  background:color-mix(in srgb,var(--surface) 66%,transparent)!important;
+  box-shadow:none!important;color:var(--muted)!important;
+  font-size:12px!important;font-style:italic!important;line-height:1.35!important;
+}
+.app.chat-open #chatScreen.active #messages .bubble.message-deleted small{display:none!important}
+.app.chat-open #chatScreen.active #messages .bubble.message-deleted .deleted-message-label{display:block!important}
 </style>
 
 </body></html>
