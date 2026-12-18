@@ -2467,7 +2467,9 @@ input, textarea {
   window.sendPhoto=async function(picker){
     var file=picker.files&&picker.files[0];if(!file)return;
     var chatScreen=document.getElementById('chatScreen');var chatId=(window.liniGetActiveChatId&&window.liniGetActiveChatId())||window.liniActiveChatId||(chatScreen&&chatScreen.dataset.chatId)||null;
-    var input=document.getElementById('messageInput'),preview=null,previewUrl=null;
+    var input=document.getElementById('messageInput'),preview=null,previewUrl=null,messageId=null;
+    if(picker.dataset.liniSending==='1')return;
+    picker.dataset.liniSending='1';
     try{
       if(!chatId)throw new Error('Сначала открой диалог.');
       if(!file.type.startsWith('image/'))throw new Error('Выбери изображение.');
@@ -2478,14 +2480,15 @@ input, textarea {
       var small=await compressImage(file,1400,1500*1024);
       var url=await uploadImage(small);
       var chatRef=window.liniDb.collection('chats').doc(chatId);
-      var messageRef=chatRef.collection('messages').doc();
+      var messageRef=chatRef.collection('messages').doc();messageId=messageRef.id;preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());if(typeof messageBubbleMap!=='undefined')messageBubbleMap[messageId]=preview;
       var now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
       batch.set(messageRef,{senderId:window.liniAuth.currentUser.uid,type:'image',imageUrl:url,fileName:file.name||'photo',createdAt:now});
       batch.update(chatRef,{lastMessage:'📷 Фото',lastSenderId:window.liniAuth.currentUser.uid,updatedAt:now,lastMessageAt:now});
       await batch.commit();
+      if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.textContent='Отправлено';}
       if(window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
-    }catch(err){if(preview)preview.remove();alert('Не удалось отправить фото: '+err.message);}
-    finally{if(previewUrl)URL.revokeObjectURL(previewUrl);picker.value='';if(input)input.focus({preventScroll:true});}
+    }catch(err){if(preview)preview.remove();if(messageId&&typeof messageBubbleMap!=='undefined')delete messageBubbleMap[messageId];alert('Не удалось отправить фото: '+err.message);}
+    finally{if(previewUrl)URL.revokeObjectURL(previewUrl);picker.value='';picker.dataset.liniSending='0';if(input)input.focus({preventScroll:true});}
   };
 })();
 </script>
