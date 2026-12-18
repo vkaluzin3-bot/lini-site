@@ -1166,7 +1166,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(m.reactions&&typeof m.reactions==='object')Object.keys(m.reactions).forEach(function(key){if(typeof m.reactions[key]==='string')reactions[key]=m.reactions[key];});
     var images=Array.isArray(m.images)?m.images.filter(function(item){return item&&typeof item.url==='string'&&item.url.indexOf('data:')!==0;}).slice(0,12).map(function(item){return {url:item.url,width:Number(item.width)||0,height:Number(item.height)||0,fileName:typeof item.fileName==='string'?item.fileName:'photo'};}):[];
     var imageUrl=typeof m.imageUrl==='string'&&m.imageUrl.indexOf('data:')!==0?m.imageUrl:(images[0]&&images[0].url||'');
-    return {id:id,senderId:m.senderId||'',text:typeof m.text==='string'?m.text:'',type:m.type||'text',imageUrl:imageUrl,images:images,replyTo:reply,forwardedFrom:m.forwardedFrom||null,reactions:reactions,createdAtMillis:cachedMessageMillis(m)};
+    return {id:id,senderId:m.senderId||'',text:typeof m.text==='string'?m.text:'',type:m.type||'text',imageUrl:imageUrl,images:images,audioUrl:typeof m.audioUrl==='string'?m.audioUrl:'',duration:Number(m.duration)||0,mimeType:typeof m.mimeType==='string'?m.mimeType:'',replyTo:reply,forwardedFrom:m.forwardedFrom||null,reactions:reactions,createdAtMillis:cachedMessageMillis(m)};
   }
   function writeChatMessageCache(chatId,merged){
     var rows=Object.keys(merged).map(function(id){return merged[id];});
@@ -1207,7 +1207,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
   function buildChatMessageBubble(doc){
     if(activeChatId&&isMessageHiddenForMe(activeChatId,doc.id))return null;
-    var m=doc.data()||{},b=document.createElement('div');
+    var m=doc.data()||{};
+    if(m.type==='audio'&&!m.audioUrl)return null;
+    var b=document.createElement('div');
     var deletedForEveryone=m.text==='__LINI_DELETED_FOR_EVERYONE__';
     b.className='bubble'+(m.senderId===uid?' mine':'')+(deletedForEveryone?' message-deleted':'');
     b.dataset.messageId=doc.id;b.dataset.senderId=m.senderId||'';b.dataset.messageType=deletedForEveryone?'deleted':(m.type||'text');b.dataset.messageText=deletedForEveryone?'Сообщение удалено':(m.text||'');
@@ -2854,14 +2856,43 @@ input, textarea {
     return result.secure_url;
   }
 
+  var LINI_AVATAR_CACHE_NAME='lini-avatar-binary-v1';
+  var liniAvatarLoads=Object.create(null);
   window.liniApplyAvatar=function(element,url){
     if(!element||!url)return;
-    element.style.backgroundImage='url("'+String(url).replace(/"/g,'%22')+'")';
+    url=String(url);
+    element.dataset.liniAvatarUrl=url;
+    element.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';
     element.style.backgroundSize='cover';
     element.style.backgroundPosition='center';
     element.style.backgroundRepeat='no-repeat';
     element.style.color='transparent';
     element.textContent='';
+    if(!('caches' in window)||typeof fetch!=='function'||!window.URL||!URL.createObjectURL)return;
+    function applyBlob(blob){
+      if(!blob||!element.isConnected||element.dataset.liniAvatarUrl!==url)return;
+      try{
+        var old=element.dataset.liniAvatarObjectUrl;
+        if(old){URL.revokeObjectURL(old);delete element.dataset.liniAvatarObjectUrl;}
+        var localUrl=URL.createObjectURL(blob);
+        element.dataset.liniAvatarObjectUrl=localUrl;
+        element.style.backgroundImage='url("'+localUrl+'")';
+      }catch(e){}
+    }
+    var load=liniAvatarLoads[url];
+    if(!load){
+      load=caches.open(LINI_AVATAR_CACHE_NAME).then(async function(cache){
+        var cached=await cache.match(url);
+        if(cached)return cached.blob();
+        var response=await fetch(url,{mode:'cors',credentials:'omit',cache:'force-cache'});
+        if(!response.ok||response.type==='opaque')throw new Error('Avatar cache fetch failed');
+        await cache.put(url,response.clone());
+        return response.blob();
+      }).catch(function(){return null;});
+      liniAvatarLoads[url]=load;
+      load.finally(function(){if(liniAvatarLoads[url]===load)delete liniAvatarLoads[url];});
+    }
+    load.then(applyBlob);
   };
 
   window.changeProfileAvatar=async function(picker){
@@ -6125,4 +6156,47 @@ body.lini-theme-rose #chatScreen #messages .bubble.voice-message.mine .message-s
 body.lini-theme-rose #chatScreen #messages .bubble.voice-message.mine .message-status.is-read{color:#ffc0df!important}
 body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-status{color:#effffc!important}
 body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-status.is-read{color:#9bfff0!important}
+</style>
+
+<style id="lini-single-row-composer-voice-cache-fix-v2">
+/* The reply preview floats above the dock. All four controls belong to one centered row. */
+.app.chat-open #chatScreen.active .composer:not(.voice-mode){
+  display:grid!important;
+  grid-template-columns:36px minmax(0,1fr) 38px 38px!important;
+  grid-template-rows:40px!important;
+  grid-template-areas:"attach input send voice"!important;
+  align-items:center!important;
+  align-content:center!important;
+  justify-items:stretch!important;
+  column-gap:7px!important;row-gap:0!important;
+  box-sizing:border-box!important;
+  height:52px!important;min-height:52px!important;
+  padding:5px 6px!important;margin:0!important;
+}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.attach,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>#messageInput,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.send,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.voice-record{
+  align-self:center!important;justify-self:stretch!important;
+  margin-top:0!important;margin-bottom:0!important;transform:none!important;
+}
+/* Match voice receipts to the exact slim dimensions and stroke used by every other bubble. */
+#chatScreen #messages .bubble.voice-message.mine .message-status{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:19px!important;height:13px!important;min-width:0!important;
+  margin:0 0 0 5px!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  vertical-align:-2px!important;letter-spacing:0!important;line-height:0!important;
+  font:inherit!important;opacity:.72!important;color:currentColor!important;
+  text-shadow:none!important;filter:none!important;box-shadow:none!important;
+}
+#chatScreen #messages .bubble.voice-message.mine .message-status[title="Отправлено"]{width:12px!important}
+#chatScreen #messages .bubble.voice-message.mine .message-status svg{
+  display:block!important;width:100%!important;height:100%!important;overflow:visible!important;
+  stroke:currentColor!important;stroke-width:2.15!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;fill:none!important;opacity:1!important;
+}
+#chatScreen #messages .bubble.voice-message.mine .message-status.is-read{
+  opacity:1!important;text-shadow:none!important;
+}
 </style>
