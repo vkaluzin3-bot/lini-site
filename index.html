@@ -1219,7 +1219,41 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     }
     if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}
     else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';var imageWidth=Number(m.imageWidth)||0,imageHeight=Number(m.imageHeight)||0;if(imageWidth>0&&imageHeight>0&&imageWidth<=12000&&imageHeight<=12000){img.width=imageWidth;img.height=imageHeight;img.style.aspectRatio=imageWidth+'/'+imageHeight;}else{img.style.aspectRatio='4 / 3';}img.onload=function(){if(img.naturalWidth&&img.naturalHeight)img.style.aspectRatio=img.naturalWidth+'/'+img.naturalHeight;img.classList.add('lini-image-ready');};img.onerror=function(){img.classList.add('lini-image-error');};img.src=m.imageUrl;img.alt='Фотография';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';b.classList.add('photo-message');b.appendChild(img);}
-    else if(m.type==='audio'&&m.audioUrl){var audio=document.createElement('audio');audio.className='lini-voice-player';audio.controls=true;audio.preload='metadata';audio.src=m.audioUrl;audio.setAttribute('aria-label','Голосовое сообщение');b.classList.add('voice-message');b.appendChild(audio);}
+    else if(m.type==='audio'&&m.audioUrl){
+      b.classList.add('voice-message');
+      var audio=new Audio(m.audioUrl);audio.preload='metadata';
+      var player=document.createElement('div');player.className='lini-audio-card';
+      var play=document.createElement('button');play.type='button';play.className='lini-audio-play';play.setAttribute('aria-label','Воспроизвести голосовое');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>';
+      var currentTime=document.createElement('span');currentTime.className='lini-audio-current';currentTime.textContent='0:00';
+      var wave=document.createElement('button');wave.type='button';wave.className='lini-audio-wave';wave.setAttribute('aria-label','Перемотать голосовое сообщение');
+      var seed=0;String(doc.id||'voice').split('').forEach(function(ch){seed=(seed*31+ch.charCodeAt(0))>>>0;});
+      var bars=[];for(var wi=0;wi<30;wi++){seed=(seed*1664525+1013904223)>>>0;var bar=document.createElement('i');bar.style.height=(4+(seed%13))+'px';wave.appendChild(bar);bars.push(bar);}      var totalTime=document.createElement('span');totalTime.className='lini-audio-total';totalTime.textContent=formatVoiceTime(Number(m.duration)||0);
+      function formatVoiceTime(value){var sec=Math.max(0,Math.floor(Number(value)||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+      function syncVoicePlayer(){
+        var duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:(Number(m.duration)||0);
+        var current=Number(audio.currentTime)||0,progress=duration>0?Math.max(0,Math.min(1,current/duration)):0;
+        currentTime.textContent=formatVoiceTime(current);totalTime.textContent=formatVoiceTime(duration);
+        bars.forEach(function(node,index){node.classList.toggle('is-played',index/ bars.length<progress);});
+        play.innerHTML=audio.paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
+        play.setAttribute('aria-label',audio.paused?'Воспроизвести голосовое':'Приостановить голосовое');
+      }
+      play.addEventListener('click',function(e){
+        e.stopPropagation();
+        if(audio.paused){
+          if(window.liniActiveVoiceAudio&&window.liniActiveVoiceAudio!==audio)window.liniActiveVoiceAudio.pause();
+          window.liniActiveVoiceAudio=audio;
+          var result=audio.play();if(result&&typeof result.catch==='function')result.catch(function(){play.setAttribute('aria-label','Не удалось воспроизвести');});
+        }else audio.pause();
+      });
+      wave.addEventListener('click',function(e){
+        e.stopPropagation();if(!Number.isFinite(audio.duration)||audio.duration<=0)return;
+        var rect=wave.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));audio.currentTime=ratio*audio.duration;
+        if(audio.paused){if(window.liniActiveVoiceAudio&&window.liniActiveVoiceAudio!==audio)window.liniActiveVoiceAudio.pause();window.liniActiveVoiceAudio=audio;audio.play().catch(function(){});}
+      });
+      ['loadedmetadata','durationchange','timeupdate','play','pause','ended'].forEach(function(eventName){audio.addEventListener(eventName,syncVoicePlayer);});
+      audio.addEventListener('ended',function(){if(window.liniActiveVoiceAudio===audio)window.liniActiveVoiceAudio=null;});
+      player.appendChild(play);player.appendChild(currentTime);player.appendChild(wave);player.appendChild(totalTime);b.appendChild(player);syncVoicePlayer();
+    }
     else{b.appendChild(document.createTextNode('[Вложение]'));}
     var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);
     if(m.senderId===uid&&activeChatId!==SAVED_CHAT_ID){var receipt=document.createElement('span');receipt.className='message-status';if(activeReceiptCache.ready)applyReceiptStatus(receipt,Number(b.dataset.createdAtMs||0),activeReceiptCache);else receipt.style.visibility='hidden';small.appendChild(receipt);}
@@ -5310,105 +5344,438 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 </style>
 
 
-<style id="lini-voice-message-ui-v2">
-/* Four controls share one row. The mic never falls below the input, including with iOS keyboard open. */
-.app.chat-open #chatScreen.active .composer,
-.app.chat-open #chatScreen.active .composer.has-reply{
-  grid-template-columns:36px minmax(0,1fr) 38px 38px!important;
-  grid-template-rows:42px!important;
-  grid-template-areas:"attach input send voice"!important;
+<style id="lini-voice-message-ui-v3">
+/* Voice recording / preview dock */
+.app.chat-open #chatScreen.active .composer.voice-mode{
+  display:block!important;position:absolute!important;
+  height:62px!important;min-height:62px!important;max-height:62px!important;
+  padding:0!important;overflow:visible!important;
+  grid-template-columns:none!important;grid-template-rows:none!important;
+  grid-template-areas:none!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
 }
-.app.chat-open #chatScreen.active .composer .voice-record{
-  grid-area:voice!important;
+.app.chat-open #chatScreen.keyboard-open.active .composer.voice-mode{bottom:0!important}
+.app.chat-open #chatScreen.active .composer.voice-mode>:not(.lini-voice-panel){display:none!important}
+.app.chat-open #chatScreen.active .composer .lini-voice-panel{
+  position:absolute!important;inset:0!important;z-index:45!important;
+  display:grid!important;grid-template-columns:38px minmax(0,1fr) 42px!important;
+  align-items:center!important;gap:8px!important;
+  width:100%!important;height:62px!important;min-height:62px!important;
+  box-sizing:border-box!important;padding:6px 8px!important;margin:0!important;
+  border:1px solid color-mix(in srgb,var(--line) 95%,transparent)!important;
+  border-radius:31px!important;
+  background:color-mix(in srgb,var(--surface) 88%,var(--paper))!important;
+  color:var(--ink)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.45)!important;
+  backdrop-filter:blur(24px) saturate(1.45)!important;
+  box-shadow:0 7px 23px rgba(0,0,0,.15)!important;
+  pointer-events:auto!important;touch-action:none!important;
+}
+.lini-voice-panel button{
   display:grid!important;place-items:center!important;
-  box-sizing:border-box!important;
-  width:38px!important;height:38px!important;
-  min-width:38px!important;min-height:38px!important;
-  padding:0!important;margin:0!important;flex:none!important;
-  border:1px solid color-mix(in srgb,var(--line) 90%,transparent)!important;
-  border-radius:50%!important;
-  background:color-mix(in srgb,var(--lime) 9%,var(--surface))!important;
-  color:var(--muted)!important;
-  font-size:0!important;line-height:0!important;
-  box-shadow:none!important;
-  touch-action:manipulation!important;
+  box-sizing:border-box!important;padding:0!important;margin:0!important;
+  border:0!important;outline:0!important;background:transparent!important;
+  box-shadow:none!important;touch-action:manipulation!important;
   -webkit-tap-highlight-color:transparent!important;
-  transition:background .18s,color .18s,transform .18s!important;
 }
-.app.chat-open #chatScreen.active .composer .voice-record svg{
-  display:block!important;width:18px!important;height:18px!important;
-  overflow:visible!important;flex:none!important;
+.lini-voice-panel svg{display:block!important;width:19px!important;height:19px!important;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lini-voice-panel .lini-voice-cancel{
+  width:36px!important;height:40px!important;border-radius:14px!important;
+  color:#e47f79!important;background:color-mix(in srgb,#e47f79 9%,transparent)!important;
 }
-.app.chat-open #chatScreen.active .composer .voice-record .voice-mic-icon{
-  fill:none!important;stroke:currentColor!important;
-  stroke-width:1.65!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+.lini-voice-panel .lini-voice-cancel svg{width:18px!important;height:18px!important}
+.lini-voice-panel .lini-voice-main{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  min-width:0!important;height:100%!important;overflow:hidden!important;
 }
-.app.chat-open #chatScreen.active .composer .voice-record .voice-stop-icon{
-  fill:currentColor!important;stroke:none!important;
+.lini-voice-panel .lini-voice-live-dot{
+  display:block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;
+  background:#e47f79;box-shadow:0 0 0 4px rgba(228,127,121,.10);
 }
-.app.chat-open #chatScreen.active .composer .voice-record:active{transform:scale(.93)!important}
-.app.chat-open #chatScreen.active .composer .voice-record.is-recording{
-  background:color-mix(in srgb,#e77770 16%,var(--surface))!important;
-  border-color:color-mix(in srgb,#e77770 34%,var(--line))!important;
-  color:#e7837b!important;
-  animation:liniVoicePulse 1.15s ease-in-out infinite;
+.lini-voice-panel[data-state="preview"] .lini-voice-live-dot,
+.lini-voice-panel[data-state="uploading"] .lini-voice-live-dot{display:none!important}
+.lini-voice-panel .lini-voice-play{
+  display:none!important;place-items:center!important;
+  width:30px!important;height:30px!important;flex:0 0 30px!important;
+  border-radius:50%!important;color:var(--ink)!important;
+  background:color-mix(in srgb,var(--lime) 19%,var(--surface))!important;
 }
-@keyframes liniVoicePulse{50%{box-shadow:0 0 0 4px rgba(231,119,112,.11)}}
-#messages .bubble.voice-message{width:min(270px,78%);min-width:190px;padding:10px 12px;background:#e5ebe1;color:#202820}
-#messages .bubble.voice-message.mine{background:#273229;color:#f4f6f1}
-#messages .lini-voice-player{display:block;width:100%;height:40px;max-width:100%;accent-color:#a6c85c}
-#messages .bubble.voice-message small{margin-top:5px}
-@media(prefers-reduced-motion:reduce){.app.chat-open #chatScreen.active .composer .voice-record.is-recording{animation:none}}
+.lini-voice-panel .lini-voice-play svg{width:14px!important;height:14px!important;fill:currentColor!important;stroke:none!important}
+.lini-voice-panel[data-state="preview"] .lini-voice-play{display:grid!important}
+.lini-voice-panel .lini-voice-timer,
+.lini-voice-panel .lini-voice-total{
+  flex:0 0 auto!important;min-width:34px!important;
+  color:var(--ink)!important;font-size:12px!important;font-weight:600!important;
+  font-variant-numeric:tabular-nums!important;letter-spacing:.1px!important;
+}
+.lini-voice-panel .lini-voice-total{color:var(--muted)!important;font-weight:500!important}
+.lini-voice-panel .lini-voice-wave{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  flex:1 1 auto!important;min-width:18px!important;height:30px!important;gap:2px!important;
+  overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;padding:0!important;
+}
+.lini-voice-panel .lini-voice-wave i{
+  display:block!important;flex:1 1 2px!important;min-width:2px!important;max-width:3px!important;
+  height:6px;border-radius:4px;background:var(--lime);opacity:.48;
+  transition:height .09s linear,opacity .12s,background .12s;
+}
+.lini-voice-panel[data-state="recording"] .lini-voice-wave i{opacity:.9}
+.lini-voice-panel .lini-voice-primary{
+  width:40px!important;height:40px!important;flex:0 0 40px!important;
+  border-radius:50%!important;
+  color:var(--ink)!important;
+  background:var(--lime)!important;
+  border:1px solid color-mix(in srgb,var(--lime) 80%,white)!important;
+  box-shadow:0 3px 11px color-mix(in srgb,var(--lime) 25%,transparent)!important;
+}
+.lini-voice-panel .lini-voice-primary svg{width:17px!important;height:17px!important}
+.lini-voice-panel[data-state="recording"] .lini-voice-primary{background:color-mix(in srgb,#e47f79 18%,var(--surface))!important;color:#e47f79!important;border-color:rgba(228,127,121,.22)!important;box-shadow:none!important}
+.lini-voice-panel[data-state="recording"] .lini-voice-primary svg{fill:currentColor!important;stroke:none!important}
+.lini-voice-panel[data-state="uploading"] .lini-voice-primary{opacity:.55!important;pointer-events:none!important}
+.lini-voice-panel button:active{transform:scale(.94)!important}
+.lini-voice-panel button:disabled{opacity:.45!important;pointer-events:none!important}
+@keyframes liniVoiceLive{50%{box-shadow:0 0 0 7px rgba(228,127,121,.035);opacity:.55}}
+.lini-voice-panel[data-state="recording"] .lini-voice-live-dot{animation:liniVoiceLive 1.15s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.lini-voice-panel[data-state="recording"] .lini-voice-live-dot{animation:none}}
+
+/* Custom compact voice message player */
+#messages .bubble.voice-message{
+  width:min(320px,84%)!important;min-width:210px!important;
+  padding:11px 12px 9px!important;
+  background:color-mix(in srgb,var(--surface) 90%,var(--paper))!important;
+  color:var(--ink)!important;border:1px solid color-mix(in srgb,var(--line) 85%,transparent)!important;
+}
+#messages .bubble.voice-message.mine{
+  background:color-mix(in srgb,var(--lime) 76%,var(--paper))!important;
+  color:color-mix(in srgb,var(--paper) 8%,#13221d)!important;
+  border-color:color-mix(in srgb,var(--lime) 78%,transparent)!important;
+}
+#messages .lini-audio-card{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  width:100%!important;min-width:0!important;height:38px!important;
+}
+#messages .lini-audio-play{
+  display:grid!important;place-items:center!important;
+  width:32px!important;height:32px!important;min-width:32px!important;flex:0 0 32px!important;
+  padding:0!important;border:1px solid color-mix(in srgb,currentColor 10%,transparent)!important;
+  border-radius:50%!important;
+  background:color-mix(in srgb,var(--lime) 22%,transparent)!important;
+  color:inherit!important;box-shadow:none!important;
+}
+#messages .lini-audio-play svg{width:14px!important;height:14px!important;fill:currentColor!important;stroke:none!important}
+#messages .lini-audio-current,#messages .lini-audio-total{
+  flex:0 0 auto!important;min-width:28px!important;
+  font-size:10px!important;font-weight:600!important;
+  font-variant-numeric:tabular-nums!important;letter-spacing:0!important;
+  opacity:.82!important;text-align:center!important;
+}
+#messages .lini-audio-total{opacity:.58!important}
+#messages .lini-audio-wave{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  flex:1 1 auto!important;min-width:24px!important;height:30px!important;gap:2px!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;touch-action:pan-y!important;
+}
+#messages .lini-audio-wave i{
+  display:block!important;flex:1 1 2px!important;min-width:2px!important;max-width:3px!important;
+  border-radius:4px;background:currentColor;opacity:.27;
+}
+#messages .lini-audio-wave i.is-played{opacity:.94;background:currentColor}
+#messages .bubble.voice-message small{margin-top:7px!important}
+@media(max-width:370px){
+  #messages .bubble.voice-message{min-width:195px!important}
+  #messages .lini-audio-card{gap:6px!important}
+  #messages .lini-audio-current,#messages .lini-audio-total{min-width:25px!important;font-size:9px!important}
+}
 </style>
-<script id="lini-voice-messages-v1">
+<script id="lini-voice-messages-v2">
 (function(){
   var CLOUD_NAME='owjeof9n',UPLOAD_PRESET='lini_uploads';
-  var recorder=null,stream=null,chunks=[],startedAt=0,recordTimer=null,busy=false;
+  var recorder=null,stream=null,chunks=[],startedAt=0,recordTimer=null,autoStopTimer=null,busy=false;
+  var recordingState='idle',pendingBlob=null,pendingDuration=0,previewAudio=null,previewUrl=null;
+  var audioContext=null,analyser=null,sourceNode=null,waveBars=[],visualizerData=null,discardRequested=false;
   var button=document.getElementById('voiceRecordButton');
-  function setButton(recording){if(!button)return;button.classList.toggle('is-recording',!!recording);button.innerHTML=recording?'<svg class="voice-stop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="7.5" width="9" height="9" rx="2.2"></rect></svg>':'<svg class="voice-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"></path></svg>';button.setAttribute('aria-label',recording?'Остановить запись':'Записать голосовое сообщение');button.setAttribute('aria-pressed',recording?'true':'false');}
-  function stopTracks(){if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}}
-  function formatDuration(ms){var sec=Math.max(1,Math.round(ms/1000));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+  var composer=document.querySelector('#chatScreen .composer');
+  var panel=null;
+
+  function formatTime(seconds){
+    var sec=Math.max(0,Math.floor(Number(seconds)||0));
+    return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+  }
+  function stopTracks(){
+    if(stream){stream.getTracks().forEach(function(track){try{track.stop();}catch(e){}});stream=null;}
+  }
+  function setButton(recording){
+    if(!button)return;
+    button.classList.toggle('is-recording',!!recording);
+    button.setAttribute('aria-label',recording?'Идёт запись голосового сообщения':'Записать голосовое сообщение');
+    button.setAttribute('aria-pressed',recording?'true':'false');
+  }
+  function icon(name){
+    var icons={
+      trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V4.8h6V7m-8.5 0 .8 12.2h9.4L17.5 7M10 10.5v5.5m4-5.5v5.5"/></svg>',
+      stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="7.5" width="9" height="9" rx="2.1" fill="currentColor" stroke="none"/></svg>',
+      send:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-6 16-2.7-6.3L4 12Z"/><path d="m11.3 13.7 4.2-4.2"/></svg>',
+      play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z" fill="currentColor" stroke="none"/></svg>',
+      pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z" fill="currentColor" stroke="none"/></svg>'
+    };
+    return icons[name]||'';
+  }
+  function makePanel(){
+    if(panel||!composer)return panel;
+    panel=document.createElement('div');
+    panel.className='lini-voice-panel';
+    panel.innerHTML='<button class="lini-voice-cancel" type="button" data-voice-action="cancel" aria-label="Удалить запись">'+icon('trash')+'</button>'+
+      '<div class="lini-voice-main"><span class="lini-voice-live-dot"></span>'+
+      '<button class="lini-voice-play" type="button" data-voice-action="play" aria-label="Прослушать запись">'+icon('play')+'</button>'+
+      '<span class="lini-voice-timer">00:00</span><div class="lini-voice-wave" aria-hidden="true"></div><span class="lini-voice-total">00:00</span></div>'+
+      '<button class="lini-voice-primary" type="button" data-voice-action="primary" aria-label="Остановить запись">'+icon('stop')+'</button>';
+    composer.appendChild(panel);
+    panel.addEventListener('click',function(e){
+      var action=e.target.closest('[data-voice-action]');
+      if(!action||action.disabled)return;
+      e.stopPropagation();
+      var name=action.getAttribute('data-voice-action');
+      if(name==='cancel')cancelVoice();
+      else if(name==='primary'){
+        if(recordingState==='recording')stopRecording();
+        else if(recordingState==='preview')sendPending();
+      }else if(name==='play')togglePreviewPlayback();
+    });
+    return panel;
+  }
+  function setPanelState(state){
+    recordingState=state;
+    var p=makePanel();if(!p)return;
+    p.dataset.state=state;
+    composer.classList.add('voice-mode');
+    var primary=p.querySelector('.lini-voice-primary');
+    var play=p.querySelector('.lini-voice-play');
+    var cancel=p.querySelector('.lini-voice-cancel');
+    if(state==='recording'){
+      primary.innerHTML=icon('stop');primary.setAttribute('aria-label','Завершить запись');primary.disabled=false;
+      cancel.disabled=false;play.style.display='none';
+      p.querySelector('.lini-voice-timer').textContent='00:00';
+      p.querySelector('.lini-voice-total').textContent='';
+    }else if(state==='preview'){
+      primary.innerHTML=icon('send');primary.setAttribute('aria-label','Отправить голосовое');primary.disabled=false;
+      cancel.disabled=false;play.innerHTML=icon('play');play.setAttribute('aria-label','Прослушать запись');
+      play.style.display='grid';
+      p.querySelector('.lini-voice-timer').textContent='00:00';
+      p.querySelector('.lini-voice-total').textContent=formatTime(Math.round(pendingDuration/1000));
+    }else if(state==='uploading'){
+      primary.innerHTML=icon('send');primary.setAttribute('aria-label','Отправка');primary.disabled=true;
+      cancel.disabled=true;play.disabled=true;
+      p.querySelector('.lini-voice-timer').textContent='Отправка';
+      p.querySelector('.lini-voice-total').textContent='';
+    }else if(state==='starting'){
+      primary.innerHTML=icon('stop');primary.setAttribute('aria-label','Отменить запуск записи');primary.disabled=false;
+      cancel.disabled=false;
+      p.querySelector('.lini-voice-timer').textContent='Микрофон';
+      p.querySelector('.lini-voice-total').textContent='';
+    }
+    if(state==='recording'||state==='starting')play.style.display='none';
+  }
+  function createWave(el,count,seed){
+    el.innerHTML='';waveBars=[];
+    for(var i=0;i<count;i++){
+      var bar=document.createElement('i');
+      seed=(seed*1664525+1013904223)>>>0;
+      bar.style.height=(5+(seed%15))+'px';
+      el.appendChild(bar);waveBars.push(bar);
+    }
+  }
+  function updateWave(progress,amplitude){
+    if(!waveBars.length)return;
+    var level=Math.max(0,Math.min(1,amplitude||0));
+    waveBars.forEach(function(bar,index){
+      var base=5+((index*7)%8),height=base;
+      if(recordingState==='recording'){
+        var variation=Math.abs(Math.sin((index+1)*1.71+Date.now()/175));
+        height=5+Math.round(variation*(7+level*20));
+      }else if(recordingState==='preview'){
+        height=5+((index*7)%12);
+        bar.classList.toggle('is-played',index/waveBars.length<(progress||0));
+      }
+      bar.style.height=height+'px';
+    });
+  }
+  function startVisualizer(){
+    createWave(panel.querySelector('.lini-voice-wave'),34,Math.floor(Date.now()/13));
+    try{
+      var AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(!AudioCtx||!stream)return;
+      audioContext=new AudioCtx();analyser=audioContext.createAnalyser();analyser.fftSize=256;
+      sourceNode=audioContext.createMediaStreamSource(stream);sourceNode.connect(analyser);
+      visualizerData=new Uint8Array(analyser.fftSize);
+      if(audioContext.state==='suspended')audioContext.resume().catch(function(){});
+    }catch(e){analyser=null;visualizerData=null;}
+  }
+  function readAmplitude(){
+    if(!analyser||!visualizerData)return 0;
+    analyser.getByteTimeDomainData(visualizerData);
+    var sum=0;
+    for(var i=0;i<visualizerData.length;i++){var value=(visualizerData[i]-128)/128;sum+=value*value;}
+    return Math.min(1,Math.sqrt(sum/visualizerData.length)*3.2);
+  }
+  function stopVisualizer(){
+    try{if(sourceNode)sourceNode.disconnect();}catch(e){}
+    sourceNode=null;analyser=null;visualizerData=null;
+    if(audioContext){var ctx=audioContext;audioContext=null;ctx.close().catch(function(){});}
+  }
+  function clearTimers(){
+    if(recordTimer){clearInterval(recordTimer);recordTimer=null;}
+    if(autoStopTimer){clearTimeout(autoStopTimer);autoStopTimer=null;}
+  }
+  function tickRecording(){
+    var elapsed=Date.now()-startedAt;
+    pendingDuration=elapsed;
+    if(panel){
+      panel.querySelector('.lini-voice-timer').textContent=formatTime(Math.floor(elapsed/1000));
+      panel.querySelector('.lini-voice-total').textContent='';
+    }
+    updateWave(0,readAmplitude());
+  }
   async function uploadAudio(blob){
-    var form=new FormData();form.append('file',blob,'lini-voice.'+(blob.type.indexOf('mp4')!==-1?'m4a':'webm'));form.append('upload_preset',UPLOAD_PRESET);
+    var form=new FormData();
+    form.append('file',blob,'lini-voice.'+(blob.type.indexOf('mp4')!==-1?'m4a':'webm'));
+    form.append('upload_preset',UPLOAD_PRESET);
     var response=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/video/upload',{method:'POST',body:form});
     var result=await response.json().catch(function(){return {};});
     if(!response.ok)throw new Error(result.error&&result.error.message||'Не удалось загрузить аудио. Проверьте настройки хранилища.');
-    if(!result.secure_url)throw new Error('Хранилище не вернуло ссылку на аудио.');return result.secure_url;
+    if(!result.secure_url)throw new Error('Хранилище не вернуло ссылку на аудио.');
+    return result.secure_url;
   }
   async function sendBlob(blob,duration){
     var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
     if(!chatId||!user||!db)throw new Error('Открой диалог и войди в аккаунт.');
     if(blob.size>20*1024*1024)throw new Error('Запись слишком большая. Максимум 20 МБ.');
-    var preview=document.createElement('div');preview.className='bubble mine voice-message';
-    var note=document.createElement('small');note.textContent='Загружаем голосовое…';preview.appendChild(note);document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
+    var placeholder=document.createElement('div');placeholder.className='bubble mine voice-message';
+    var note=document.createElement('small');note.textContent='Отправляем голосовое…';placeholder.appendChild(note);
+    var messages=document.getElementById('messages');messages.appendChild(placeholder);
+    if(window.liniScrollLatest)window.liniScrollLatest();
     try{
       var url=await uploadAudio(blob),isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
       batch.set(ref,{senderId:senderId,type:'audio',audioUrl:url,duration:Math.round(duration/1000),mimeType:blob.type||'audio/mp4',createdAt:now});
-      if(!isSaved){var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId();var chatRef=db.collection('chats').doc(chatId);if(!peer){var snap=await chatRef.get();peer=((snap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}var patch={lastMessage:'🎤 Голосовое сообщение',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;if(peer)patch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);batch.update(chatRef,patch);}
-      preview.remove();await batch.commit();if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
-    }catch(err){preview.remove();throw err;}
+      if(!isSaved){
+        var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId(),chatRef=db.collection('chats').doc(chatId);
+        if(!peer){var snap=await chatRef.get();peer=((snap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}
+        var patch={lastMessage:'🎤 Голосовое сообщение',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};
+        patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
+        if(peer)patch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);
+        batch.update(chatRef,patch);
+      }
+      await batch.commit();
+      placeholder.remove();
+      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
+    }catch(err){placeholder.remove();throw err;}
   }
-  async function start(){
+  function resetVoiceUI(){
+    clearTimers();stopVisualizer();stopTracks();
+    if(previewAudio){try{previewAudio.pause();previewAudio.src='';}catch(e){}previewAudio=null;}
+    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
+    pendingBlob=null;pendingDuration=0;chunks=[];recorder=null;discardRequested=false;recordingState='idle';busy=false;
+    if(panel&&panel.parentNode)panel.parentNode.removeChild(panel);
+    panel=null;if(composer)composer.classList.remove('voice-mode');
+    setButton(false);if(button)button.disabled=false;
+  }
+  function cancelVoice(){
+    if(busy&&recordingState==='uploading')return;
+    if(recordingState==='recording'&&recorder&&recorder.state==='recording'){
+      discardRequested=true;clearTimers();
+      try{recorder.stop();}catch(e){resetVoiceUI();}
+      return;
+    }
+    resetVoiceUI();
+  }
+  function stopRecording(){
+    if(!recorder||recorder.state!=='recording')return;
+    clearTimers();try{recorder.stop();}catch(e){console.warn('Lini voice stop:',e);}
+  }
+  async function togglePreviewPlayback(){
+    if(!previewAudio)return;
+    if(previewAudio.paused){
+      try{await previewAudio.play();if(panel)panel.querySelector('.lini-voice-play').innerHTML=icon('pause');}
+      catch(e){alert('Не удалось прослушать запись: '+e.message);}
+    }else{previewAudio.pause();if(panel)panel.querySelector('.lini-voice-play').innerHTML=icon('play');}
+  }
+  async function sendPending(){
+    if(busy||!pendingBlob)return;
+    busy=true;setPanelState('uploading');
+    try{
+      await sendBlob(pendingBlob,pendingDuration);
+      resetVoiceUI();
+    }catch(e){
+      busy=false;setPanelState('preview');
+      alert('Не удалось отправить голосовое: '+e.message);
+    }
+  }
+  async function startRecording(){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('Запись аудио не поддерживается этим браузером. Открой Lini в Safari.');
+    if(!composer)throw new Error('Не найдена строка ввода сообщения.');
+    var input=document.getElementById('messageInput');if(input)input.blur();
+    setPanelState('starting');
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     var preferred=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'];
-    var mime=preferred.find(function(t){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t);});
-    recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);chunks=[];
-    recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
-    recorder.onerror=function(){stopTracks();setButton(false);alert('Ошибка записи голосового сообщения.');};
-    recorder.onstop=async function(){var duration=Date.now()-startedAt,blob=new Blob(chunks,{type:recorder.mimeType||'audio/mp4'});stopTracks();setButton(false);if(blob.size){try{await sendBlob(blob,duration);}catch(e){alert('Не удалось отправить голосовое: '+e.message);}}};
-    startedAt=Date.now();recorder.start(500);setButton(true);
-    recordTimer=setTimeout(function(){if(recorder&&recorder.state==='recording')recorder.stop();},120000);
+    var mime=preferred.find(function(type){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type);});
+    recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+    chunks=[];discardRequested=false;
+    recorder.ondataavailable=function(event){if(event.data&&event.data.size)chunks.push(event.data);};
+    recorder.onerror=function(){
+      discardRequested=true;clearTimers();stopTracks();stopVisualizer();resetVoiceUI();
+      alert('Во время записи произошла ошибка.');
+    };
+    recorder.onstop=function(){
+      clearTimers();stopVisualizer();stopTracks();setButton(false);
+      if(discardRequested){resetVoiceUI();return;}
+      pendingDuration=Math.max(0,Date.now()-startedAt);
+      pendingBlob=new Blob(chunks,{type:recorder&&recorder.mimeType||'audio/mp4'});
+      if(!pendingBlob.size){resetVoiceUI();alert('Запись получилась пустой. Попробуй ещё раз.');return;}
+      if(pendingDuration<450)pendingDuration=450;
+      if(previewUrl)URL.revokeObjectURL(previewUrl);
+      previewUrl=URL.createObjectURL(pendingBlob);
+      previewAudio=new Audio(previewUrl);previewAudio.preload='auto';
+      previewAudio.addEventListener('timeupdate',function(){
+        if(!panel||recordingState!=='preview')return;
+        var total=previewAudio.duration||pendingDuration/1000;
+        panel.querySelector('.lini-voice-timer').textContent=formatTime(previewAudio.currentTime);
+        panel.querySelector('.lini-voice-total').textContent=formatTime(total);
+        updateWave(total>0?previewAudio.currentTime/total:0,0);
+      });
+      previewAudio.addEventListener('ended',function(){
+        if(!panel)return;
+        panel.querySelector('.lini-voice-play').innerHTML=icon('play');
+        panel.querySelector('.lini-voice-timer').textContent='00:00';
+        updateWave(0,0);
+      });
+      previewAudio.addEventListener('pause',function(){if(panel&&recordingState==='preview')panel.querySelector('.lini-voice-play').innerHTML=icon('play');});
+      previewAudio.addEventListener('play',function(){if(panel&&recordingState==='preview')panel.querySelector('.lini-voice-play').innerHTML=icon('pause');});
+      setPanelState('preview');createWave(panel.querySelector('.lini-voice-wave'),34,pendingBlob.size+Math.floor(pendingDuration));
+      panel.querySelector('.lini-voice-timer').textContent='00:00';
+      panel.querySelector('.lini-voice-total').textContent=formatTime(Math.round(pendingDuration/1000));
+      updateWave(0,0);
+    };
+    startedAt=Date.now();recorder.start(250);setButton(true);setPanelState('recording');startVisualizer();
+    recordTimer=setInterval(tickRecording,100);tickRecording();
+    autoStopTimer=setTimeout(function(){stopRecording();},120000);
   }
   window.liniToggleVoiceRecording=async function(){
     if(busy)return;
-    if(recorder&&recorder.state==='recording'){clearTimeout(recordTimer);recorder.stop();return;}
+    if(recordingState==='recording'){stopRecording();return;}
+    if(recordingState==='preview'||recordingState==='uploading'||recordingState==='starting')return;
     busy=true;if(button)button.disabled=true;
-    try{await start();}catch(e){stopTracks();setButton(false);alert('Не удалось включить микрофон: '+e.message);}finally{busy=false;if(button)button.disabled=false;}
+    try{await startRecording();}
+    catch(error){resetVoiceUI();alert('Не удалось включить микрофон: '+error.message);}
+    finally{if(recordingState!=='idle')busy=false;if(button)button.disabled=false;}
   };
-  window.addEventListener('pagehide',function(){clearTimeout(recordTimer);if(recorder&&recorder.state==='recording'){try{recorder.stop();}catch(e){}}stopTracks();});
+  window.addEventListener('pagehide',function(){
+    discardRequested=true;clearTimers();
+    if(recorder&&recorder.state==='recording'){try{recorder.stop();}catch(e){}}
+    resetVoiceUI();
+  });
 })();
 </script>
 
