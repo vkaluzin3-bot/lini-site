@@ -30,18 +30,20 @@ self.addEventListener('fetch', function(event) {
   var scopeUrl = new URL(self.registration.scope);
   if (url.origin !== scopeUrl.origin || url.pathname.indexOf(scopeUrl.pathname) !== 0) return;
 
-  var refresh = fetch(request).then(async function(response) {
-    if (response && response.ok) {
-      var updateCache = await caches.open(LINI_SHELL_CACHE);
-      await updateCache.put(LINI_SHELL_URL, response.clone());
-    }
-    return response;
-  });
-  event.waitUntil(refresh.then(function() {}).catch(function() {}));
   event.respondWith((async function() {
     var cache = await caches.open(LINI_SHELL_CACHE);
     var cached = await cache.match(LINI_SHELL_URL);
-    return cached || refresh;
+    var refresh = fetch(request).then(function(response) {
+      if (response && response.ok) {
+        cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
+      }
+      return response;
+    });
+    if (cached) {
+      event.waitUntil(refresh.then(function() {}).catch(function() {}));
+      return cached;
+    }
+    return refresh;
   })());
 });
 
