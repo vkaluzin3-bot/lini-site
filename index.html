@@ -684,7 +684,7 @@ html.lini-auth-pending #liniBootLogo{display:flex!important}
   <div class="chat-top"><button class="back" type="button" aria-label="Назад" onclick="closeChat()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button><div class="avatar a1" id="chatAvatar"></div><div><div class="chat-top-name" id="chatTitle">Диалог</div><div class="online" id="chatPresence">не в сети</div></div><button class="chat-tool" type="button" aria-label="Поиск по сообщениям" onclick="window.liniOpenMessageSearch&&window.liniOpenMessageSearch()">⌕</button><button class="chat-tool" type="button" aria-label="Обои чата" onclick="window.liniOpenChatWallpaper&&window.liniOpenChatWallpaper()">◐</button><button class="more" type="button" onclick="window.liniShowCurrentPersonProfile&&window.liniShowCurrentPersonProfile()">···</button></div>
   <div class="messages" id="messages"></div>
   <div class="composer">
-   <input type="file" id="photoPicker" accept="image/*" hidden onchange="sendPhoto(this)">
+   <input type="file" id="photoPicker" accept="image/*" multiple hidden onchange="sendPhoto(this)">
    <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()"><svg class="lini-attach-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
    <input id="messageInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
    <button class="send" type="button" onclick="sendMessage()" onpointerdown="this.dataset.keepFocus='1';event.preventDefault()">↗</button>
@@ -1161,7 +1161,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(m.replyTo&&typeof m.replyTo==='object')reply={messageId:m.replyTo.messageId||'',senderId:m.replyTo.senderId||'',senderName:m.replyTo.senderName||'Сообщение',type:m.replyTo.type||'text',text:m.replyTo.text||''};
     var reactions={};
     if(m.reactions&&typeof m.reactions==='object')Object.keys(m.reactions).forEach(function(key){if(typeof m.reactions[key]==='string')reactions[key]=m.reactions[key];});
-    return {id:id,senderId:m.senderId||'',text:typeof m.text==='string'?m.text:'',type:m.type||'text',imageUrl:typeof m.imageUrl==='string'&&m.imageUrl.indexOf('data:')!==0?m.imageUrl:'',replyTo:reply,forwardedFrom:m.forwardedFrom||null,reactions:reactions,createdAtMillis:cachedMessageMillis(m)};
+    var images=Array.isArray(m.images)?m.images.filter(function(item){return item&&typeof item.url==='string'&&item.url.indexOf('data:')!==0;}).slice(0,12).map(function(item){return {url:item.url,width:Number(item.width)||0,height:Number(item.height)||0,fileName:typeof item.fileName==='string'?item.fileName:'photo'};}):[];
+    var imageUrl=typeof m.imageUrl==='string'&&m.imageUrl.indexOf('data:')!==0?m.imageUrl:(images[0]&&images[0].url||'');
+    return {id:id,senderId:m.senderId||'',text:typeof m.text==='string'?m.text:'',type:m.type||'text',imageUrl:imageUrl,images:images,replyTo:reply,forwardedFrom:m.forwardedFrom||null,reactions:reactions,createdAtMillis:cachedMessageMillis(m)};
   }
   function writeChatMessageCache(chatId,merged){
     var rows=Object.keys(merged).map(function(id){return merged[id];});
@@ -1198,7 +1200,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 
   function messageRenderSignature(m){
     var created=m&&m.createdAt,ms=created&&typeof created.toMillis==='function'?created.toMillis():(created&&typeof created.seconds==='number'?created.seconds*1000+(created.nanoseconds||0)/1000000:(m&&typeof m.createdAtMillis==='number'?m.createdAtMillis:0));
-    return JSON.stringify([m.senderId||'',m.text||'',m.type||'text',m.imageUrl||'',m.audioUrl||'',m.duration||0,ms,m.replyTo||null,m.forwardedFrom||null,m.reactions||{}]);
+    return JSON.stringify([m.senderId||'',m.text||'',m.type||'text',m.imageUrl||'',Array.isArray(m.images)?m.images:[],m.audioUrl||'',m.duration||0,ms,m.replyTo||null,m.forwardedFrom||null,m.reactions||{}]);
   }
   function buildChatMessageBubble(doc){
     if(activeChatId&&isMessageHiddenForMe(activeChatId,doc.id))return null;
@@ -1225,7 +1227,21 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       b.appendChild(deletedLabel);
     }
     else if(m.type==='text'){b.appendChild(document.createTextNode(m.text||''));}
-    else if(m.type==='image'&&m.imageUrl){var img=document.createElement('img');img.className='lini-message-image';var imageWidth=Number(m.imageWidth)||0,imageHeight=Number(m.imageHeight)||0;if(imageWidth>0&&imageHeight>0&&imageWidth<=12000&&imageHeight<=12000){img.width=imageWidth;img.height=imageHeight;img.style.aspectRatio=imageWidth+'/'+imageHeight;}else{img.style.aspectRatio='4 / 3';}img.onload=function(){if(img.naturalWidth&&img.naturalHeight)img.style.aspectRatio=img.naturalWidth+'/'+img.naturalHeight;img.classList.add('lini-image-ready');};img.onerror=function(){img.classList.add('lini-image-error');};img.src=m.imageUrl;img.alt='Фотография';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';b.classList.add('photo-message');b.appendChild(img);}
+    else if(m.type==='image'&&(m.imageUrl||(Array.isArray(m.images)&&m.images.length))){
+      var photoItems=Array.isArray(m.images)&&m.images.length?m.images:[{url:m.imageUrl,width:m.imageWidth,height:m.imageHeight,fileName:m.fileName||'photo'}];
+      photoItems=photoItems.filter(function(item){return item&&typeof item.url==='string'&&item.url.length;}).slice(0,12);
+      b.classList.add('photo-message');if(photoItems.length>1)b.classList.add('photo-album');
+      var gallery=document.createElement('div');gallery.className='lini-photo-grid';gallery.dataset.count=String(photoItems.length);
+      photoItems.forEach(function(item,index){
+        var cell=document.createElement('div');cell.className='lini-photo-cell';
+        var img=document.createElement('img');img.className='lini-message-image';
+        img.dataset.imageWidth=String(Number(item.width)||0);img.dataset.imageHeight=String(Number(item.height)||0);img.dataset.fileName=item.fileName||'photo';
+        img.src=item.url;img.alt=photoItems.length>1?'Фотография '+(index+1):'Фотография';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+        img.onload=function(){img.classList.add('lini-image-ready');};img.onerror=function(){img.classList.add('lini-image-error');};
+        cell.appendChild(img);gallery.appendChild(cell);
+      });
+      b.appendChild(gallery);
+    }
     else if(m.type==='audio'&&m.audioUrl){
       b.classList.add('voice-message');
       var audio=new Audio(m.audioUrl);audio.preload='metadata';
@@ -1447,7 +1463,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var rows=readChatMessageCache(chatId),merged=Object.create(null);
     rows.forEach(function(row){
       if(row.id===messageId)merged[row.id]=Object.assign({},row,{
-        text:LINI_DELETED_MESSAGE_MARKER,type:'deleted',imageUrl:''
+        text:LINI_DELETED_MESSAGE_MARKER,type:'deleted',imageUrl:'',images:[]
       });
       else merged[row.id]=row;
     });
@@ -1466,7 +1482,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(sourceChatId===targetChatId)throw new Error('Выбери другой чат для пересылки.');
     var source=null;
     if(sourceHint&&sourceHint.messageId===messageId&&sourceHint.senderId&&
-      (sourceHint.type==='text'||(sourceHint.type==='image'&&sourceHint.imageUrl))){
+      (sourceHint.type==='text'||(sourceHint.type==='image'&&(sourceHint.imageUrl||(Array.isArray(sourceHint.images)&&sourceHint.images.length))))){
       source=sourceHint;
     }else{
       var sourceSnap=await messageCollectionFor(sourceChatId).doc(messageId).get();
@@ -1475,7 +1491,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     }
     var type=source.type||'text';
     if(type==='text'&&typeof source.text!=='string')throw new Error('В сообщении нет текста.');
-    if(type==='image'&&typeof source.imageUrl!=='string')throw new Error('Не удалось получить фотографию.');
+    if(type==='image'&&typeof source.imageUrl!=='string'&&!(Array.isArray(source.images)&&source.images.length))throw new Error('Не удалось получить фотографию.');
     if(type!=='text'&&type!=='image')throw new Error('Этот тип вложения пока нельзя переслать.');
     var isSaved=targetChatId===SAVED_CHAT_ID,targetRef=db.collection('chats').doc(targetChatId),targetData=null;
     if(isSaved){await ensureSavedChatDocument();}
@@ -1484,7 +1500,14 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var originalSenderName=originalSenderId===uid?'Вы':(originalSenderProfile.displayName||originalSenderProfile.username||(originalSenderId===activeOther?el('chatTitle').textContent:'Собеседник'));
     var payload={senderId:uid,type:type,createdAt:firebase.firestore.FieldValue.serverTimestamp(),forwardedFrom:{senderId:originalSenderId,senderName:originalSenderName,label:'Пересланное сообщение'}};
     if(type==='text')payload.text=source.text;
-    if(type==='image'){payload.imageUrl=source.imageUrl;payload.fileName=source.fileName||'photo';if(Number(source.imageWidth)>0&&Number(source.imageHeight)>0){payload.imageWidth=Number(source.imageWidth);payload.imageHeight=Number(source.imageHeight);}}
+    if(type==='image'){
+      var forwardedImages=Array.isArray(source.images)?source.images.filter(function(item){return item&&typeof item.url==='string';}).slice(0,12):[];
+      if(!forwardedImages.length&&source.imageUrl)forwardedImages=[{url:source.imageUrl,width:Number(source.imageWidth)||0,height:Number(source.imageHeight)||0,fileName:source.fileName||'photo'}];
+      payload.imageUrl=source.imageUrl||forwardedImages[0].url;payload.fileName=source.fileName||forwardedImages[0].fileName||'photo';
+      if(forwardedImages.length>1)payload.images=forwardedImages;
+      if(Number(source.imageWidth)>0&&Number(source.imageHeight)>0){payload.imageWidth=Number(source.imageWidth);payload.imageHeight=Number(source.imageHeight);}
+      else if(Number(forwardedImages[0].width)>0&&Number(forwardedImages[0].height)>0){payload.imageWidth=Number(forwardedImages[0].width);payload.imageHeight=Number(forwardedImages[0].height);}
+    }
     var messageRef=messageCollectionFor(targetChatId).doc(),batch=db.batch(),now=firebase.firestore.FieldValue.serverTimestamp();
     payload.createdAt=now;batch.set(messageRef,payload);
     var preview=type==='image'?'📷 Фото':source.text,peer=null;
@@ -2493,8 +2516,9 @@ input, textarea {
     var heading=document.createElement('div');heading.className='message-actions-heading';heading.textContent='ПЕРЕСЛАТЬ В ЧАТ';
     var handle=document.createElement('div');handle.className='message-actions-handle';
     var list=document.createElement('div');list.style.cssText='overflow-y:auto;min-height:80px;padding:0 2px;';
-    var sourceImage=sourceBubble&&sourceBubble.querySelector('img.lini-message-image');
-    var sourceHint=sourceBubble?{messageId:messageId,senderId:sourceBubble.dataset.senderId||'',type:sourceBubble.dataset.messageType||'text',text:sourceBubble.dataset.messageText||'',imageUrl:sourceImage?(sourceImage.currentSrc||sourceImage.src):''}:null;
+    var sourceImages=sourceBubble?Array.from(sourceBubble.querySelectorAll('img.lini-message-image')).map(function(img){return {url:img.currentSrc||img.src,width:Number(img.dataset.imageWidth)||img.naturalWidth||0,height:Number(img.dataset.imageHeight)||img.naturalHeight||0,fileName:img.dataset.fileName||'photo'};}):[];
+    var sourceImage=sourceImages[0]||null;
+    var sourceHint=sourceBubble?{messageId:messageId,senderId:sourceBubble.dataset.senderId||'',type:sourceBubble.dataset.messageType||'text',text:sourceBubble.dataset.messageText||'',imageUrl:sourceImage?sourceImage.url:'',images:sourceImages}:null;
     var rows=document.querySelectorAll('#chatList .chat[data-chat-id]');
     rows.forEach(function(row){var targetId=row.dataset.chatId;if(!targetId)return;var button=document.createElement('button');button.type='button';button.className='message-action';var isSaved=targetId.indexOf('__lini_saved__')===0;var icon=document.createElement('span');icon.className='message-action-icon';icon.textContent=isSaved?'★':'↗';var label=document.createElement('span');label.textContent=row.querySelector('.chat-name')?row.querySelector('.chat-name').textContent:'Чат';button.append(icon,label);button.addEventListener('click',function(){button.disabled=true;label.textContent=isSaved?'Сохраняем…':'Отправляем…';window.liniForwardMessage(messageId,sourceChatId,targetId,sourceHint).then(function(){overlay.remove();}).catch(function(err){button.disabled=false;label.textContent='Не удалось: '+(err.message||err);});});list.appendChild(button);});
     if(!rows.length){var empty=document.createElement('div');empty.className='empty';empty.textContent='Нет доступных чатов для пересылки.';list.appendChild(empty);}
@@ -2862,33 +2886,70 @@ input, textarea {
   };
 
   window.sendPhoto=async function(picker){
-    var file=picker.files&&picker.files[0];if(!file)return;
-    var chatScreen=document.getElementById('chatScreen');var chatId=(window.liniGetActiveChatId&&window.liniGetActiveChatId())||window.liniActiveChatId||(chatScreen&&chatScreen.dataset.chatId)||null;
-    var input=document.getElementById('messageInput'),preview=null,previewUrl=null,messageId=null;
+    var files=Array.from(picker.files||[]);
+    if(!files.length)return;
+    var chatScreen=document.getElementById('chatScreen');
+    var chatId=(window.liniGetActiveChatId&&window.liniGetActiveChatId())||window.liniActiveChatId||(chatScreen&&chatScreen.dataset.chatId)||null;
+    var input=document.getElementById('messageInput'),preview=null,previewUrls=[],messageId=null;
     if(picker.dataset.liniSending==='1')return;
     picker.dataset.liniSending='1';
     try{
       if(!chatId)throw new Error('Сначала открой диалог.');
-      if(!file.type.startsWith('image/'))throw new Error('Выбери изображение.');
-      var imageMeta=await createImageBitmap(file),imageWidth=imageMeta.width,imageHeight=imageMeta.height;imageMeta.close();
-      preview=document.createElement('div');preview.className='bubble mine photo-message';preview.style.width='fit-content';preview.style.maxWidth='min(78%,300px)';preview.style.padding='7px';preview.style.opacity='.78';
-      var previewImg=document.createElement('img');previewImg.className='lini-message-image';previewImg.width=imageWidth;previewImg.height=imageHeight;previewImg.style.aspectRatio=imageWidth+'/'+imageHeight;previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;previewImg.alt='Отправляем фотографию';preview.appendChild(previewImg);
-      var status=document.createElement('small');status.textContent='Отправляем…';preview.appendChild(status);
+      if(files.length>12)throw new Error('За один раз можно отправить не больше 12 фотографий.');
+      if(files.some(function(file){return !file.type||!file.type.startsWith('image/');}))throw new Error('Выбери только изображения.');
+      var localImages=[];
+      for(var i=0;i<files.length;i++){
+        var meta=await createImageBitmap(files[i]),width=meta.width,height=meta.height;meta.close();
+        var localUrl=URL.createObjectURL(files[i]);previewUrls.push(localUrl);
+        localImages.push({url:localUrl,width:width,height:height,fileName:files[i].name||'photo'});
+      }
+      preview=document.createElement('div');preview.className='bubble mine photo-message'+(localImages.length>1?' photo-album':'');preview.style.opacity='.78';
+      var gallery=document.createElement('div');gallery.className='lini-photo-grid';gallery.dataset.count=String(localImages.length);
+      localImages.forEach(function(item,index){
+        var cell=document.createElement('div');cell.className='lini-photo-cell';
+        var img=document.createElement('img');img.className='lini-message-image';img.dataset.imageWidth=String(item.width);img.dataset.imageHeight=String(item.height);img.src=item.url;img.alt='Отправляем фотографию '+(index+1);cell.appendChild(img);gallery.appendChild(cell);
+      });
+      preview.appendChild(gallery);
+      var status=document.createElement('small');status.textContent=localImages.length>1?'Отправляем '+localImages.length+' фотографии…':'Отправляем…';preview.appendChild(status);
       document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
-      var small=await compressImage(file,1400,1500*1024);
-      var url=await uploadImage(small);
+
+      var uploadedImages=[];
+      for(var fileIndex=0;fileIndex<files.length;fileIndex++){
+        var compressed=await compressImage(files[fileIndex],1400,1500*1024);
+        var uploadedUrl=await uploadImage(compressed);
+        uploadedImages.push({url:uploadedUrl,width:localImages[fileIndex].width,height:localImages[fileIndex].height,fileName:files[fileIndex].name||'photo'});
+      }
+
       var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),chatRef=isSaved?null:window.liniDb.collection('chats').doc(chatId),senderId=window.liniAuth.currentUser.uid;
-       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
-       if(window.liniStopTyping)window.liniStopTyping(chatId,true);
-       var messageRef=window.liniMessageCollection(chatId).doc();messageId=messageRef.id;preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
-       var now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
-       batch.set(messageRef,{senderId:senderId,type:'image',imageUrl:url,fileName:file.name||'photo',imageWidth:imageWidth,imageHeight:imageHeight,createdAt:now});
-       if(!isSaved){var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId();if(!peer){var chatSnap=await chatRef.get();peer=((chatSnap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}var chatPatch={lastMessage:'📷 Фото',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};chatPatch['typing.'+senderId]=false;chatPatch['typingAt.'+senderId]=now;if(peer)chatPatch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);batch.update(chatRef,chatPatch);}
-       await batch.commit();
-if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.textContent='Отправлено';}
+      if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
+      if(window.liniStopTyping)window.liniStopTyping(chatId,true);
+      var messageRef=window.liniMessageCollection(chatId).doc();messageId=messageRef.id;
+      preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());
+      if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
+      var firstImage=uploadedImages[0],now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
+      var payload={senderId:senderId,type:'image',imageUrl:firstImage.url,fileName:firstImage.fileName,imageWidth:firstImage.width,imageHeight:firstImage.height,createdAt:now};
+      if(uploadedImages.length>1)payload.images=uploadedImages;
+      batch.set(messageRef,payload);
+      if(!isSaved){
+        var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId();
+        if(!peer){var chatSnap=await chatRef.get();peer=((chatSnap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}
+        var chatPatch={lastMessage:uploadedImages.length>1?'📷 '+uploadedImages.length+' фотографии':'📷 Фото',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};
+        chatPatch['typing.'+senderId]=false;chatPatch['typingAt.'+senderId]=now;
+        if(peer)chatPatch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);
+        batch.update(chatRef,chatPatch);
+      }
+      await batch.commit();
+      if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.textContent='Отправлено';}
       if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
-    }catch(err){if(preview)preview.remove();if(messageId&&typeof messageBubbleMap!=='undefined')delete messageBubbleMap[messageId];alert('Не удалось отправить фото: '+err.message);}
-    finally{if(previewUrl)URL.revokeObjectURL(previewUrl);picker.value='';picker.dataset.liniSending='0';if(input)input.focus({preventScroll:true});}
+    }catch(err){
+      if(preview)preview.remove();
+      if(messageId&&typeof messageBubbleMap!=='undefined')delete messageBubbleMap[messageId];
+      alert('Не удалось отправить фото: '+err.message);
+    }finally{
+      previewUrls.forEach(function(url){try{URL.revokeObjectURL(url);}catch(e){}});
+      picker.value='';picker.dataset.liniSending='0';
+      if(input)input.focus({preventScroll:true});
+    }
   };
 })();
 </script>
@@ -5885,47 +5946,59 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 </style>
 
 
-<style id="lini-clean-photo-bubbles-v1">
-/* Photos are previews, not cards inside a second colored card. */
+<style id="lini-clean-photo-bubbles-v2">
+/* One photo or a batch of photos is rendered as one compact Lini message. */
 .app.chat-open #chatScreen.active #messages .bubble.photo-message{
-  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  display:block!important;flex:0 0 auto!important;
   align-self:flex-start!important;
-  width:fit-content!important;max-width:min(78%,300px)!important;
+  width:min(300px,78vw)!important;max-width:min(78%,300px)!important;
   min-width:0!important;height:auto!important;min-height:0!important;
-  padding:0!important;margin-top:3px!important;
-  overflow:visible!important;
-  border:0!important;border-radius:0!important;
-  background:transparent!important;box-shadow:none!important;
+  padding:3px!important;margin-top:3px!important;
+  overflow:hidden!important;
+  border:1px solid color-mix(in srgb,var(--muted) 30%,transparent)!important;
+  border-radius:18px!important;
+  background:color-mix(in srgb,var(--surface,var(--paper)) 72%,transparent)!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.12)!important;
   color:var(--ink)!important;
 }
-.app.chat-open #chatScreen.active #messages .bubble.photo-message.mine{
-  align-self:flex-end!important;
+.app.chat-open #chatScreen.active #messages .bubble.photo-message.mine{align-self:flex-end!important}
+.app.chat-open #chatScreen.active #messages .bubble.photo-message .lini-photo-grid{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:2px!important;width:100%!important;overflow:hidden!important;
+  border-radius:13px!important;background:color-mix(in srgb,var(--muted) 24%,transparent)!important;
+}
+.app.chat-open #chatScreen.active #messages .bubble.photo-message .lini-photo-grid[data-count="1"]{
+  grid-template-columns:minmax(0,1fr)!important;
+}
+.app.chat-open #chatScreen.active #messages .bubble.photo-message .lini-photo-cell{
+  display:block!important;position:relative!important;min-width:0!important;
+  width:100%!important;aspect-ratio:1/1!important;overflow:hidden!important;
+  background:color-mix(in srgb,var(--muted) 12%,transparent)!important;
+}
+.app.chat-open #chatScreen.active #messages .bubble.photo-message .lini-photo-grid[data-count="1"] .lini-photo-cell{
+  aspect-ratio:4/3!important;
 }
 .app.chat-open #chatScreen.active #messages .bubble.photo-message img.lini-message-image{
-  display:block!important;flex:none!important;
-  width:min(280px,72vw)!important;
-  height:auto!important;aspect-ratio:4/3!important;
-  min-height:0!important;max-width:100%!important;max-height:215px!important;
-  object-fit:contain!important;object-position:center!important;
-  margin:0!important;padding:0!important;
-  border:0!important;border-radius:15px!important;
-  outline:0!important;box-shadow:none!important;
-  background:transparent!important;
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;min-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  outline:0!important;box-shadow:none!important;background:transparent!important;
+  object-fit:cover!important;object-position:center!important;aspect-ratio:auto!important;
+  cursor:zoom-in!important;
 }
 .app.chat-open #chatScreen.active #messages .bubble.photo-message small{
   display:flex!important;align-items:center!important;justify-content:flex-end!important;
   gap:4px!important;width:100%!important;
-  padding:0 4px!important;margin-top:6px!important;
-  color:var(--ink)!important;opacity:.72!important;
+  padding:5px 7px 2px!important;margin:0!important;
+  color:var(--muted)!important;opacity:.9!important;
   background:transparent!important;
 }
-/* A removed message remains as a quiet synchronized marker, with no old media. */
 .app.chat-open #chatScreen.active #messages .bubble.message-deleted{
   display:block!important;flex:0 0 auto!important;
   width:fit-content!important;max-width:78%!important;min-width:0!important;
   padding:10px 14px!important;border-radius:14px!important;
   border:1px solid color-mix(in srgb,var(--line) 75%,transparent)!important;
-  background:color-mix(in srgb,var(--surface) 66%,transparent)!important;
+  background:color-mix(in srgb,var(--surface,var(--paper)) 66%,transparent)!important;
   box-shadow:none!important;color:var(--muted)!important;
   font-size:12px!important;font-style:italic!important;line-height:1.35!important;
 }
