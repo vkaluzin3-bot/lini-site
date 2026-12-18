@@ -2010,10 +2010,16 @@ input, textarea {
           var token=await messaging.getToken({vapidKey:"BPd9foF6r8b4l0JqWm5REz2idT7VyS35YbdbFT89xqT96n6cLNrAvzc343gVH4ej6jT33fEu499CN0kjR0cQFow",serviceWorkerRegistration:registration});
           if(!token)throw new Error('Firebase не выдал токен устройства.');
           window.liniPushToken=token;
-          if(tokenBox)tokenBox.value=token;
-          if(wrap)wrap.style.display='block';
-          setStatus('Уведомления разрешены. Токен устройства получен. Следующий этап — тестовая отправка из Firebase Console.');
-          if(button)button.textContent='Обновить токен устройства';
+          if(!window.liniDb)throw new Error('База данных LINI ещё не готова. Перезагрузи приложение и повтори.');
+          await window.liniDb.collection('users').doc(window.liniAuth.currentUser.uid).set({
+            pushTokens: firebase.firestore.FieldValue.arrayUnion(token),
+            pushEnabled: true,
+            pushUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          },{merge:true});
+          if(tokenBox)tokenBox.value='';
+          if(wrap)wrap.style.display='none';
+          setStatus('Уведомления разрешены, устройство зарегистрировано в LINI. Автоматическая отправка включится после запуска серверной функции.');
+          if(button)button.textContent='Обновить регистрацию устройства';
         }catch(err){
           console.error('LINI push setup:',err);
           setStatus('Не удалось подключить уведомления: '+(err&&err.message?err.message:'ошибка'),true);
