@@ -70,9 +70,9 @@ async function notifyForMessage(messageDoc) {
   const response = await messaging.sendEachForMulticast({
     tokens,
     notification: { title: senderName, body },
-    data: { chatId, url: APP_URL },
+    data: { chatId, url: APP_URL + '?openChat=' + encodeURIComponent(chatId) },
     webpush: {
-      fcmOptions: { link: APP_URL },
+      fcmOptions: { link: APP_URL + '?openChat=' + encodeURIComponent(chatId) },
       notification: {
         icon: APP_URL + "lini-icon.png",
         badge: APP_URL + "lini-icon.png",
