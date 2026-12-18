@@ -807,8 +807,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
   function queuePresenceWrite(state){
     if(!uid||!db)return Promise.resolve();
+    var targetUid=uid,targetDb=db;
     var patch={presenceState:state,lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()};
-    var next=presenceWriteQueue.catch(function(){}).then(function(){return db.collection('users').doc(uid).set(patch,{merge:true});});
+    var next=presenceWriteQueue.catch(function(){}).then(function(){return targetDb.collection('users').doc(targetUid).set(patch,{merge:true});});
     presenceWriteQueue=next.catch(function(){});
     next.catch(function(e){console.warn('Presence update ('+state+'):',e);});
     return next;
