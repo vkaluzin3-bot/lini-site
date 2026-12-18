@@ -901,7 +901,15 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(!snap.exists||snap.data().senderId!==uid)throw new Error('Можно редактировать только свои сообщения.');
     await ref.update({text:newText.trim(),editedAt:firebase.firestore.FieldValue.serverTimestamp()});
   };
-  window.sendMessage=function(){var input=el('messageInput'),text=input.value.trim();if(!text||!activeChatId||!uid)return;var chatRef=db.collection('chats').doc(activeChatId),messageRef=chatRef.collection('messages').doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch(),payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};batch.set(messageRef,payload);batch.update(chatRef,{lastMessage:text,lastSenderId:uid,updatedAt:now,lastMessageAt:now});input.value='';if(replySnapshot){pendingReply=null;replyPreview();}input.focus({preventScroll:true});batch.commit().then(function(){if(activeOther){chatRef.update('unreadCounts.'+activeOther,firebase.firestore.FieldValue.increment(1)).catch(function(e){console.warn('Unread counter update:',e);});}}).catch(function(e){if(!input.value)input.value=text;if(replySnapshot&&!pendingReply){pendingReply=replySnapshot;replyPreview();}alert('Сообщение не отправлено: '+e.message);});};
+  window.LINI_PUSH_GATEWAY_URL=window.LINI_PUSH_GATEWAY_URL||'';
+  window.liniNotifyPush=function(messageId,chatId){
+    var current=window.liniAuth&&window.liniAuth.currentUser,endpoint=window.LINI_PUSH_GATEWAY_URL;
+    if(!current||!endpoint||!messageId||!chatId)return;
+    current.getIdToken().then(function(idToken){
+      return fetch(endpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken:idToken,chatId:chatId,messageId:messageId})});
+    }).catch(function(err){console.warn('LINI push gateway request failed:',err);});
+  };
+  window.sendMessage=function(){var input=el('messageInput'),text=input.value.trim();if(!text||!activeChatId||!uid)return;var sentChatId=activeChatId,chatRef=db.collection('chats').doc(sentChatId),messageRef=chatRef.collection('messages').doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch(),payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};batch.set(messageRef,payload);batch.update(chatRef,{lastMessage:text,lastSenderId:uid,updatedAt:now,lastMessageAt:now});input.value='';if(replySnapshot){pendingReply=null;replyPreview();}input.focus({preventScroll:true});batch.commit().then(function(){window.liniNotifyPush(messageRef.id,sentChatId);if(activeOther){chatRef.update('unreadCounts.'+activeOther,firebase.firestore.FieldValue.increment(1)).catch(function(e){console.warn('Unread counter update:',e);});}}).catch(function(e){if(!input.value)input.value=text;if(replySnapshot&&!pendingReply){pendingReply=replySnapshot;replyPreview();}alert('Сообщение не отправлено: '+e.message);});};
   window.sendPhoto=function(picker){alert('Отправка фотографий подключается отдельно. Сейчас работают текстовые сообщения.');picker.value='';};
   var selectedPerson=null;
   window.liniOpenPersonProfile=function(person){
@@ -2216,6 +2224,7 @@ input, textarea {
       batch.set(messageRef,{senderId:window.liniAuth.currentUser.uid,type:'image',imageUrl:url,fileName:file.name||'photo',createdAt:now});
       batch.update(chatRef,{lastMessage:'📷 Фото',lastSenderId:window.liniAuth.currentUser.uid,updatedAt:now,lastMessageAt:now});
       await batch.commit();
+      if(window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
     }catch(err){if(preview)preview.remove();alert('Не удалось отправить фото: '+err.message);}
     finally{if(previewUrl)URL.revokeObjectURL(previewUrl);picker.value='';if(input)input.focus({preventScroll:true});}
   };
