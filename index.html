@@ -901,7 +901,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(!snap.exists||snap.data().senderId!==uid)throw new Error('Можно редактировать только свои сообщения.');
     await ref.update({text:newText.trim(),editedAt:firebase.firestore.FieldValue.serverTimestamp()});
   };
-  window.LINI_PUSH_GATEWAY_URL=window.LINI_PUSH_GATEWAY_URL||'';
+  window.LINI_PUSH_GATEWAY_URL=window.LINI_PUSH_GATEWAY_URL||"https://script.google.com/macros/s/AKfycbzqd6x0N5ZVGuJlWV4_BkSkB70GbEKwUpSwtpZz0sVQisHnjJIfAkBjwn0fLIAkT66V/exec";
   window.liniNotifyPush=function(messageId,chatId){
     var current=window.liniAuth&&window.liniAuth.currentUser,endpoint=window.LINI_PUSH_GATEWAY_URL;
     if(!current||!endpoint||!messageId||!chatId)return;
