@@ -5006,23 +5006,26 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   z-index:2;pointer-events:none;
 }
 .lini-message-search-panel{
-  display:flex!important;flex-direction:column!important;min-height:180px!important;
+  position:relative!important;display:flex!important;flex-direction:column!important;min-height:180px!important;
   height:min(75vh,calc(var(--lini-vv-height,100dvh) - 42px))!important;
   max-height:calc(var(--lini-vv-height,100dvh) - 42px)!important;
   overflow:hidden!important;
 }
+.lini-message-search-panel .lini-tool-close{position:absolute!important;top:16px!important;right:16px!important;float:none!important;z-index:2}
+.lini-message-search-panel .lini-tool-title{padding-right:42px!important}
+.lini-message-search-panel .lini-message-search-input{flex:0 0 45px!important}
 .lini-message-search-panel .lini-message-search-results{
   flex:1 1 auto!important;min-height:0!important;max-height:none!important;
   overflow-x:hidden!important;overflow-y:auto!important;
   -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
   touch-action:pan-y!important;padding-bottom:12px!important;
 }
+.lini-message-search-panel .lini-message-search-result{flex:0 0 auto!important}
 .lini-message-search-overlay{
   position:fixed!important;left:50%!important;right:auto!important;
   top:var(--lini-vv-top,0px)!important;bottom:auto!important;
   width:min(100vw,430px)!important;height:var(--lini-vv-height,100dvh)!important;
   transform:translateX(-50%)!important;
 }
-.message-actions-backdrop #liniForwardPicker{}
 </style>
 </body></html>
