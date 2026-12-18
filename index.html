@@ -5495,7 +5495,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   var CLOUD_NAME='owjeof9n',UPLOAD_PRESET='lini_uploads';
   var recorder=null,stream=null,chunks=[],startedAt=0,recordTimer=null,autoStopTimer=null,busy=false;
   var recordingState='idle',pendingBlob=null,pendingDuration=0,previewAudio=null,previewUrl=null;
-  var audioContext=null,analyser=null,sourceNode=null,waveBars=[],visualizerData=null,discardRequested=false,requestGeneration=0;
+  var audioContext=null,analyser=null,sourceNode=null,gainNode=null,recordingDestination=null,waveBars=[],visualizerData=null,discardRequested=false,requestGeneration=0;
   var button=document.getElementById('voiceRecordButton');
   var composer=document.querySelector('#chatScreen .composer');
   var panel=null;
@@ -5506,6 +5506,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   }
   function stopTracks(){
     if(stream){stream.getTracks().forEach(function(track){try{track.stop();}catch(e){}});stream=null;}
+    if(recordingDestination){recordingDestination.stream.getTracks().forEach(function(track){try{track.stop();}catch(e){}});recordingDestination=null;}
   }
   function setButton(recording){
     if(!button)return;
@@ -5602,16 +5603,29 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       bar.style.height=height+'px';
     });
   }
+  async function prepareRecordingAudio(){
+    var AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx||!stream)return stream;
+    try{
+      audioContext=new AudioCtx();
+      sourceNode=audioContext.createMediaStreamSource(stream);
+      analyser=audioContext.createAnalyser();analyser.fftSize=256;
+      visualizerData=new Uint8Array(analyser.fftSize);
+      gainNode=audioContext.createGain();
+      gainNode.gain.value=1.22;
+      recordingDestination=audioContext.createMediaStreamDestination();
+      sourceNode.connect(analyser);
+      sourceNode.connect(gainNode);
+      gainNode.connect(recordingDestination);
+      if(audioContext.state==='suspended')await audioContext.resume();
+      return recordingDestination.stream;
+    }catch(e){
+      stopVisualizer();
+      return stream;
+    }
+  }
   function startVisualizer(){
     createWave(panel.querySelector('.lini-voice-wave'),34,Math.floor(Date.now()/13));
-    try{
-      var AudioCtx=window.AudioContext||window.webkitAudioContext;
-      if(!AudioCtx||!stream)return;
-      audioContext=new AudioCtx();analyser=audioContext.createAnalyser();analyser.fftSize=256;
-      sourceNode=audioContext.createMediaStreamSource(stream);sourceNode.connect(analyser);
-      visualizerData=new Uint8Array(analyser.fftSize);
-      if(audioContext.state==='suspended')audioContext.resume().catch(function(){});
-    }catch(e){analyser=null;visualizerData=null;}
   }
   function readAmplitude(){
     if(!analyser||!visualizerData)return 0;
@@ -5622,7 +5636,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   }
   function stopVisualizer(){
     try{if(sourceNode)sourceNode.disconnect();}catch(e){}
-    sourceNode=null;analyser=null;visualizerData=null;
+    sourceNode=null;analyser=null;visualizerData=null;gainNode=null;
     if(audioContext){var ctx=audioContext;audioContext=null;ctx.close().catch(function(){});}
   }
   function clearTimers(){
@@ -5727,9 +5741,11 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       return;
     }
     stream=acquiredStream;
+    var recordingStream=await prepareRecordingAudio();
+    if(requestToken!==requestGeneration||recordingState!=='starting'){stopVisualizer();stopTracks();return;}
     var preferred=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'];
     var mime=preferred.find(function(type){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type);});
-    recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+    recorder=mime?new MediaRecorder(recordingStream,{mimeType:mime}):new MediaRecorder(recordingStream);
     chunks=[];discardRequested=false;
     recorder.ondataavailable=function(event){if(event.data&&event.data.size)chunks.push(event.data);};
     recorder.onerror=function(){
