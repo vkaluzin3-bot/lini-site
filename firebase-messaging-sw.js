@@ -1,3 +1,52 @@
+/* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
+   Network refresh runs in the background so new deployments replace the cached shell. */
+const LINI_SHELL_CACHE = 'lini-shell-v1';
+const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
+
+self.addEventListener('install', function(event) {
+  event.waitUntil(
+    caches.open(LINI_SHELL_CACHE)
+      .then(function(cache) {
+        return cache.add(new Request(LINI_SHELL_URL, { cache: 'reload' })).catch(function() {});
+      })
+      .then(function() { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function(event) {
+  event.waitUntil(
+    caches.keys().then(function(keys) {
+      return Promise.all(keys.filter(function(key) {
+        return key.indexOf('lini-shell-') === 0 && key !== LINI_SHELL_CACHE;
+      }).map(function(key) { return caches.delete(key); }));
+    }).then(function() { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function(event) {
+  var request = event.request;
+  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+  var url = new URL(request.url);
+  var scopeUrl = new URL(self.registration.scope);
+  if (url.origin !== scopeUrl.origin || url.pathname.indexOf(scopeUrl.pathname) !== 0) return;
+
+  event.respondWith((async function() {
+    var cache = await caches.open(LINI_SHELL_CACHE);
+    var cached = await cache.match(LINI_SHELL_URL);
+    var refresh = fetch(request).then(function(response) {
+      if (response && response.ok) {
+        cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
+      }
+      return response;
+    });
+    if (cached) {
+      event.waitUntil(refresh.then(function() {}).catch(function() {}));
+      return cached;
+    }
+    return refresh;
+  })());
+});
+
 /* LINI Firebase Cloud Messaging service worker.
    FCM displays notification payloads automatically in the background.
    Register notificationclick before importing Firebase Messaging. */
