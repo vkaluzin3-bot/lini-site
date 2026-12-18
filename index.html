@@ -5685,9 +5685,11 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   }
   function cancelVoice(){
     if(busy&&recordingState==='uploading')return;
-    if(recordingState==='recording'&&recorder&&recorder.state==='recording'){
+    if(recordingState==='recording'&&recorder){
       discardRequested=true;clearTimers();
-      try{recorder.stop();}catch(e){resetVoiceUI();}
+      if(recorder.state==='recording'){
+        try{recorder.stop();}catch(e){resetVoiceUI();}
+      }
       return;
     }
     resetVoiceUI();
@@ -5732,7 +5734,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
     recorder.ondataavailable=function(event){if(event.data&&event.data.size)chunks.push(event.data);};
     recorder.onerror=function(){
       discardRequested=true;clearTimers();
-      try{if(recorder&&recorder.state==='recording')recorder.stop();else resetVoiceUI();}
+      try{if(recorder&&recorder.state==='recording')recorder.stop();}
       catch(e){resetVoiceUI();}
       alert('Во время записи произошла ошибка.');
     };
@@ -5782,8 +5784,8 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   };
   window.addEventListener('pagehide',function(){
     discardRequested=true;clearTimers();
-    if(recorder&&recorder.state==='recording'){
-      try{recorder.stop();}catch(e){resetVoiceUI();}
+    if(recorder&&recordingState==='recording'){
+      if(recorder.state==='recording'){try{recorder.stop();}catch(e){resetVoiceUI();}}
     }else resetVoiceUI();
   });
 })();
