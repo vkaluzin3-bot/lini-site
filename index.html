@@ -2053,14 +2053,15 @@ input, textarea {
         if(document.getElementById('liniPushWelcome'))return;
         var overlay=document.createElement('div');
         overlay.id='liniPushWelcome';
-        overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;';
+        overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(5,10,10,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;';
         var card=document.createElement('div');
-        card.style.cssText='width:100%;max-width:390px;background:var(--card,#17282b);color:var(--text,#e8f1f0);border:1px solid rgba(105,220,207,.28);border-radius:26px;padding:26px;box-sizing:border-box;box-shadow:0 20px 70px rgba(0,0,0,.35);';
-        var title=document.createElement('div');title.textContent='Не пропускай сообщения';title.style.cssText='font-size:23px;font-weight:750;line-height:1.2;margin-bottom:12px;';
-        var copy=document.createElement('p');copy.textContent='Разреши уведомления один раз. LINI сможет сообщать о новых сообщениях, даже когда приложение закрыто. Повторно спрашивать разрешение не будем.';copy.style.cssText='font-size:15px;line-height:1.55;opacity:.78;margin:0 0 22px;';
-        var allow=document.createElement('button');allow.type='button';allow.textContent='Включить уведомления';allow.style.cssText='width:100%;border:0;border-radius:15px;padding:16px;background:var(--accent,#62e0d1);color:#082321;font-size:16px;font-weight:700;';
-        var later=document.createElement('button');later.type='button';later.textContent='Не сейчас';later.style.cssText='width:100%;border:0;background:transparent;color:inherit;opacity:.7;padding:15px 8px 2px;font-size:14px;';
-        card.appendChild(title);card.appendChild(copy);card.appendChild(allow);card.appendChild(later);overlay.appendChild(card);document.body.appendChild(overlay);
+        card.style.cssText='width:100%;max-width:370px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:24px;box-sizing:border-box;box-shadow:0 24px 70px rgba(0,0,0,.28);font-family:Manrope,system-ui,sans-serif;';
+        var kicker=document.createElement('div');kicker.textContent='УВЕДОМЛЕНИЯ';kicker.style.cssText='font-size:9px;letter-spacing:2px;font-weight:800;color:var(--muted);margin-bottom:12px;';
+        var title=document.createElement('div');title.textContent='Не пропускай сообщения';title.style.cssText='font:700 23px/1.12 Manrope,sans-serif;letter-spacing:-.7px;margin-bottom:11px;';
+        var copy=document.createElement('p');copy.textContent='Включи уведомления, чтобы видеть новые сообщения, даже когда LINI закрыт. Разрешение понадобится только один раз.';copy.style.cssText='font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 21px;';
+        var allow=document.createElement('button');allow.type='button';allow.textContent='Включить уведомления';allow.style.cssText='width:100%;min-height:50px;border:0;border-radius:15px;padding:14px 16px;background:#c9e77a;color:#172017;font:750 13px Manrope,sans-serif;';
+        var later=document.createElement('button');later.type='button';later.textContent='Не сейчас';later.style.cssText='width:100%;min-height:42px;border:0;background:transparent;color:var(--muted);padding:10px 8px 0;font:600 12px Manrope,sans-serif;';
+        card.appendChild(kicker);card.appendChild(title);card.appendChild(copy);card.appendChild(allow);card.appendChild(later);overlay.appendChild(card);document.body.appendChild(overlay);
         function close(){try{localStorage.setItem(key,'done');}catch(e){}overlay.remove();}
         allow.addEventListener('click',function(){close();window.liniEnablePush(false);});
         later.addEventListener('click',close);
