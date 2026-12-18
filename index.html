@@ -1052,10 +1052,10 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         button.textContent='Предыдущие сообщения';button.disabled=false;
         return;
       }
-      var cursorSnap=await db.collection('chats').doc(chatId).collection('messages').doc(oldest.dataset.messageId).get();
+      var cursorSnap=await messageCollectionFor(chatId).doc(oldest.dataset.messageId).get();
       if(activeChatId!==chatId)return;
       if(!cursorSnap.exists)throw new Error('Не удалось найти границу истории. Повтори загрузку.');
-      var olderQuery=db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','asc').endBefore(cursorSnap).limitToLast(50);
+      var olderQuery=messageCollectionFor(chatId).orderBy('createdAt','asc').endBefore(cursorSnap).limitToLast(50);
       var firstPageCallback=true,pageListenerStarted=false,pageUnsub=null;
       pageUnsub=olderQuery.onSnapshot({includeMetadataChanges:true},function(pageSnap){
         if(activeChatId!==chatId)return;
