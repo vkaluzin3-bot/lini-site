@@ -1379,7 +1379,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       }
       function showControls(){
         wrap.classList.add('controls-visible');if(hideTimer)clearTimeout(hideTimer);
-        if(!video.paused)hideTimer=setTimeout(function(){wrap.classList.remove('controls-visible');},950);
+        if(!video.paused)hideTimer=setTimeout(function(){wrap.classList.remove('controls-visible');},550);
       }
       function toggleVideo(){
         if(video.paused){if(video.ended||(video.duration&&video.currentTime>=video.duration))video.currentTime=0;video.muted=false;video.play().then(showControls).catch(drawVideoState);}
@@ -7331,7 +7331,7 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .progress{stroke-dasharray:307.876!important}
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .seek-thumb{opacity:0!important}
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-seek-dot{position:absolute!important;z-index:8!important;display:block!important;width:5%!important;height:5%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--lime,#d9f36a)!important;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 1px 7px rgba(0,0,0,.42)!important;transform:translate(-50%,-50%) scale(1)!important;transform-origin:center!important;pointer-events:none!important;transition:transform .13s cubic-bezier(.2,.8,.2,1)!important}
-html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-seek-dot.is-seeking{transform:translate(-50%,-50%) scale(1.9)!important}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-seek-dot.is-seeking{transform:translate(-50%,-50%) scale(2.3)!important}
 </style>
 <style id="lini-video-seek-track-sync-v13">
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .track,
