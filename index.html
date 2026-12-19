@@ -6736,3 +6736,162 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
  #chatScreen.active .composer:not(.voice-mode)>.voice-record{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
 }
 </style>
+
+<style id="lini-composer-flex-video-ui-v2">
+/* Stable bottom dock: flex layout, never absolute-positioned inside the scrolling chat. */
+#chatScreen.active .composer{
+  position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  flex:0 0 auto!important;align-self:stretch!important;transform:none!important;
+  width:calc(100% + 40px)!important;margin:0 -20px!important;
+  z-index:20!important;box-sizing:border-box!important;
+}
+#chatScreen.active .messages{
+  flex:1 1 0%!important;min-height:0!important;height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+}
+/* Full-screen MAX-like camera recorder. */
+.lini-video-panel{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;max-height:none!important;margin:0!important;
+  padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 18px)!important;
+  box-sizing:border-box!important;border:0!important;border-radius:0!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;overflow:hidden!important;transform:none!important;
+  color:#f7f8f6!important;background:
+    radial-gradient(ellipse at 50% 48%,rgba(62,78,78,.30),transparent 58%),
+    linear-gradient(160deg,#111919 0%,#080d0e 100%)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;
+}
+.lini-video-topbar{
+  flex:0 0 auto!important;width:100%!important;max-width:480px!important;
+  min-height:46px!important;display:grid!important;grid-template-columns:46px 1fr 54px!important;
+  align-items:center!important;gap:12px!important;
+}
+.lini-video-close{
+  width:42px!important;height:42px!important;display:grid!important;place-items:center!important;
+  padding:0!important;border:1px solid rgba(255,255,255,.15)!important;border-radius:50%!important;
+  background:rgba(255,255,255,.08)!important;color:#f5f7f5!important;
+}
+.lini-video-close svg{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important}
+.lini-video-title{font-size:15px!important;font-weight:650!important;letter-spacing:.1px!important;text-align:center!important}
+.lini-video-state{font-size:10px!important;font-weight:750!important;letter-spacing:1.6px!important;color:#ff7180!important;text-align:right!important}
+.lini-video-panel[data-state="paused"] .lini-video-state{color:#f3cc75!important}
+.lini-video-panel[data-state="preview"] .lini-video-state{color:#b4c0bd!important}
+.lini-video-center{
+  flex:1 1 auto!important;min-height:0!important;width:100%!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:24px!important;
+}
+.lini-video-stage{
+  position:relative!important;width:min(76vw,350px)!important;height:min(76vw,350px)!important;
+  max-width:min(calc(100vw - 42px),calc(100dvh - 260px))!important;
+  max-height:min(calc(100vw - 42px),calc(100dvh - 260px))!important;
+  flex:0 1 auto!important;aspect-ratio:1/1!important;display:block!important;
+  overflow:visible!important;border:0!important;border-radius:50%!important;background:#101718!important;
+  box-shadow:0 22px 65px rgba(0,0,0,.42)!important;
+}
+.lini-video-stage video{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;
+  border-radius:50%!important;background:#0b1112!important;transform:scaleX(-1)!important;
+}
+.lini-video-panel[data-state="preview"] .lini-video-stage video{transform:none!important}
+.lini-video-ring{
+  position:absolute!important;z-index:3!important;inset:-5px!important;width:calc(100% + 10px)!important;height:calc(100% + 10px)!important;
+  overflow:visible!important;pointer-events:none!important;transform:rotate(-90deg)!important;
+}
+.lini-video-ring circle{fill:none!important;stroke-width:1.7!important}
+.lini-video-ring-track{stroke:rgba(255,255,255,.22)!important}
+.lini-video-progress{
+  stroke:var(--lime,#d9f36a)!important;stroke-linecap:round!important;
+  stroke-dasharray:295.31!important;stroke-dashoffset:295.31;
+  transition:stroke-dashoffset .1s linear!important;
+}
+.lini-video-panel[data-state="recording"] .lini-video-progress{stroke:#ff6475!important}
+.lini-video-preview-toggle{
+  position:absolute!important;z-index:4!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;width:68px!important;height:68px!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+  border:1px solid rgba(255,255,255,.35)!important;border-radius:50%!important;
+  color:#fff!important;background:rgba(7,12,13,.38)!important;
+  -webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;
+}
+.lini-video-preview-toggle[hidden]{display:none!important}
+.lini-video-preview-toggle svg{width:28px!important;height:28px!important;fill:currentColor!important;stroke:currentColor!important;stroke-width:1.5!important}
+.lini-video-timer-row{
+  width:min(86vw,350px)!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;
+  min-height:44px!important;flex:0 0 auto!important;
+}
+.lini-video-flip{
+  width:42px!important;height:42px!important;display:grid!important;place-items:center!important;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  color:#f3f6f4!important;background:rgba(255,255,255,.12)!important;
+}
+.lini-video-flip[hidden]{display:none!important}
+.lini-video-flip svg{width:22px!important;height:22px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.lini-video-timer{
+  min-width:90px!important;text-align:center!important;padding:7px 13px!important;
+  border-radius:20px!important;background:rgba(255,255,255,.12)!important;color:#f8faf8!important;
+  font-size:15px!important;font-weight:650!important;font-variant-numeric:tabular-nums!important;letter-spacing:.2px!important;
+}
+.lini-video-limit{font-size:12px!important;color:rgba(255,255,255,.48)!important;font-variant-numeric:tabular-nums!important}
+.lini-video-controls{
+  flex:0 0 auto!important;width:min(92vw,440px)!important;height:74px!important;
+  display:grid!important;grid-template-columns:58px 1fr 126px!important;
+  align-items:center!important;justify-items:center!important;gap:12px!important;
+  padding:8px 12px!important;box-sizing:border-box!important;border:1px solid rgba(255,255,255,.09)!important;
+  border-radius:28px!important;background:#171b1e!important;
+  box-shadow:0 12px 35px rgba(0,0,0,.28)!important;
+}
+.lini-video-controls button{
+  display:grid!important;place-items:center!important;box-sizing:border-box!important;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;color:#f4f6f4!important;
+}
+.lini-video-controls svg{width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.lini-video-delete{width:48px!important;height:48px!important;color:#ff687d!important}
+.lini-video-pause{width:54px!important;height:54px!important;background:rgba(255,255,255,.10)!important;color:#f7f8f7!important}
+.lini-video-finish{
+  width:126px!important;height:50px!important;display:flex!important;flex-direction:row!important;
+  align-items:center!important;justify-content:center!important;gap:7px!important;
+  border-radius:25px!important;background:var(--lime,#d9f36a)!important;color:#172019!important;
+  font-size:13px!important;font-weight:750!important;white-space:nowrap!important;
+}
+.lini-video-finish svg{width:19px!important;height:19px!important;stroke:currentColor!important}
+.lini-video-finish:disabled{opacity:.45!important}
+.lini-video-panel[data-state="preview"] .lini-video-pause{display:none!important}
+.lini-video-panel[data-state="preview"] .lini-video-controls{grid-template-columns:58px 1fr 126px!important}
+@media(max-height:700px){
+ .lini-video-center{gap:14px!important}
+ .lini-video-stage{width:min(65vw,280px)!important;height:min(65vw,280px)!important;max-height:min(calc(100vw - 50px),calc(100dvh - 235px))!important}
+ .lini-video-controls{height:66px!important}
+}
+@media(max-width:370px){
+ .lini-video-controls{grid-template-columns:48px 1fr 112px!important;gap:7px!important;padding:7px 9px!important}
+ .lini-video-finish{width:112px!important}
+}
+.lini-video-message-player{
+  position:relative!important;width:min(64vw,270px)!important;aspect-ratio:1/1!important;
+  border-radius:50%!important;overflow:hidden!important;background:#080e10!important;
+  border:1px solid color-mix(in srgb,var(--lime) 36%,var(--line))!important;
+}
+.lini-video-message-player video{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+  border-radius:50%!important;background:#080e10!important;
+}
+.lini-video-message-ring{
+  position:absolute!important;inset:-2px!important;width:calc(100% + 4px)!important;height:calc(100% + 4px)!important;
+  transform:rotate(-90deg)!important;pointer-events:none!important;
+}
+.lini-video-message-ring circle{fill:none!important;stroke-width:1.6!important}
+.lini-video-message-ring .track{stroke:rgba(255,255,255,.28)!important}
+.lini-video-message-ring .progress{stroke:#fff!important;stroke-linecap:round!important;stroke-dasharray:295.31!important;stroke-dashoffset:295.31!important}
+.lini-video-message-toggle{
+  position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  width:58px!important;height:58px!important;display:grid!important;place-items:center!important;
+  border:1px solid rgba(255,255,255,.4)!important;border-radius:50%!important;
+  background:rgba(7,12,13,.38)!important;color:white!important;
+  -webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;
+}
+.lini-video-message-toggle svg{width:24px!important;height:24px!important;fill:currentColor!important;stroke:currentColor!important;stroke-width:1.5!important}
+</style>
