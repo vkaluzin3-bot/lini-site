@@ -1357,6 +1357,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         var ringRect=ring.getBoundingClientRect();
         seekDot.style.left=(ringRect.left+ringRect.width*(50+51.5*Math.sin(angle))/100)+'px';
         seekDot.style.top=(ringRect.top+ringRect.height*(50-51.5*Math.cos(angle))/100)+'px';
+        seekDot.style.visibility=(wrap.isConnected&&ringRect.bottom>0&&ringRect.top<window.innerHeight&&document.getElementById('chatScreen')?.classList.contains('active'))?'visible':'hidden';
         seekHit.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
         if(updateLabels){seekCurrent.textContent=videoClock(current);seekDuration.textContent=videoClock(duration);}
       }
@@ -1372,6 +1373,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         if(now-lastTimeLabelUpdate>180){seekCurrent.textContent=videoClock(video.currentTime);seekDuration.textContent=videoClock(video.duration||Number(m.duration)||0);lastTimeLabelUpdate=now;}
         progressFrame=requestAnimationFrame(animateVideoRing);
       }
+      window.addEventListener('scroll',function(){updateVideoRing(false);},true);
+      window.addEventListener('resize',function(){updateVideoRing(false);});
       function startVideoRingAnimation(){
         if(progressFrame)cancelAnimationFrame(progressFrame);
         progressFrame=requestAnimationFrame(animateVideoRing);
