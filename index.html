@@ -6213,15 +6213,20 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
 body.lini-theme-rose #chatScreen #messages .bubble.voice-message.mine .message-status.is-read{color:#70264e!important}
 body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-status.is-read{color:#104d49!important}
 </style>
-<style id="lini-video-circle-smooth-polish-v5">
-/* Keep each video bubble inside its own message row. */
+<style id="lini-video-circle-smooth-polish-v6">
+/* Reserve vertical breathing room in the message row before scaling the circle. */
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message{
   overflow:visible!important;
 }
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player{
-  transform:none!important;transition:none!important;margin:12px 0 14px!important;
+  width:min(54vw,198px)!important;max-width:198px!important;
+  transform:scale(1)!important;transform-origin:center center!important;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1)!important;
+  margin:21px auto 23px!important;
 }
-.lini-video-message-player.is-playing{transform:none!important}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player.is-playing{
+  transform:scale(1.06)!important;
+}
 .lini-video-message-ring .progress{
   stroke-dasharray:295.31!important;stroke-dashoffset:295.31!important;
   stroke-linecap:round!important;transition:none!important;
@@ -6234,6 +6239,11 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 }
 .lini-video-message-player.controls-visible .lini-video-message-toggle{
   opacity:1!important;
+}
+@media(max-width:390px){
+ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player{
+  width:min(52vw,184px)!important;max-width:184px!important;
+ }
 }
 </style>
 </body></html>
