@@ -6896,3 +6896,59 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
 }
 .lini-video-message-toggle svg{width:24px!important;height:24px!important;fill:currentColor!important;stroke:currentColor!important;stroke-width:1.5!important}
 </style>
+
+
+<style id="lini-composer-bottom-anchor-hotfix-v1">
+/* The header and message list are absolute layers, so the composer must also
+   be explicitly anchored to the bottom instead of becoming the first flex item. */
+body .app.chat-open #chatScreen.chat-screen.active{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+body .app.chat-open #chatScreen.chat-screen.active .composer{
+  position:absolute!important;
+  top:auto!important;
+  right:12px!important;
+  bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  left:12px!important;
+  width:auto!important;
+  max-width:none!important;
+  height:60px!important;
+  min-height:60px!important;
+  max-height:60px!important;
+  margin:0!important;
+  flex:none!important;
+  align-self:auto!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+  z-index:30!important;
+}
+body .app.chat-open #chatScreen.chat-screen.active #messages{
+  position:absolute!important;
+  top:0!important;
+  right:0!important;
+  bottom:0!important;
+  left:0!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  padding-bottom:calc(94px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(94px + env(safe-area-inset-bottom))!important;
+}
+body .app.chat-open #chatScreen.chat-screen.active .chat-top{
+  position:absolute!important;
+  top:0!important;
+  right:0!important;
+  left:0!important;
+  z-index:35!important;
+}
+body .app.chat-open #chatScreen.keyboard-open #chatScreen.chat-screen.active .composer{
+  bottom:4px!important;
+}
+</style>
