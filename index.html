@@ -6481,3 +6481,61 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",sync,{once:true});else sync();
 })();
 </script>
+
+<style id="lini-composer-and-video-overlay-final-v3">
+/* One coherent composer: recording controls while empty, send button while typing. */
+.app.chat-open #chatScreen.active .composer:not(.voice-mode){
+ display:grid!important;grid-template-columns:38px minmax(0,1fr) 38px 38px!important;
+ grid-template-rows:auto 40px!important;grid-template-areas:"reply reply reply reply" "attach input video voice"!important;
+ align-items:center!important;align-content:center!important;justify-items:stretch!important;
+ column-gap:7px!important;row-gap:0!important;box-sizing:border-box!important;
+ min-height:58px!important;height:auto!important;padding:7px!important;position:relative!important;overflow:visible!important;
+}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) .reply-composer-preview{grid-area:reply!important;grid-column:1/-1!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.attach{grid-area:attach!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>#messageInput{grid-area:input!important;width:100%!important;min-width:0!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.send{grid-area:send!important;display:none!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.video-record{grid-area:video!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.voice-record{grid-area:voice!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.video-record,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.voice-record{display:grid!important;align-self:center!important;justify-self:stretch!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;margin:0!important;transform:none!important}
+.app.chat-open #chatScreen.active .composer.has-message:not(.voice-mode){grid-template-columns:38px minmax(0,1fr) 42px!important;grid-template-rows:auto 40px!important;grid-template-areas:"reply reply reply" "attach input send"!important}
+.app.chat-open #chatScreen.active .composer.has-message:not(.voice-mode)>.send{display:grid!important;grid-area:send!important;align-self:center!important;justify-self:stretch!important}
+.app.chat-open #chatScreen.active .composer.has-message:not(.voice-mode)>.video-record,
+.app.chat-open #chatScreen.active .composer.has-message:not(.voice-mode)>.voice-record{display:none!important}
+.app.chat-open #chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode){grid-template-columns:38px minmax(0,1fr) 42px!important;grid-template-rows:auto 40px!important;grid-template-areas:"reply reply reply" "attach input send"!important}
+.app.chat-open #chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode)>.send{display:grid!important}
+.app.chat-open #chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode)>.video-record,
+.app.chat-open #chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode)>.voice-record{display:none!important}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.attach,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>#messageInput,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.send,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.voice-record,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>.video-record{align-self:center!important;margin:0!important;transform:none!important}
+.app.chat-open #chatScreen.active .composer.video-mode{visibility:hidden!important}
+@media(max-width:380px){
+ .app.chat-open #chatScreen.active .composer:not(.voice-mode){grid-template-columns:34px minmax(0,1fr) 35px 35px!important;column-gap:5px!important;padding:6px!important}
+ .app.chat-open #chatScreen.active .composer.has-message:not(.voice-mode),
+ .app.chat-open #chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode){grid-template-columns:34px minmax(0,1fr) 40px!important}
+ .app.chat-open #chatScreen.active .composer:not(.voice-mode)>.video-record,
+ .app.chat-open #chatScreen.active .composer:not(.voice-mode)>.voice-record{width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important}
+}
+/* Full-screen video layer: detached from transformed chat/composer parents. */
+.lini-video-panel{
+ position:fixed!important;inset:0!important;z-index:99999!important;width:100vw!important;
+ height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ box-sizing:border-box!important;margin:0!important;padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 26px)!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:18px!important;
+ border:0!important;border-radius:0!important;transform:none!important;background:rgba(5,9,10,.94)!important;
+ -webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;box-shadow:none!important;color:#f3f7f5!important;overflow:auto!important;
+}
+.lini-video-stage{width:min(76vw,330px)!important;height:min(76vw,330px)!important;max-width:calc(100vw - 42px)!important;max-height:calc(100vw - 42px)!important;flex:0 0 auto!important;aspect-ratio:1!important;border-radius:50%!important;overflow:hidden!important;background:#101718!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 18px 55px rgba(0,0,0,.38)!important}
+.lini-video-stage video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+.lini-video-panel[data-state="preview"] .lini-video-stage video{transform:none!important}
+.lini-video-panel .lini-video-timer{flex:0 0 auto!important;color:#f4f7f4!important;font-size:14px!important;font-variant-numeric:tabular-nums!important;letter-spacing:.5px!important}
+.lini-video-actions{display:flex!important;align-items:center!important;justify-content:center!important;gap:14px!important;width:100%!important;max-width:330px!important;flex:0 0 auto!important}
+.lini-video-actions button{min-width:112px!important;height:46px!important;padding:0 20px!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:24px!important;background:rgba(255,255,255,.09)!important;color:#f4f7f4!important;font:600 14px/1 -apple-system,BlinkMacSystemFont,sans-serif!important}
+.lini-video-actions button.primary{background:var(--lime)!important;color:#17201b!important;border:0!important}
+.lini-video-actions button:disabled{opacity:.55!important}
+@media(max-height:650px){.lini-video-panel{gap:12px!important;padding-top:calc(env(safe-area-inset-top) + 12px)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 12px)!important}.lini-video-stage{width:min(62vw,240px)!important;height:min(62vw,240px)!important}.lini-video-actions button{height:42px!important}}
+</style>
