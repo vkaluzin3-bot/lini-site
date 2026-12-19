@@ -5705,7 +5705,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       '<button class="lini-voice-play" type="button" data-voice-action="play" aria-label="Прослушать запись">'+icon('play')+'</button>'+
       '<span class="lini-voice-timer">00:00</span><div class="lini-voice-wave" aria-hidden="true"></div><span class="lini-voice-total">00:00</span></div>'+
       '<button class="lini-voice-primary" type="button" data-voice-action="primary" aria-label="Остановить запись">'+icon('stop')+'</button>';
-    composer.appendChild(panel);
+    document.getElementById('chatScreen').appendChild(panel);
     panel.addEventListener('click',function(e){
       var action=e.target.closest('[data-voice-action]');
       if(!action||action.disabled)return;
@@ -6387,5 +6387,106 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     finally{if(button&&state==='idle')button.disabled=false;}
   };
   window.addEventListener('pagehide',cleanup);
+})();
+</script>
+
+
+<style id="lini-composer-max-layout-v2">
+/* Composer: empty = attachment + input + circle + microphone; text = attachment + input + send. */
+#chatScreen.active .composer:not(.voice-mode){
+  display:grid!important;
+  grid-template-columns:38px minmax(0,1fr) 38px 38px!important;
+  grid-template-areas:"attach input video voice"!important;
+  align-items:center!important;
+  align-content:center!important;
+  justify-items:stretch!important;
+  gap:7px!important;
+  height:58px!important;min-height:58px!important;
+  padding:7px!important;
+  position:relative!important;
+  overflow:visible!important;
+}
+#chatScreen.active .composer:not(.voice-mode)>.attach{grid-area:attach!important}
+#chatScreen.active .composer:not(.voice-mode)>#messageInput{grid-area:input!important;min-width:0!important;width:100%!important}
+#chatScreen.active .composer:not(.voice-mode)>.send{grid-area:send!important}
+#chatScreen.active .composer:not(.voice-mode)>.voice-record{grid-area:voice!important}
+#chatScreen.active .composer:not(.voice-mode)>.video-record{grid-area:video!important}
+#chatScreen.active .composer:not(.voice-mode)>.send{display:none!important}
+#chatScreen.active .composer:not(.voice-mode)>.voice-record,
+#chatScreen.active .composer:not(.voice-mode)>.video-record{display:grid!important}
+#chatScreen.active .composer.has-message:not(.voice-mode){
+  grid-template-columns:38px minmax(0,1fr) 42px!important;
+  grid-template-areas:"attach input send"!important;
+}
+#chatScreen.active .composer.has-message:not(.voice-mode)>.send{display:grid!important}
+#chatScreen.active .composer.has-message:not(.voice-mode)>.voice-record,
+#chatScreen.active .composer.has-message:not(.voice-mode)>.video-record{display:none!important}
+#chatScreen.active .composer:not(.voice-mode)>.attach,
+#chatScreen.active .composer:not(.voice-mode)>#messageInput,
+#chatScreen.active .composer:not(.voice-mode)>.send,
+#chatScreen.active .composer:not(.voice-mode)>.voice-record,
+#chatScreen.active .composer:not(.voice-mode)>.video-record{
+  align-self:center!important;justify-self:stretch!important;
+  margin:0!important;transform:none!important;
+}
+#chatScreen.active .composer:not(.voice-mode)>.video-record,
+#chatScreen.active .composer:not(.voice-mode)>.voice-record{
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  border-radius:50%!important;
+}
+#chatScreen.active .composer.video-mode{z-index:140!important}
+#chatScreen.active .composer.video-mode .video-record{color:#e47f79!important;border-color:#e47f79!important}
+.lini-video-panel{
+  position:fixed!important;z-index:150!important;
+  left:50%!important;right:auto!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;
+  width:min(calc(100vw - 42px),330px)!important;
+  transform:translateX(-50%)!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;
+  padding:16px!important;
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent)!important;
+  border-radius:26px!important;
+  background:color-mix(in srgb,var(--surface,var(--paper)) 96%,var(--paper))!important;
+  box-shadow:0 16px 48px rgba(0,0,0,.32)!important;color:var(--ink)!important;
+}
+.lini-video-stage{
+  width:min(64vw,230px)!important;height:min(64vw,230px)!important;flex:none!important;
+  aspect-ratio:1!important;border-radius:50%!important;overflow:hidden!important;
+  background:#080b0c!important;display:grid!important;place-items:center!important;
+}
+.lini-video-stage video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+.lini-video-panel .lini-video-timer{font-size:13px!important;font-variant-numeric:tabular-nums!important}
+.lini-video-actions{display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;width:100%!important}
+.lini-video-actions button{height:42px!important;min-width:75px!important;padding:0 16px!important;border:1px solid var(--line)!important;border-radius:22px!important;background:var(--surface,var(--paper))!important;color:var(--ink)!important;font:inherit!important}
+.lini-video-actions .primary{background:var(--lime)!important;color:#14201f!important;border:0!important}
+@media(max-width:380px){
+ #chatScreen.active .composer:not(.voice-mode){grid-template-columns:34px minmax(0,1fr) 36px 36px!important;gap:5px!important}
+ #chatScreen.active .composer:not(.voice-mode)>.video-record,
+ #chatScreen.active .composer:not(.voice-mode)>.voice-record{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
+ #chatScreen.active .composer.has-message:not(.voice-mode){grid-template-columns:34px minmax(0,1fr) 40px!important}
+}
+</style>
+<script id="lini-composer-max-layout-v2-script">
+(function(){
+  function sync(){
+    var input=document.getElementById('messageInput');
+    var composer=document.querySelector('#chatScreen .composer');
+    if(!input||!composer)return;
+    composer.classList.toggle('has-message',!!input.value.trim());
+  }
+  function bind(){
+    var input=document.getElementById('messageInput');
+    if(!input)return;
+    ['input','change','keyup','compositionend'].forEach(function(type){input.addEventListener(type,sync);});
+    sync();
+    var send=document.querySelector('#chatScreen .send');
+    if(send)send.addEventListener('click',function(){setTimeout(sync,0);});
+    var observer=new MutationObserver(sync);
+    observer.observe(input,{attributes:true,attributeFilter:['value']});
+    window.liniSyncComposer=sync;
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+  document.addEventListener('click',function(e){
+    if(e.target.closest('#chatScreen .send'))setTimeout(sync,0);
+  },true);
 })();
 </script>
