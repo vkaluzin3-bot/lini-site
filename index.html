@@ -6477,6 +6477,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     var input=document.getElementById('messageInput');
     if(!input)return;
     ['input','change','keyup','compositionend'].forEach(function(type){input.addEventListener(type,sync);});
+    input.addEventListener('keydown',function(){setTimeout(sync,0);});
     sync();
     var send=document.querySelector('#chatScreen .send');
     if(send)send.addEventListener('click',function(){setTimeout(sync,0);});
