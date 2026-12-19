@@ -1394,11 +1394,11 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       }
       seekHit.addEventListener('pointerdown',function(e){
         e.preventDefault();e.stopPropagation();seekPointer=e.pointerId;
-        if(hideTimer)clearTimeout(hideTimer);wrap.classList.add('controls-visible');
+        if(hideTimer)clearTimeout(hideTimer);wrap.classList.add('controls-visible','is-seeking');seekThumb.setAttribute('r','4.1');
         try{ring.setPointerCapture(e.pointerId);}catch(err){}seekFromCircle(e);
       });
       ring.addEventListener('pointermove',function(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekFromCircle(e);});
-      function endCircleSeek(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekPointer=null;showControls();}
+      function endCircleSeek(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekPointer=null;wrap.classList.remove('is-seeking');seekThumb.setAttribute('r','3.2');showControls();}
       ring.addEventListener('pointerup',endCircleSeek);ring.addEventListener('pointercancel',endCircleSeek);
       seekHit.addEventListener('keydown',function(e){if(!video.duration)return;var step=Math.max(1,video.duration*.05);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(e.key==='ArrowRight'?step:-step)));showControls();}});
       ['loadedmetadata','timeupdate','play','pause','ended'].forEach(function(name){video.addEventListener(name,function(){
@@ -7152,5 +7152,39 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
  html body .app.chat-open #chatScreen.active #messages .bubble.video-message,
  html body .app.chat-open #chatScreen.active #messages .bubble.video-message.mine{width:min(58vw,202px)!important;max-width:min(58vw,202px)!important}
  html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player{width:min(58vw,194px)!important;max-width:194px!important}
+}
+</style>
+
+<style id="lini-video-circle-seek-polish-v7">
+/* Keep the playback trace live: the offset is updated every animation frame by JS. */
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .progress{
+  stroke:var(--lime)!important;
+  stroke-width:2.8!important;
+  stroke-dasharray:295.31!important;
+  stroke-linecap:round!important;
+  /* Deliberately no !important on dashoffset: JS updates this value continuously. */
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .seek-thumb{
+  fill:var(--lime)!important;
+  stroke:var(--lime)!important;
+  stroke-width:0!important;
+  transition:none!important;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.42))!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-player.is-seeking .lini-video-message-ring .seek-thumb{
+  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--lime) 75%,transparent))!important;
+}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player{
+  transform:scale(1)!important;
+  margin:25px auto 27px!important;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1)!important;
+}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player.is-playing{
+  transform:scale(1.085)!important;
+}
+@media(max-width:390px){
+ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player{
+  margin:23px auto 25px!important;
+ }
 }
 </style>
