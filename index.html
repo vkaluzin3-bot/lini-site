@@ -1350,8 +1350,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         /* The SVG itself is rotated -90deg, so the thumb starts at 3 o'clock
            in local coordinates and appears exactly at 12 o'clock on screen. */
         var angle=ratio*2*Math.PI;
-        seekThumb.setAttribute('cx',String(50+47*Math.cos(angle)));
-        seekThumb.setAttribute('cy',String(50+47*Math.sin(angle)));
+        seekThumb.setAttribute('cx',String(50+48.5*Math.cos(angle)));
+        seekThumb.setAttribute('cy',String(50+48.5*Math.sin(angle)));
         seekHit.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
         if(updateLabels){seekCurrent.textContent=videoClock(current);seekDuration.textContent=videoClock(duration);}
       }
@@ -6246,6 +6246,30 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
  }
 }
 </style>
+
+<style id="lini-video-circle-seek-touch-v8">
+/* Let the seek handle sit partly outside the circular video instead of being clipped. */
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player{
+  overflow:visible!important;
+  background:transparent!important;
+}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player video{
+  overflow:hidden!important;
+  clip-path:circle(50% at 50% 50%)!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring{
+  overflow:visible!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .seek-thumb{
+  transform-box:fill-box!important;
+  transform-origin:center!important;
+  transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .14s ease!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-player.is-seeking .lini-video-message-ring .seek-thumb{
+  transform:scale(1.32)!important;
+}
+</style>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
