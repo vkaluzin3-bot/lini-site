@@ -571,6 +571,48 @@ html.lini-auth-pending #liniBootLogo{display:flex!important}
 }
 .saved-chat-row .chat-preview{color:var(--muted)!important}
 </style>
+
+<style id="lini-message-actions-theme-colors">
+/* Message action sheet follows the selected chat theme. */
+body.lini-theme-rose .message-actions{
+  --lime:#ff8bc5!important;
+  background:#211722!important;
+  color:#f5eaf2!important;
+  border-color:rgba(232,180,216,.16)!important;
+}
+body.lini-theme-rose .message-actions-heading{color:#c1aabe!important}
+body.lini-theme-rose .message-actions-handle:after{background:#806783!important}
+body.lini-theme-rose .message-actions .message-reaction-picker{
+  background:#302333!important;border-color:rgba(232,180,216,.14)!important
+}
+body.lini-theme-rose .message-actions .message-reaction-picker button:active{background:#49334a!important}
+body.lini-theme-rose .message-actions .message-action{color:#f5eaf2!important}
+body.lini-theme-rose .message-actions .message-action:active{background:#38263a!important}
+body.lini-theme-rose .message-actions .message-action-icon{background:#43263b!important;color:#ff8bc5!important}
+body.lini-theme-rose .message-actions .message-action.danger{color:#e18a80!important}
+body.lini-theme-rose .message-actions .message-action.danger .message-action-icon{background:#382b29!important;color:#e18a80!important}
+body.lini-theme-rose .message-actions .message-action-divider{background:rgba(232,180,216,.14)!important}
+
+body.lini-theme-teal .message-actions{
+  --lime:#65e4d4!important;
+  background:#172629!important;
+  color:#e8f5f4!important;
+  border-color:rgba(155,215,220,.15)!important;
+}
+body.lini-theme-teal .message-actions-heading{color:#91aaa9!important}
+body.lini-theme-teal .message-actions-handle:after{background:#547b7a!important}
+body.lini-theme-teal .message-actions .message-reaction-picker{
+  background:#192d32!important;border-color:rgba(155,215,220,.15)!important
+}
+body.lini-theme-teal .message-actions .message-reaction-picker button:active{background:#244248!important}
+body.lini-theme-teal .message-actions .message-action{color:#e8f5f4!important}
+body.lini-theme-teal .message-actions .message-action:active{background:#20383a!important}
+body.lini-theme-teal .message-actions .message-action-icon{background:#1d3d40!important;color:#65e4d4!important}
+body.lini-theme-teal .message-actions .message-action.danger{color:#e18a80!important}
+body.lini-theme-teal .message-actions .message-action.danger .message-action-icon{background:#382b29!important;color:#e18a80!important}
+body.lini-theme-teal .message-actions .message-action-divider{background:rgba(155,215,220,.15)!important}
+</style>
+
 </head>
 <body>
 <div id="liniBootLogo" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div>
