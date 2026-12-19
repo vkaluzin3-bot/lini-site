@@ -1351,14 +1351,14 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         else video.pause();
       }
       playButton.addEventListener('click',function(e){e.stopPropagation();toggleVideo();showControls();});
-      video.addEventListener('click',function(e){e.stopPropagation();if(!wrap.classList.contains('controls-visible'))showControls();else toggleVideo();});
+      video.addEventListener('click',function(e){e.stopPropagation();toggleVideo();showControls();});
       function seekToPointer(e){var rect=seek.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/Math.max(1,rect.width)));if(video.duration)video.currentTime=ratio*video.duration;seekFill.style.width=(ratio*100)+'%';seekThumb.style.left=(ratio*100)+'%';seek.setAttribute('aria-valuenow',String(Math.round(ratio*100)));}
       seek.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();if(hideTimer)clearTimeout(hideTimer);wrap.classList.add('controls-visible');seek.setPointerCapture(e.pointerId);seekToPointer(e);});
       seek.addEventListener('pointermove',function(e){if(e.buttons||e.pressure){e.stopPropagation();seekToPointer(e);}});
       seek.addEventListener('pointerup',function(e){e.stopPropagation();showControls();});
       seek.addEventListener('click',function(e){e.stopPropagation();});
       seek.addEventListener('keydown',function(e){if(!video.duration)return;var step=video.duration*0.05;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(e.key==='ArrowRight'?step:-step)));showControls();}});
-      ['loadedmetadata','timeupdate','play','pause','ended'].forEach(function(name){video.addEventListener(name,function(){if(name==='ended'){if(hideTimer)clearTimeout(hideTimer);wrap.classList.add('controls-visible');}drawVideoState();if(name==='play')showControls();});});
+      ['loadedmetadata','timeupdate','play','pause','ended'].forEach(function(name){video.addEventListener(name,function(){if(name==='ended'){if(hideTimer)clearTimeout(hideTimer);wrap.classList.add('controls-visible');}wrap.classList.toggle('is-playing',!video.paused&&!video.ended);drawVideoState();if(name==='play')showControls();});});
       wrap.appendChild(video);wrap.appendChild(ring);wrap.appendChild(playButton);wrap.appendChild(seek);b.appendChild(wrap);drawVideoState();wrap.classList.add('controls-visible');
     }
     else{b.appendChild(document.createTextNode('[Вложение]'));}
@@ -6899,10 +6899,12 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
  .lini-video-finish{width:112px!important}
 }
 .lini-video-message-player{
-  position:relative!important;width:min(64vw,270px)!important;aspect-ratio:1/1!important;
+  position:relative!important;width:min(58vw,238px)!important;aspect-ratio:1/1!important;
   border-radius:50%!important;overflow:hidden!important;background:#080e10!important;
-  border:1px solid color-mix(in srgb,var(--lime) 36%,var(--line))!important;
+  border:0!important;transform:scale(1)!important;transform-origin:center!important;
+  transition:transform .24s cubic-bezier(.2,.8,.2,1)!important;will-change:transform!important;
 }
+.lini-video-message-player.is-playing{transform:scale(1.055)!important}
 .lini-video-message-player video{
   display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
   border-radius:50%!important;background:#080e10!important;
