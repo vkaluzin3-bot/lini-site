@@ -1399,11 +1399,11 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       }
       seekHit.addEventListener('pointerdown',function(e){
         e.preventDefault();e.stopPropagation();seekPointer=e.pointerId;
-        if(hideTimer)clearTimeout(hideTimer);wrap.classList.add('controls-visible','is-seeking');seekThumb.setAttribute('r','4.1');
+        if(hideTimer)clearTimeout(hideTimer);wrap.classList.add('controls-visible','is-seeking');seekDot.classList.add('is-seeking');seekThumb.setAttribute('r','4.1');
         try{ring.setPointerCapture(e.pointerId);}catch(err){}seekFromCircle(e);
       });
       ring.addEventListener('pointermove',function(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekFromCircle(e);});
-      function endCircleSeek(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekPointer=null;wrap.classList.remove('is-seeking');seekThumb.setAttribute('r','3.2');showControls();}
+      function endCircleSeek(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekPointer=null;wrap.classList.remove('is-seeking');seekDot.classList.remove('is-seeking');seekThumb.setAttribute('r','3.2');showControls();}
       ring.addEventListener('pointerup',endCircleSeek);ring.addEventListener('pointercancel',endCircleSeek);
       seekHit.addEventListener('keydown',function(e){if(!video.duration)return;var step=Math.max(1,video.duration*.05);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(e.key==='ArrowRight'?step:-step)));showControls();}});
       ['loadedmetadata','timeupdate','play','pause','ended'].forEach(function(name){video.addEventListener(name,function(){
