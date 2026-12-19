@@ -1341,6 +1341,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var lastTimeLabelUpdate=0;
       var seekHit=document.createElementNS('http://www.w3.org/2000/svg','circle');seekHit.setAttribute('cx','50');seekHit.setAttribute('cy','50');seekHit.setAttribute('r','47');seekHit.setAttribute('class','seek-hit');seekHit.setAttribute('role','slider');seekHit.setAttribute('tabindex','0');seekHit.setAttribute('aria-label','Круговая перемотка видеосообщения');seekHit.setAttribute('aria-valuemin','0');seekHit.setAttribute('aria-valuemax','100');ring.appendChild(seekHit);
       var seekThumb=document.createElementNS('http://www.w3.org/2000/svg','circle');seekThumb.setAttribute('r','2.3');seekThumb.setAttribute('cx','50');seekThumb.setAttribute('cy','3');seekThumb.setAttribute('class','seek-thumb');ring.appendChild(seekThumb);
+      var seekDot=document.createElement('span');seekDot.className='lini-video-seek-dot';seekDot.setAttribute('aria-hidden','true');wrap.appendChild(seekDot);
       var seekCurrent=document.createElement('span');seekCurrent.className='lini-video-time-current';
       var seekDuration=document.createElement('span');seekDuration.className='lini-video-time-duration';
       function videoClock(value){value=Math.max(0,Math.floor(Number(value)||0));return String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');}
@@ -1350,8 +1351,11 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         /* The SVG itself is rotated -90deg, so the thumb starts at 3 o'clock
            in local coordinates and appears exactly at 12 o'clock on screen. */
         var angle=ratio*2*Math.PI;
-        seekThumb.setAttribute('cx',String(50+51.5*Math.cos(angle)));
-        seekThumb.setAttribute('cy',String(50+51.5*Math.sin(angle)));
+        seekThumb.setAttribute('cx',String(50+47*Math.cos(angle)));
+        seekThumb.setAttribute('cy',String(50+47*Math.sin(angle)));
+        /* HTML handle is outside the SVG viewport, so it cannot be clipped by the circle. */
+        seekDot.style.left=(50+51.5*Math.sin(angle))+'%';
+        seekDot.style.top=(50-51.5*Math.cos(angle))+'%';
         seekHit.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
         if(updateLabels){seekCurrent.textContent=videoClock(current);seekDuration.textContent=videoClock(duration);}
       }
@@ -6302,6 +6306,56 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 }
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player video{
   clip-path:circle(50% at 50% 50%)!important;
+}
+</style>
+
+
+<style id="lini-video-seek-dot-real-overhang-v10">
+/* The seek handle is a separate HTML element, not part of the clipped SVG viewport. */
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message,
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message.mine{
+  overflow:visible!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player{
+  overflow:visible!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player video{
+  overflow:hidden!important;
+  clip-path:circle(50% at 50% 50%)!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .track{
+  opacity:0!important;
+  stroke:transparent!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .seek-thumb{
+  opacity:0!important;
+}
+.lini-video-seek-dot{
+  position:absolute!important;
+  z-index:12!important;
+  width:9px!important;
+  height:9px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:var(--lime)!important;
+  box-shadow:0 1px 5px rgba(0,0,0,.28)!important;
+  transform:translate(-50%,-50%) scale(1)!important;
+  transform-origin:center!important;
+  pointer-events:none!important;
+  transition:transform .14s cubic-bezier(.2,.8,.2,1)!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-player.is-seeking .lini-video-seek-dot{
+  transform:translate(-50%,-50%) scale(1.42)!important;
 }
 </style>
 
