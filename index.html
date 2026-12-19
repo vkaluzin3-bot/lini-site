@@ -6539,3 +6539,71 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
 .lini-video-actions button:disabled{opacity:.55!important}
 @media(max-height:650px){.lini-video-panel{gap:12px!important;padding-top:calc(env(safe-area-inset-top) + 12px)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 12px)!important}.lini-video-stage{width:min(62vw,240px)!important;height:min(62vw,240px)!important}.lini-video-actions button{height:42px!important}}
 </style>
+
+<style id="lini-composer-bottom-anchor-hotfix-v4">
+/* Keep the composer docked to the bottom of the chat viewport.
+   The previous layout override accidentally changed it back to position:relative. */
+#chatScreen.active .composer:not(.voice-mode){
+  position:absolute!important;
+  left:12px!important;right:12px!important;bottom:0!important;
+  top:auto!important;transform:none!important;
+  width:auto!important;margin:0!important;
+  display:grid!important;
+  grid-template-columns:38px minmax(0,1fr) 38px 38px!important;
+  grid-template-rows:auto 44px!important;
+  grid-template-areas:"reply reply reply reply" "attach input video voice"!important;
+  align-items:center!important;align-content:center!important;
+  gap:0 7px!important;
+  height:auto!important;min-height:56px!important;
+  padding:6px 7px!important;box-sizing:border-box!important;
+  overflow:visible!important;
+}
+#chatScreen.active .composer:not(.voice-mode) .reply-composer-preview{
+  grid-area:reply!important;grid-column:1/-1!important;
+}
+#chatScreen.active .composer:not(.voice-mode)>.attach{grid-area:attach!important}
+#chatScreen.active .composer:not(.voice-mode)>#messageInput{
+  grid-area:input!important;width:100%!important;min-width:0!important;
+  height:42px!important;min-height:42px!important;max-height:42px!important;
+}
+#chatScreen.active .composer:not(.voice-mode)>.video-record{grid-area:video!important}
+#chatScreen.active .composer:not(.voice-mode)>.voice-record{grid-area:voice!important}
+#chatScreen.active .composer:not(.voice-mode)>.video-record,
+#chatScreen.active .composer:not(.voice-mode)>.voice-record{
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  margin:0!important;align-self:center!important;justify-self:center!important;
+}
+#chatScreen.active .composer:not(.voice-mode)>.send{display:none!important}
+#chatScreen.active .composer.has-message:not(.voice-mode),
+#chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode){
+  grid-template-columns:38px minmax(0,1fr) 42px!important;
+  grid-template-rows:auto 44px!important;
+  grid-template-areas:"reply reply reply" "attach input send"!important;
+}
+#chatScreen.active .composer.has-message:not(.voice-mode)>.send,
+#chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode)>.send{
+  display:grid!important;grid-area:send!important;
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+}
+#chatScreen.active .composer.has-message:not(.voice-mode)>.video-record,
+#chatScreen.active .composer.has-message:not(.voice-mode)>.voice-record,
+#chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode)>.video-record,
+#chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode)>.voice-record{
+  display:none!important;
+}
+#chatScreen.keyboard-open.active .composer:not(.voice-mode){bottom:4px!important}
+@media(max-width:390px){
+  #chatScreen.active .composer:not(.voice-mode){
+    left:12px!important;right:12px!important;
+    grid-template-columns:36px minmax(0,1fr) 36px 36px!important;column-gap:5px!important;
+  }
+  #chatScreen.active .composer.has-message:not(.voice-mode),
+  #chatScreen.active .composer:has(#messageInput:not(:placeholder-shown)):not(.voice-mode){
+    grid-template-columns:36px minmax(0,1fr) 40px!important;
+  }
+  #chatScreen.active .composer:not(.voice-mode)>.video-record,
+  #chatScreen.active .composer:not(.voice-mode)>.voice-record{
+    width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  }
+}
+</style>
