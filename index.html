@@ -1350,8 +1350,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         /* The SVG itself is rotated -90deg, so the thumb starts at 3 o'clock
            in local coordinates and appears exactly at 12 o'clock on screen. */
         var angle=ratio*2*Math.PI;
-        seekThumb.setAttribute('cx',String(50+48.5*Math.cos(angle)));
-        seekThumb.setAttribute('cy',String(50+48.5*Math.sin(angle)));
+        seekThumb.setAttribute('cx',String(50+51.5*Math.cos(angle)));
+        seekThumb.setAttribute('cy',String(50+51.5*Math.sin(angle)));
         seekHit.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
         if(updateLabels){seekCurrent.textContent=videoClock(current);seekDuration.textContent=videoClock(duration);}
       }
@@ -6267,6 +6267,41 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .
 }
 html body .app.chat-open #chatScreen.active #messages .lini-video-message-player.is-seeking .lini-video-message-ring .seek-thumb{
   transform:scale(1.32)!important;
+}
+</style>
+
+
+<style id="lini-video-circle-seek-overhang-v9">
+/* The base track is removed: only the moving, theme-colored progress trace remains. */
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring{
+  overflow:visible!important;
+  contain:none!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .track{
+  opacity:0!important;
+  stroke:transparent!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .progress{
+  stroke:var(--lime)!important;
+  stroke-width:2.8!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .seek-thumb{
+  fill:var(--lime)!important;
+  stroke:none!important;
+  stroke-width:0!important;
+  transform-box:fill-box!important;
+  transform-origin:center!important;
+  transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .14s ease!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-player.is-seeking .lini-video-message-ring .seek-thumb{
+  transform:scale(1.38)!important;
+}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player{
+  overflow:visible!important;
+  background:transparent!important;
+}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player video{
+  clip-path:circle(50% at 50% 50%)!important;
 }
 </style>
 
