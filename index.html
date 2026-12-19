@@ -1332,27 +1332,27 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var wrap=document.createElement('div');wrap.className='lini-video-message-player';
       var video=document.createElement('video');video.className='lini-video-circle';video.src=m.videoUrl;video.controls=false;video.playsInline=true;video.preload='metadata';video.muted=true;video.setAttribute('webkit-playsinline','true');video.setAttribute('aria-label','Видеосообщение');
       var ring=document.createElementNS('http://www.w3.org/2000/svg','svg');ring.setAttribute('viewBox','0 0 100 100');ring.setAttribute('class','lini-video-message-ring');
-      var track=document.createElementNS('http://www.w3.org/2000/svg','circle');track.setAttribute('cx','50');track.setAttribute('cy','50');track.setAttribute('r','50');track.setAttribute('class','track');ring.appendChild(track);
-      var progress=document.createElementNS('http://www.w3.org/2000/svg','circle');progress.setAttribute('cx','50');progress.setAttribute('cy','50');progress.setAttribute('r','50');progress.setAttribute('class','progress');progress.style.strokeDasharray='314.159';progress.style.strokeDashoffset='295.31';ring.appendChild(progress);
+      var track=document.createElementNS('http://www.w3.org/2000/svg','circle');track.setAttribute('cx','50');track.setAttribute('cy','50');track.setAttribute('r','47');track.setAttribute('class','track');ring.appendChild(track);
+      var progress=document.createElementNS('http://www.w3.org/2000/svg','circle');progress.setAttribute('cx','50');progress.setAttribute('cy','50');progress.setAttribute('r','47');progress.setAttribute('pathLength','100');progress.setAttribute('class','progress');progress.style.setProperty('stroke-dasharray','100','important');progress.style.setProperty('stroke-dashoffset','100','important');ring.appendChild(progress);
       var playButton=document.createElement('button');playButton.type='button';playButton.className='lini-video-message-toggle';playButton.setAttribute('aria-label','Воспроизвести видеосообщение');
       var seekPointer=null;
       var hideTimer=null;
       var progressFrame=0;
       var lastTimeLabelUpdate=0;
-      var seekHit=document.createElementNS('http://www.w3.org/2000/svg','circle');seekHit.setAttribute('cx','50');seekHit.setAttribute('cy','50');seekHit.setAttribute('r','50');seekHit.setAttribute('class','seek-hit');seekHit.setAttribute('role','slider');seekHit.setAttribute('tabindex','0');seekHit.setAttribute('aria-label','Круговая перемотка видеосообщения');seekHit.setAttribute('aria-valuemin','0');seekHit.setAttribute('aria-valuemax','100');ring.appendChild(seekHit);
+      var seekHit=document.createElementNS('http://www.w3.org/2000/svg','circle');seekHit.setAttribute('cx','50');seekHit.setAttribute('cy','50');seekHit.setAttribute('r','47');seekHit.setAttribute('class','seek-hit');seekHit.setAttribute('role','slider');seekHit.setAttribute('tabindex','0');seekHit.setAttribute('aria-label','Круговая перемотка видеосообщения');seekHit.setAttribute('aria-valuemin','0');seekHit.setAttribute('aria-valuemax','100');ring.appendChild(seekHit);
       var seekThumb=document.createElementNS('http://www.w3.org/2000/svg','circle');seekThumb.setAttribute('r','2.3');seekThumb.setAttribute('cx','50');seekThumb.setAttribute('cy','0');seekThumb.setAttribute('class','seek-thumb');ring.appendChild(seekThumb);
       var seekDot=document.createElement('span');seekDot.className='lini-video-seek-dot';seekDot.setAttribute('aria-hidden','true');wrap.appendChild(seekDot);
             function updateVideoRing(updateLabels){
         var duration=video.duration||Number(m.duration)||0,current=video.currentTime||0,ratio=duration?Math.max(0,Math.min(1,current/duration)):0;
-        progress.style.strokeDashoffset=String(314.159*(1-ratio)+ (ratio===0?1:0));
+        progress.style.setProperty('stroke-dashoffset',String(100*(1-ratio)),'important');
         /* The SVG itself is rotated -90deg, so the thumb starts at 3 o'clock
            in local coordinates and appears exactly at 12 o'clock on screen. */
         var angle=ratio*2*Math.PI;
-        seekThumb.setAttribute('cx',String(50+50*Math.cos(angle)));
-        seekThumb.setAttribute('cy',String(50+50*Math.sin(angle)));
+        seekThumb.setAttribute('cx',String(50+47*Math.cos(angle)));
+        seekThumb.setAttribute('cy',String(50+47*Math.sin(angle)));
         /* Handle is a child of the player, so it follows every scale and resize. */
-        seekDot.style.left=(50+50*Math.sin(angle))+'%';
-        seekDot.style.top=(50-50*Math.cos(angle))+'%';
+        seekDot.style.left=(50+47*Math.sin(angle))+'%';
+        seekDot.style.top=(50-47*Math.cos(angle))+'%';
         seekDot.style.visibility='visible';
         seekHit.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
       }
@@ -7341,4 +7341,12 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .track{stroke-linecap:butt!important}
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-time-current,
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-time-duration{display:none!important}
+</style>
+<style id="lini-video-seek-pathlength-v14">
+/* One normalized 100-unit path keeps the visible arc and handle on the same radius. */
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .track,
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .progress,
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .seek-hit{r:47px!important}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .progress{stroke-dasharray:100!important;stroke-linecap:butt!important}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .track{opacity:0!important;stroke:transparent!important}
 </style>
