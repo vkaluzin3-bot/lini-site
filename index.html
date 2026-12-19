@@ -731,7 +731,7 @@ body.lini-theme-teal .message-actions .message-action-divider{background:rgba(15
   <div class="composer">
    <input type="file" id="photoPicker" accept="image/*" multiple hidden onchange="sendPhoto(this)">
    <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()"><svg class="lini-attach-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
-   <input id="messageInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
+   <input id="messageInput" placeholder="Сообщение..." oninput="window.liniSyncComposer&&window.liniSyncComposer()" onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
    <button class="send" type="button" onclick="sendMessage()" onpointerdown="this.dataset.keepFocus='1';event.preventDefault()">↗</button>
    <button class="voice-record" id="voiceRecordButton" type="button" aria-label="Записать голосовое сообщение" aria-pressed="false" onclick="window.liniToggleVoiceRecording&&window.liniToggleVoiceRecording()"><svg class="voice-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"></path></svg></button>
    <button class="video-record" id="videoRecordButton" type="button" aria-label="Записать кружок" aria-pressed="false" onclick="window.liniToggleVideoRecording&&window.liniToggleVideoRecording()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"></rect><path d="m16 10 5-3v10l-5-3z"></path></svg></button>
@@ -6310,7 +6310,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     panel=document.createElement('div');panel.className='lini-video-panel';panel.innerHTML=
       '<div class="lini-video-stage"><video autoplay muted playsinline></video></div><div class="lini-video-timer">00:00</div>'+
       '<div class="lini-video-actions"><button type="button" data-action="cancel">Отмена</button><button type="button" class="primary" data-action="main">●</button></div>';
-    composer.appendChild(panel);
+    document.body.appendChild(panel);
     panel.addEventListener('click',function(e){
       var b=e.target.closest('[data-action]');if(!b)return;
       if(b.dataset.action==='cancel'){cleanup();return;}
