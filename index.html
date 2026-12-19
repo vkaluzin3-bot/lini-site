@@ -1341,7 +1341,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var lastTimeLabelUpdate=0;
       var seekHit=document.createElementNS('http://www.w3.org/2000/svg','circle');seekHit.setAttribute('cx','50');seekHit.setAttribute('cy','50');seekHit.setAttribute('r','47');seekHit.setAttribute('class','seek-hit');seekHit.setAttribute('role','slider');seekHit.setAttribute('tabindex','0');seekHit.setAttribute('aria-label','Круговая перемотка видеосообщения');seekHit.setAttribute('aria-valuemin','0');seekHit.setAttribute('aria-valuemax','100');ring.appendChild(seekHit);
       var seekThumb=document.createElementNS('http://www.w3.org/2000/svg','circle');seekThumb.setAttribute('r','2.3');seekThumb.setAttribute('cx','50');seekThumb.setAttribute('cy','3');seekThumb.setAttribute('class','seek-thumb');ring.appendChild(seekThumb);
-      var seekDot=document.createElement('span');seekDot.className='lini-video-seek-dot';seekDot.setAttribute('aria-hidden','true');wrap.appendChild(seekDot);
+      var seekDot=document.createElement('span');seekDot.className='lini-video-seek-dot';seekDot.setAttribute('aria-hidden','true');document.body.appendChild(seekDot);
       var seekCurrent=document.createElement('span');seekCurrent.className='lini-video-time-current';
       var seekDuration=document.createElement('span');seekDuration.className='lini-video-time-duration';
       function videoClock(value){value=Math.max(0,Math.floor(Number(value)||0));return String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');}
@@ -1354,8 +1354,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         seekThumb.setAttribute('cx',String(50+47*Math.cos(angle)));
         seekThumb.setAttribute('cy',String(50+47*Math.sin(angle)));
         /* HTML handle is outside the SVG viewport, so it cannot be clipped by the circle. */
-        seekDot.style.left=(50+51.5*Math.sin(angle))+'%';
-        seekDot.style.top=(50-51.5*Math.cos(angle))+'%';
+        var ringRect=ring.getBoundingClientRect();
+        seekDot.style.left=(ringRect.left+ringRect.width*(50+51.5*Math.sin(angle))/100)+'px';
+        seekDot.style.top=(ringRect.top+ringRect.height*(50-51.5*Math.cos(angle))/100)+'px';
         seekHit.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
         if(updateLabels){seekCurrent.textContent=videoClock(current);seekDuration.textContent=videoClock(duration);}
       }
@@ -6356,6 +6357,27 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-ring .
 }
 html body .app.chat-open #chatScreen.active #messages .lini-video-message-player.is-seeking .lini-video-seek-dot{
   transform:translate(-50%,-50%) scale(1.42)!important;
+}
+</style>
+
+
+<style id="lini-video-seek-dot-fixed-v11">
+/* Fixed to the viewport: no message, video, SVG or scroll container can clip the handle. */
+.lini-video-seek-dot{
+  position:fixed!important;
+  z-index:2147483647!important;
+  display:block!important;
+  width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+  background:var(--lime,#d9f36a)!important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.18),0 1px 7px rgba(0,0,0,.42)!important;
+  transform:translate(-50%,-50%) scale(1)!important;
+  transform-origin:center!important;pointer-events:none!important;
+  transition:transform .13s cubic-bezier(.2,.8,.2,1)!important;
+}
+html body .app.chat-open #chatScreen.active #messages .lini-video-message-player.is-seeking~.lini-video-seek-dot,
+.lini-video-seek-dot.is-seeking{
+  transform:translate(-50%,-50%) scale(1.38)!important;
 }
 </style>
 
