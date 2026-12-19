@@ -6265,7 +6265,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
 }
 .video-record svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .video-record.is-recording{color:#e47f79!important;border-color:#e47f79!important;background:color-mix(in srgb,#e47f79 14%,var(--surface))!important}
-.lini-video-panel{
+.app.chat-open #chatScreen.active .composer.video-mode{position:relative!important}\n.lini-video-panel{
   position:absolute;z-index:30;left:12px;right:12px;bottom:calc(100% + 10px);
   display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;
   border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:24px;
@@ -6293,13 +6293,13 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
 (function(){
   var CLOUD_NAME='owjeof9n',UPLOAD_PRESET='lini_uploads';
   var button=document.getElementById('videoRecordButton'),composer=document.querySelector('#chatScreen .composer');
-  var state='idle',stream=null,recorder=null,chunks=[],timer=null,startedAt=0,blob=null,objectUrl=null,panel=null,busy=false;
+  var state='idle',stream=null,recorder=null,chunks=[],timer=null,autoStop=null,startedAt=0,videoDuration=0,blob=null,objectUrl=null,panel=null,busy=false;
   function stopTracks(){if(stream){stream.getTracks().forEach(function(t){try{t.stop()}catch(e){}});stream=null;}}
   function cleanup(){
-    if(timer){clearInterval(timer);timer=null;}stopTracks();
+    if(timer){clearInterval(timer);timer=null;}if(autoStop){clearTimeout(autoStop);autoStop=null;}stopTracks();
     if(recorder&&recorder.state==='recording'){try{recorder.stop()}catch(e){}}
     if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
-    blob=null;recorder=null;chunks=[];state='idle';busy=false;
+    blob=null;recorder=null;chunks=[];videoDuration=0;state='idle';busy=false;
     if(panel&&panel.parentNode)panel.parentNode.removeChild(panel);panel=null;
     if(composer)composer.classList.remove('video-mode');
     if(button){button.classList.remove('is-recording');button.disabled=false;button.setAttribute('aria-pressed','false');}
@@ -6337,7 +6337,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       var url=await uploadVideo(blob),isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
-      batch.set(ref,{senderId:senderId,type:'video',videoUrl:url,duration:Math.round((Date.now()-startedAt)/1000),mimeType:blob.type||'video/mp4',createdAt:now});
+      batch.set(ref,{senderId:senderId,type:'video',videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/mp4',createdAt:now});
       if(!isSaved){
         var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId(),chatRef=db.collection('chats').doc(chatId);
         if(!peer){var snap=await chatRef.get();peer=((snap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}
@@ -6366,7 +6366,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       if(timer){clearInterval(timer);timer=null;}
       stopTracks();
       if(state==='idle')return;
-      blob=new Blob(chunks,{type:recorder.mimeType||'video/mp4'});
+      videoDuration=Math.max(1,Math.round((Date.now()-startedAt)/1000));blob=new Blob(chunks,{type:recorder.mimeType||'video/mp4'});
       if(!blob.size){cleanup();alert('Видео не записалось.');return;}
       if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(blob);
       var preview=panel.querySelector('video');preview.srcObject=null;preview.src=objectUrl;preview.muted=false;preview.controls=true;preview.loop=true;preview.play().catch(function(){});
@@ -6377,7 +6377,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     button.classList.add('is-recording');button.setAttribute('aria-pressed','true');
     panel.querySelector('[data-action="main"]').textContent='Стоп';
     timer=setInterval(function(){if(state==='recording')panel.querySelector('.lini-video-timer').textContent=fmt((Date.now()-startedAt)/1000);},200);
-    setTimeout(function(){if(state==='recording')stopRecording();},60000);
+    autoStop=setTimeout(function(){autoStop=null;if(state==='recording')stopRecording();},60000);
   }
   window.liniToggleVideoRecording=async function(){
     if(busy||state!=='idle')return;
