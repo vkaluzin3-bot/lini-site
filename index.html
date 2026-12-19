@@ -734,6 +734,7 @@ body.lini-theme-teal .message-actions .message-action-divider{background:rgba(15
    <input id="messageInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
    <button class="send" type="button" onclick="sendMessage()" onpointerdown="this.dataset.keepFocus='1';event.preventDefault()">↗</button>
    <button class="voice-record" id="voiceRecordButton" type="button" aria-label="Записать голосовое сообщение" aria-pressed="false" onclick="window.liniToggleVoiceRecording&&window.liniToggleVoiceRecording()"><svg class="voice-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"></path></svg></button>
+   <button class="video-record" id="videoRecordButton" type="button" aria-label="Записать кружок" aria-pressed="false" onclick="window.liniToggleVideoRecording&&window.liniToggleVideoRecording()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"></rect><path d="m16 10 5-3v10l-5-3z"></path></svg></button>
   </div>
  </section>
 </div>
@@ -1245,7 +1246,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 
   function messageRenderSignature(m){
     var created=m&&m.createdAt,ms=created&&typeof created.toMillis==='function'?created.toMillis():(created&&typeof created.seconds==='number'?created.seconds*1000+(created.nanoseconds||0)/1000000:(m&&typeof m.createdAtMillis==='number'?m.createdAtMillis:0));
-    return JSON.stringify([m.senderId||'',m.text||'',m.type||'text',m.imageUrl||'',Array.isArray(m.images)?m.images:[],m.audioUrl||'',m.duration||0,ms,m.replyTo||null,m.forwardedFrom||null,m.reactions||{}]);
+    return JSON.stringify([m.senderId||'',m.text||'',m.type||'text',m.imageUrl||'',Array.isArray(m.images)?m.images:[],m.audioUrl||'',m.videoUrl||'',m.duration||0,ms,m.replyTo||null,m.forwardedFrom||null,m.reactions||{}]);
   }
   function buildChatMessageBubble(doc){
     if(activeChatId&&isMessageHiddenForMe(activeChatId,doc.id))return null;
@@ -1324,6 +1325,11 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       ['loadedmetadata','durationchange','timeupdate','play','pause','ended'].forEach(function(eventName){audio.addEventListener(eventName,syncVoicePlayer);});
       audio.addEventListener('ended',function(){if(window.liniActiveVoiceAudio===audio)window.liniActiveVoiceAudio=null;});
       player.appendChild(play);player.appendChild(currentTime);player.appendChild(wave);player.appendChild(totalTime);b.appendChild(player);syncVoicePlayer();
+    }
+    else if(m.type==='video'&&m.videoUrl){
+      b.classList.add('video-message');
+      var video=document.createElement('video');video.className='lini-video-circle';video.src=m.videoUrl;video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('webkit-playsinline','true');video.setAttribute('aria-label','Видеосообщение');
+      b.appendChild(video);
     }
     else{b.appendChild(document.createTextNode('[Вложение]'));}
     var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);
@@ -6242,3 +6248,144 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
   opacity:1!important;text-shadow:none!important;
 }
 </style>
+
+
+<style id="lini-video-circles-v1">
+.app.chat-open #chatScreen.active .composer:not(.voice-mode){
+  grid-template-columns:34px minmax(0,1fr) 36px 36px 36px!important;
+  grid-template-areas:"reply reply reply reply reply" "attach input send voice video"!important;
+}
+.app.chat-open #chatScreen.active .composer:not(.voice-mode) .video-record{
+  grid-area:video!important;display:grid!important;place-items:center!important;
+  box-sizing:border-box!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  padding:0!important;margin:0!important;border:1px solid color-mix(in srgb,var(--line) 95%,transparent)!important;
+  border-radius:50%!important;color:var(--muted)!important;
+  background:color-mix(in srgb,var(--surface) 88%,var(--paper))!important;
+  -webkit-appearance:none!important;appearance:none!important;touch-action:manipulation!important;
+}
+.video-record svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.video-record.is-recording{color:#e47f79!important;border-color:#e47f79!important;background:color-mix(in srgb,#e47f79 14%,var(--surface))!important}
+.lini-video-panel{
+  position:absolute;z-index:30;left:12px;right:12px;bottom:calc(100% + 10px);
+  display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:24px;
+  background:color-mix(in srgb,var(--surface,var(--paper)) 96%,var(--paper));
+  box-shadow:0 12px 40px rgba(0,0,0,.24);color:var(--ink);
+}
+.lini-video-stage{position:relative;width:min(64vw,230px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#080b0c;display:grid;place-items:center}
+.lini-video-stage video{width:100%;height:100%;object-fit:cover;border-radius:50%;transform:scaleX(-1)}
+.lini-video-panel[data-state="preview"] .lini-video-stage video{transform:none}
+.lini-video-timer{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.lini-video-actions{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+.lini-video-actions button{height:42px;min-width:52px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);font:inherit}
+.lini-video-actions .primary{background:var(--lime);color:#14201f;border:0}
+.lini-video-actions button:disabled{opacity:.55}
+.bubble.video-message{padding:4px!important;overflow:hidden!important;background:transparent!important;border:1px solid color-mix(in srgb,var(--accent,var(--lime)) 45%,var(--line))!important}
+.bubble.video-message.mine{align-self:flex-end!important}
+.lini-video-circle{display:block;width:min(54vw,210px);height:min(54vw,210px);aspect-ratio:1;object-fit:cover;border-radius:50%;background:#050707}
+.bubble.video-message small{padding:3px 7px 4px!important;color:var(--muted)!important}
+@media(max-width:380px){
+ .app.chat-open #chatScreen.active .composer:not(.voice-mode){grid-template-columns:32px minmax(0,1fr) 34px 34px 34px!important;column-gap:5px!important}
+ .app.chat-open #chatScreen.active .composer:not(.voice-mode) .video-record{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}
+}
+</style>
+<script id="lini-video-circles-v1-script">
+(function(){
+  var CLOUD_NAME='owjeof9n',UPLOAD_PRESET='lini_uploads';
+  var button=document.getElementById('videoRecordButton'),composer=document.querySelector('#chatScreen .composer');
+  var state='idle',stream=null,recorder=null,chunks=[],timer=null,startedAt=0,blob=null,objectUrl=null,panel=null,busy=false;
+  function stopTracks(){if(stream){stream.getTracks().forEach(function(t){try{t.stop()}catch(e){}});stream=null;}}
+  function cleanup(){
+    if(timer){clearInterval(timer);timer=null;}stopTracks();
+    if(recorder&&recorder.state==='recording'){try{recorder.stop()}catch(e){}}
+    if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
+    blob=null;recorder=null;chunks=[];state='idle';busy=false;
+    if(panel&&panel.parentNode)panel.parentNode.removeChild(panel);panel=null;
+    if(composer)composer.classList.remove('video-mode');
+    if(button){button.classList.remove('is-recording');button.disabled=false;button.setAttribute('aria-pressed','false');}
+  }
+  function fmt(n){n=Math.max(0,Math.floor(n||0));return '00:'+String(n).padStart(2,'0');}
+  function makePanel(){
+    if(panel)return panel;
+    panel=document.createElement('div');panel.className='lini-video-panel';panel.innerHTML=
+      '<div class="lini-video-stage"><video autoplay muted playsinline></video></div><div class="lini-video-timer">00:00</div>'+
+      '<div class="lini-video-actions"><button type="button" data-action="cancel">Отмена</button><button type="button" class="primary" data-action="main">●</button></div>';
+    composer.appendChild(panel);
+    panel.addEventListener('click',function(e){
+      var b=e.target.closest('[data-action]');if(!b)return;
+      if(b.dataset.action==='cancel'){cleanup();return;}
+      if(state==='recording')stopRecording();
+      else if(state==='preview')sendVideo();
+    });
+    return panel;
+  }
+  function stopRecording(){if(recorder&&recorder.state==='recording'){state='stopping';try{recorder.stop()}catch(e){cleanup();alert('Не удалось завершить запись.')}}}
+  async function uploadVideo(file){
+    var form=new FormData();form.append('file',file,'lini-circle.'+(file.type.indexOf('mp4')!==-1?'mp4':'webm'));form.append('upload_preset',UPLOAD_PRESET);
+    var response=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/video/upload',{method:'POST',body:form});
+    var result=await response.json().catch(function(){return {};});
+    if(!response.ok)throw new Error(result.error&&result.error.message||'Не удалось загрузить видео.');
+    if(!result.secure_url)throw new Error('Хранилище не вернуло ссылку на видео.');
+    return result.secure_url;
+  }
+  async function sendVideo(){
+    if(busy||!blob)return;busy=true;var main=panel.querySelector('[data-action="main"]');main.disabled=true;main.textContent='…';
+    try{
+      var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
+      if(!chatId||!user||!db)throw new Error('Открой диалог и войди в аккаунт.');
+      if(blob.size>25*1024*1024)throw new Error('Кружок получился слишком большим. Максимум 25 МБ.');
+      var url=await uploadVideo(blob),isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
+      if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
+      var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
+      batch.set(ref,{senderId:senderId,type:'video',videoUrl:url,duration:Math.round((Date.now()-startedAt)/1000),mimeType:blob.type||'video/mp4',createdAt:now});
+      if(!isSaved){
+        var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId(),chatRef=db.collection('chats').doc(chatId);
+        if(!peer){var snap=await chatRef.get();peer=((snap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}
+        var patch={lastMessage:'🎥 Видеосообщение',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};
+        patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
+        if(peer)patch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);
+        batch.update(chatRef,patch);
+      }
+      await batch.commit();var messageId=ref.id;cleanup();if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageId,chatId);
+    }catch(e){busy=false;if(main){main.disabled=false;main.textContent='↗';}alert('Не удалось отправить кружок: '+e.message);}
+  }
+  async function start(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('Запись видео недоступна. Открой Lini в Safari.');
+    if(!composer)throw new Error('Не найдена строка ввода.');
+    var input=document.getElementById('messageInput');if(input)input.blur();
+    state='starting';makePanel();composer.classList.add('video-mode');
+    panel.querySelector('.lini-video-timer').textContent='Камера…';
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:480},height:{ideal:480}},audio:true});
+    var live=panel.querySelector('video');live.srcObject=stream;await live.play().catch(function(){});
+    var types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'];
+    var mime=types.find(function(t){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t);});
+    recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+    chunks=[];recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+    recorder.onerror=function(){cleanup();alert('Ошибка записи видео.');};
+    recorder.onstop=function(){
+      if(timer){clearInterval(timer);timer=null;}
+      stopTracks();
+      if(state==='idle')return;
+      blob=new Blob(chunks,{type:recorder.mimeType||'video/mp4'});
+      if(!blob.size){cleanup();alert('Видео не записалось.');return;}
+      if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(blob);
+      var preview=panel.querySelector('video');preview.srcObject=null;preview.src=objectUrl;preview.muted=false;preview.controls=true;preview.loop=true;preview.play().catch(function(){});
+      state='preview';panel.dataset.state='preview';panel.querySelector('.lini-video-timer').textContent='Предпросмотр';
+      panel.querySelector('[data-action="main"]').textContent='Отправить';
+    };
+    startedAt=Date.now();recorder.start(250);state='recording';panel.dataset.state='recording';
+    button.classList.add('is-recording');button.setAttribute('aria-pressed','true');
+    panel.querySelector('[data-action="main"]').textContent='Стоп';
+    timer=setInterval(function(){if(state==='recording')panel.querySelector('.lini-video-timer').textContent=fmt((Date.now()-startedAt)/1000);},200);
+    setTimeout(function(){if(state==='recording')stopRecording();},60000);
+  }
+  window.liniToggleVideoRecording=async function(){
+    if(busy||state!=='idle')return;
+    if(button)button.disabled=true;
+    try{await start();}
+    catch(e){cleanup();alert('Не удалось включить камеру: '+e.message);}
+    finally{if(button&&state==='idle')button.disabled=false;}
+  };
+  window.addEventListener('pagehide',cleanup);
+})();
+</script>
