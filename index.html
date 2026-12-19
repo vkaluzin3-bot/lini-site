@@ -1332,33 +1332,29 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var wrap=document.createElement('div');wrap.className='lini-video-message-player';
       var video=document.createElement('video');video.className='lini-video-circle';video.src=m.videoUrl;video.controls=false;video.playsInline=true;video.preload='metadata';video.muted=true;video.setAttribute('webkit-playsinline','true');video.setAttribute('aria-label','Видеосообщение');
       var ring=document.createElementNS('http://www.w3.org/2000/svg','svg');ring.setAttribute('viewBox','0 0 100 100');ring.setAttribute('class','lini-video-message-ring');
-      var track=document.createElementNS('http://www.w3.org/2000/svg','circle');track.setAttribute('cx','50');track.setAttribute('cy','50');track.setAttribute('r','49');track.setAttribute('class','track');ring.appendChild(track);
-      var progress=document.createElementNS('http://www.w3.org/2000/svg','circle');progress.setAttribute('cx','50');progress.setAttribute('cy','50');progress.setAttribute('r','49');progress.setAttribute('class','progress');progress.style.strokeDasharray='307.876';progress.style.strokeDashoffset='295.31';ring.appendChild(progress);
+      var track=document.createElementNS('http://www.w3.org/2000/svg','circle');track.setAttribute('cx','50');track.setAttribute('cy','50');track.setAttribute('r','50');track.setAttribute('class','track');ring.appendChild(track);
+      var progress=document.createElementNS('http://www.w3.org/2000/svg','circle');progress.setAttribute('cx','50');progress.setAttribute('cy','50');progress.setAttribute('r','50');progress.setAttribute('class','progress');progress.style.strokeDasharray='314.159';progress.style.strokeDashoffset='295.31';ring.appendChild(progress);
       var playButton=document.createElement('button');playButton.type='button';playButton.className='lini-video-message-toggle';playButton.setAttribute('aria-label','Воспроизвести видеосообщение');
       var seekPointer=null;
       var hideTimer=null;
       var progressFrame=0;
       var lastTimeLabelUpdate=0;
-      var seekHit=document.createElementNS('http://www.w3.org/2000/svg','circle');seekHit.setAttribute('cx','50');seekHit.setAttribute('cy','50');seekHit.setAttribute('r','49');seekHit.setAttribute('class','seek-hit');seekHit.setAttribute('role','slider');seekHit.setAttribute('tabindex','0');seekHit.setAttribute('aria-label','Круговая перемотка видеосообщения');seekHit.setAttribute('aria-valuemin','0');seekHit.setAttribute('aria-valuemax','100');ring.appendChild(seekHit);
-      var seekThumb=document.createElementNS('http://www.w3.org/2000/svg','circle');seekThumb.setAttribute('r','2.3');seekThumb.setAttribute('cx','50');seekThumb.setAttribute('cy','1');seekThumb.setAttribute('class','seek-thumb');ring.appendChild(seekThumb);
+      var seekHit=document.createElementNS('http://www.w3.org/2000/svg','circle');seekHit.setAttribute('cx','50');seekHit.setAttribute('cy','50');seekHit.setAttribute('r','50');seekHit.setAttribute('class','seek-hit');seekHit.setAttribute('role','slider');seekHit.setAttribute('tabindex','0');seekHit.setAttribute('aria-label','Круговая перемотка видеосообщения');seekHit.setAttribute('aria-valuemin','0');seekHit.setAttribute('aria-valuemax','100');ring.appendChild(seekHit);
+      var seekThumb=document.createElementNS('http://www.w3.org/2000/svg','circle');seekThumb.setAttribute('r','2.3');seekThumb.setAttribute('cx','50');seekThumb.setAttribute('cy','0');seekThumb.setAttribute('class','seek-thumb');ring.appendChild(seekThumb);
       var seekDot=document.createElement('span');seekDot.className='lini-video-seek-dot';seekDot.setAttribute('aria-hidden','true');wrap.appendChild(seekDot);
-      var seekCurrent=document.createElement('span');seekCurrent.className='lini-video-time-current';
-      var seekDuration=document.createElement('span');seekDuration.className='lini-video-time-duration';
-      function videoClock(value){value=Math.max(0,Math.floor(Number(value)||0));return String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');}
-      function updateVideoRing(updateLabels){
+            function updateVideoRing(updateLabels){
         var duration=video.duration||Number(m.duration)||0,current=video.currentTime||0,ratio=duration?Math.max(0,Math.min(1,current/duration)):0;
-        progress.style.strokeDashoffset=String(307.876*(1-ratio));
+        progress.style.strokeDashoffset=String(314.159*(1-ratio)+ (ratio===0?1:0));
         /* The SVG itself is rotated -90deg, so the thumb starts at 3 o'clock
            in local coordinates and appears exactly at 12 o'clock on screen. */
         var angle=ratio*2*Math.PI;
-        seekThumb.setAttribute('cx',String(50+49*Math.cos(angle)));
-        seekThumb.setAttribute('cy',String(50+49*Math.sin(angle)));
+        seekThumb.setAttribute('cx',String(50+50*Math.cos(angle)));
+        seekThumb.setAttribute('cy',String(50+50*Math.sin(angle)));
         /* Handle is a child of the player, so it follows every scale and resize. */
         seekDot.style.left=(50+50*Math.sin(angle))+'%';
         seekDot.style.top=(50-50*Math.cos(angle))+'%';
         seekDot.style.visibility='visible';
         seekHit.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
-        if(updateLabels){seekCurrent.textContent=videoClock(current);seekDuration.textContent=videoClock(duration);}
       }
       function drawVideoState(){
         updateVideoRing(true);
@@ -1369,7 +1365,6 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         if(video.paused||video.ended){progressFrame=0;return;}
         updateVideoRing(false);
         var now=performance.now();
-        if(now-lastTimeLabelUpdate>180){seekCurrent.textContent=videoClock(video.currentTime);seekDuration.textContent=videoClock(video.duration||Number(m.duration)||0);lastTimeLabelUpdate=now;}
         progressFrame=requestAnimationFrame(animateVideoRing);
       }
       window.addEventListener('scroll',function(){updateVideoRing(false);},true);
@@ -1415,7 +1410,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         wrap.classList.toggle('is-playing',!video.paused&&!video.ended);
         drawVideoState();
       });});
-      wrap.appendChild(video);wrap.appendChild(ring);wrap.appendChild(playButton);wrap.appendChild(seekCurrent);wrap.appendChild(seekDuration);b.appendChild(wrap);drawVideoState();wrap.classList.add('controls-visible');
+      wrap.appendChild(video);wrap.appendChild(ring);wrap.appendChild(playButton);b.appendChild(wrap);drawVideoState();wrap.classList.add('controls-visible');
     }
     else{b.appendChild(document.createTextNode('[Вложение]'));}
     var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);
@@ -7337,4 +7332,13 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .seek-thumb{opacity:0!important}
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-seek-dot{position:absolute!important;z-index:8!important;display:block!important;width:5%!important;height:5%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--lime,#d9f36a)!important;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 1px 7px rgba(0,0,0,.42)!important;transform:translate(-50%,-50%) scale(1)!important;transform-origin:center!important;pointer-events:none!important;transition:transform .13s cubic-bezier(.2,.8,.2,1)!important}
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-seek-dot.is-seeking{transform:translate(-50%,-50%) scale(1.38)!important}
+</style>
+<style id="lini-video-seek-track-sync-v13">
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .track,
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .progress,
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .seek-hit{r:50px!important}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .progress{stroke-dasharray:314.159!important;stroke-linecap:butt!important}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .track{stroke-linecap:butt!important}
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-time-current,
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-time-duration{display:none!important}
 </style>
