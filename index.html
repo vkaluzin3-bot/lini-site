@@ -6338,7 +6338,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     var flip=panel.querySelector('[data-action="flip"]');
     var recording=state==='recording'||state==='paused'||state==='stopping';
     if(pause){pause.hidden=!recording;pause.innerHTML=state==='paused'?icon('resume'):icon('pause');pause.setAttribute('aria-label',state==='paused'?'Продолжить запись':'Пауза');}
-    if(finish){finish.disabled=state==='stopping'||state==='uploading';finish.innerHTML=state==='preview'?icon('send'):icon('check');finish.querySelector('.lini-video-send-label').textContent=state==='preview'?'Отправить':state==='uploading'?'Отправка…':'Готово';}
+    if(finish){finish.disabled=state==='stopping'||state==='uploading';finish.innerHTML='<span class="lini-video-finish-icon">'+(state==='preview'?icon('send'):icon('check'))+'</span><span class="lini-video-send-label"></span>';finish.querySelector('.lini-video-send-label').textContent=state==='preview'?'Отправить':state==='uploading'?'Отправка…':'Готово';}
     if(play){play.hidden=state!=='preview';play.innerHTML=previewVideo&&!previewVideo.paused?icon('pause'):icon('play');}
     if(flip)flip.hidden=state!=='recording'&&state!=='paused';
     if(panel)panel.dataset.state=state;
@@ -6516,6 +6516,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     recorder.ondataavailable=function(event){if(event.data&&event.data.size)chunks.push(event.data);};
     recorder.onerror=function(){cleanup();alert('Во время записи произошла ошибка.');};
     recorder.onstop=function(){
+      if(timer){clearInterval(timer);timer=null;}
       stopTracks();
       if(state==='idle')return;
       blob=new Blob(chunks,{type:recorder.mimeType||'video/mp4'});
