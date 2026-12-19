@@ -6524,7 +6524,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       if(objectUrl)URL.revokeObjectURL(objectUrl);
       objectUrl=URL.createObjectURL(blob);
       var preview=panel.querySelector('video');
-      preview.srcObject=null;preview.src=objectUrl;preview.controls=false;preview.muted=true;preview.loop=false;preview.playsInline=true;
+      preview.srcObject=null;preview.src=objectUrl;preview.controls=false;preview.muted=false;preview.loop=false;preview.playsInline=true;
       preview.pause();try{preview.currentTime=0;}catch(e){}
       state='preview';panel.dataset.state='preview';
       setStatus('ПРЕДПРОСМОТР');panel.querySelector('.lini-video-timer').textContent='00:00 / '+fmt(videoDuration*1000);
@@ -6698,7 +6698,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
 
 <style id="lini-composer-flex-dock-v5">
 /* Composer stays in the chat's flex flow as the final bottom row. */
-#chatScreen.active{display:flex!important;flex-direction:column!important;height:var(--lini-vv-height,100dvh)!important;min-height:0!important;max-height:var(--lini-vv-height,100dvh)!important}
+#chatScreen.active{display:flex!important;flex-direction:column!important;height:var(--lini-vv-height,100dvh)!important;min-height:0!important;max-height:var(--lini-vv-height,100dvh)!important;padding-bottom:0!important}
 #chatScreen.active .chat-top{flex:0 0 auto!important}
 #chatScreen.active .messages{position:relative!important;flex:1 1 0%!important;width:calc(100% + 40px)!important;min-height:0!important;height:0!important;overflow-x:hidden!important;overflow-y:auto!important}
 #chatScreen.active .composer{
