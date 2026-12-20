@@ -1733,50 +1733,89 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||'',avatarUrl:d.avatarUrl||d.avatarKey||'',role:d.role||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
   };
   window.closeChat=(function(){
-  var closing=false,closeTimer=0;
-  function clearMotion(screen,app){
-    ['transform','transition','border-radius','box-shadow','will-change'].forEach(function(prop){screen.style.removeProperty(prop);});
-    screen.style.pointerEvents='';
-    delete screen.dataset.closing;
-    app.classList.remove('lini-chat-peeking');
-  }
-  function finish(screen,app,handler){
-    if(!closing)return;
-    closing=false;
-    clearTimeout(closeTimer);
-    if(handler)screen.removeEventListener('transitionend',handler);
-    try{if(window.liniCloseChatState)window.liniCloseChatState();}catch(err){console.warn('Chat cleanup:',err);}
-    activeChatId=null;activeOther=null;window.liniActiveChatId=null;
-    delete screen.dataset.chatId;
-    clearMotion(screen,app);
-    screen.classList.remove('active','lini-chat-exit','has-pinned-message');
-    document.activeElement&&document.activeElement.blur();
-  }
-  return function(options){
-    options=options||{};
-    var screen=el('chatScreen'),app=document.querySelector('.app');
-    if(closing||!screen.classList.contains('active'))return;
-    closing=true;
-    screen.dataset.closing='1';
-    try{stopTyping(activeChatId);}catch(err){}
-    app.classList.add('lini-chat-peeking');
-    screen.style.pointerEvents='none';
-    var width=screen.getBoundingClientRect().width||window.innerWidth||430;
-    var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var duration=reduced?1:280;
-    screen.style.setProperty('will-change','transform');
-    screen.style.transition='transform '+duration+'ms cubic-bezier(.22,.78,.2,1), border-radius '+duration+'ms ease, box-shadow '+duration+'ms ease';
-    screen.style.setProperty('transform','translate3d('+(Math.ceil(width)+4)+'px,0,0)','important');
-    screen.style.setProperty('border-radius','24px 0 0 24px','important');
-    screen.style.setProperty('box-shadow','-12px 0 34px rgba(0,0,0,.13)','important');
-    var handler=function(event){
-      if(event.target!==screen||event.propertyName!=='transform')return;
-      finish(screen,app,handler);
+    var closing=false,closeTimer=0;
+    function parseTranslateX(value){
+      if(!value||value==='none')return 0;
+      var m=value.match(/^matrix\(([^)]+)\)$/);
+      if(m){var p=m[1].split(',');return Number(p[4])||0;}
+      m=value.match(/^matrix3d\(([^)]+)\)$/);
+      if(m){var q=m[1].split(',');return Number(q[12])||0;}
+      m=value.match(/translate3d\(\s*(-?[\d.]+)px/i);
+      return m?Number(m[1])||0:0;
+    }
+    function clearMotion(screen,app){
+      ['transform','transition','border-radius','box-shadow','will-change'].forEach(function(prop){screen.style.removeProperty(prop);});
+      var home=el('home'),top=app.querySelector(':scope > .top'),bottom=app.querySelector(':scope > .bottom');
+      [home,top,bottom].forEach(function(node){
+        if(!node)return;
+        ['transform','transition','opacity','translate','will-change'].forEach(function(prop){node.style.removeProperty(prop);});
+      });
+      screen.style.pointerEvents='';
+      delete screen.dataset.closing;
+      app.classList.remove('lini-chat-peeking');
+    }
+    function finish(screen,app,handler){
+      if(!closing)return;
+      closing=false;
+      clearTimeout(closeTimer);
+      if(handler)screen.removeEventListener('transitionend',handler);
+      try{if(window.liniCloseChatState)window.liniCloseChatState();}catch(err){console.warn('Chat cleanup:',err);}
+      activeChatId=null;activeOther=null;window.liniActiveChatId=null;
+      delete screen.dataset.chatId;
+      clearMotion(screen,app);
+      screen.classList.remove('active','lini-chat-exit','has-pinned-message');
+      app.classList.remove('chat-open','lini-chat-peeking');
+      document.body.classList.remove('lini-chat-underlay');
+      document.activeElement&&document.activeElement.blur();
+    }
+    return function(options){
+      options=options||{};
+      var screen=el('chatScreen'),app=document.querySelector('.app');
+      if(closing||!screen.classList.contains('active'))return;
+      closing=true;screen.dataset.closing='1';
+      try{stopTyping(activeChatId);}catch(err){}
+      var home=el('home'),top=app.querySelector(':scope > .top'),bottom=app.querySelector(':scope > .bottom');
+      var width=screen.getBoundingClientRect().width||window.innerWidth||430;
+      var currentX=parseTranslateX(getComputedStyle(screen).transform);
+      var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var speed=Math.max(0,Math.min(1.35,Number(options.velocity)||0));
+      var progress=Math.max(0,Math.min(1,currentX/width));
+      var remaining=Math.max(0,1-progress);
+      var duration=reduced?1:Math.max(112,Math.min(205,108+remaining*94-speed*34));
+      app.classList.add('lini-chat-peeking');
+      screen.style.pointerEvents='none';
+      screen.style.setProperty('will-change','transform');
+      if(home){
+        home.style.setProperty('will-change','transform');
+        if(!options.fromGesture){
+          home.style.transition='none';
+          home.style.setProperty('transform','translate3d(-8px,0,0) scale(.985)','important');
+          home.style.opacity='.98';
+          home.getBoundingClientRect();
+        }
+        home.style.transition='transform '+duration+'ms cubic-bezier(.16,1,.3,1), opacity '+duration+'ms ease-out';
+        home.style.setProperty('transform','translate3d(0,0,0) scale(1)','important');
+        home.style.opacity='1';
+      }
+      [top,bottom].forEach(function(node){
+        if(!node)return;
+        node.style.setProperty('will-change','translate');
+        node.style.transition='translate '+duration+'ms cubic-bezier(.16,1,.3,1)';
+        node.style.setProperty('translate','0 0','important');
+      });
+      screen.getBoundingClientRect();
+      screen.style.transition='transform '+duration+'ms cubic-bezier(.16,1,.3,1), border-radius '+duration+'ms cubic-bezier(.2,.8,.2,1), box-shadow '+duration+'ms ease-out';
+      screen.style.setProperty('transform','translate3d('+(Math.ceil(width)+3)+'px,0,0)','important');
+      screen.style.setProperty('border-radius','22px 0 0 22px','important');
+      screen.style.setProperty('box-shadow','-14px 0 38px rgba(0,0,0,.15)','important');
+      var handler=function(event){
+        if(event.target!==screen||event.propertyName!=='transform')return;
+        finish(screen,app,handler);
+      };
+      screen.addEventListener('transitionend',handler);
+      closeTimer=setTimeout(function(){finish(screen,app,handler);},duration+130);
     };
-    screen.addEventListener('transitionend',handler);
-    closeTimer=setTimeout(function(){finish(screen,app,handler);},duration+140);
-  };
-})();
+  })();
 })();
 </script>
 <script id="lini-disable-pinch-zoom-v14">
@@ -1821,49 +1860,80 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
   .composer .send { flex-basis:43px; width:43px; }
 }
 </style>
-<script id="lini-chat-gestures-v17">
+<script id="lini-chat-gestures-v18">
 (function(){
   var chat=document.getElementById('chatScreen'),app=document.querySelector('.app');
   if(!chat||!app)return;
+  var home=document.getElementById('home');
+  var top=app.querySelector(':scope > .top'),bottom=app.querySelector(':scope > .bottom');
   var startX=0,startY=0,tracking=false,dragging=false,samples=[];
-  var edgeWidth=Math.min(120,Math.max(88,(window.innerWidth||375)*.30));
-  var commitMin=72,quickFlickMin=48,velocityMin=.58;
+  var edgeWidth=Math.min(148,Math.max(108,(window.innerWidth||375)*.34));
+  var commitMin=72,quickFlickMin=46,velocityMin=.52;
 
   function ignoredTarget(target){
-    return !!(target&&target.closest&&target.closest(
-      '#messages .bubble[data-message-id],button,input,textarea,select,a,[contenteditable="true"],' +
-      '.lini-video-panel,.lini-video-message-player,.lini-tool-overlay,.lini-dialog-overlay'
-    ));
+    if(!target||!target.closest)return false;
+    if(target.closest('input,textarea,select,[contenteditable="true"],a,.lini-video-panel,.lini-video-message-seek,.lini-video-message-ring,.lini-tool-overlay,.lini-dialog-overlay'))return true;
+    var button=target.closest('button');
+    if(button&&!button.closest('.chat-top .back'))return true;
+    return false;
+  }
+  function clearUnderlay(){
+    [home,top,bottom].forEach(function(node){
+      if(!node)return;
+      ['transform','transition','opacity','translate','will-change'].forEach(function(prop){node.style.removeProperty(prop);});
+    });
   }
   function clearMotion(){
     ['transform','transition','border-radius','box-shadow','will-change'].forEach(function(prop){chat.style.removeProperty(prop);});
+    clearUnderlay();
     app.classList.remove('lini-chat-peeking');
   }
   function addSample(x){
     var now=performance.now();
     samples.push({x:x,t:now});
-    while(samples.length>2&&now-samples[0].t>120)samples.shift();
+    while(samples.length>2&&now-samples[0].t>105)samples.shift();
   }
-  function velocity(){
+  function getVelocity(){
     if(samples.length<2)return 0;
-    var first=samples[0],last=samples[samples.length-1],dt=Math.max(1,last.t-first.t);
-    return (last.x-first.x)/dt;
+    var first=samples[0],last=samples[samples.length-1];
+    return (last.x-first.x)/Math.max(1,last.t-first.t);
+  }
+  function paintUnderlay(progress){
+    progress=Math.max(0,Math.min(1,progress));
+    if(home){
+      var parallax=-9*(1-progress),scale=.985+.015*progress;
+      home.style.transition='none';
+      home.style.setProperty('transform','translate3d('+parallax.toFixed(2)+'px,0,0) scale('+scale.toFixed(4)+')','important');
+      home.style.opacity=String(.97+.03*progress);
+    }
+    [top,bottom].forEach(function(node){
+      if(!node)return;
+      node.style.transition='none';
+      node.style.setProperty('translate',(-7*(1-progress)).toFixed(2)+'px 0','important');
+    });
   }
   function animateBack(){
     tracking=false;dragging=false;samples=[];
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var duration=reduced?1:260,finished=false,timer=0;
-    chat.style.transition='transform '+duration+'ms cubic-bezier(.22,.78,.2,1), border-radius '+duration+'ms ease, box-shadow '+duration+'ms ease';
+    var duration=reduced?1:305,finished=false,timer=0;
+    chat.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1), border-radius '+duration+'ms ease, box-shadow '+duration+'ms ease';
     chat.style.setProperty('transform','translate3d(0,0,0)','important');
     chat.style.setProperty('border-radius','0','important');
     chat.style.setProperty('box-shadow','none','important');
+    [home,top,bottom].forEach(function(node){
+      if(!node)return;
+      node.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1), translate '+duration+'ms cubic-bezier(.2,.9,.22,1), opacity '+duration+'ms ease';
+      if(node===home)node.style.setProperty('transform','translate3d(0,0,0) scale(1)','important');
+      node.style.opacity='1';
+      node.style.setProperty('translate','0 0','important');
+    });
     function done(event){
       if(finished)return;
       if(event&&(event.target!==chat||event.propertyName!=='transform'))return;
       finished=true;clearTimeout(timer);chat.removeEventListener('transitionend',done);clearMotion();
     }
     chat.addEventListener('transitionend',done);
-    timer=setTimeout(function(){done();},duration+100);
+    timer=setTimeout(function(){done();},duration+110);
   }
   chat.addEventListener('touchstart',function(event){
     if(!chat.classList.contains('active')||chat.dataset.closing==='1'||!event.touches||event.touches.length!==1)return;
@@ -1878,22 +1948,26 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(!tracking||!event.touches||event.touches.length!==1)return;
     var touch=event.touches[0],dx=touch.clientX-startX,dy=touch.clientY-startY;
     if(!dragging){
-      if(dx<-12){tracking=false;return;}
-      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.08){tracking=false;return;}
-      if(dx<8||Math.abs(dx)<Math.abs(dy)*1.15)return;
+      if(dx<-10){tracking=false;return;}
+      if(Math.abs(dy)>11&&Math.abs(dy)>Math.abs(dx)*1.08){tracking=false;return;}
+      if(dx<6||Math.abs(dx)<Math.abs(dy)*1.12)return;
       dragging=true;
       app.classList.add('lini-chat-peeking');
+      [home,top,bottom].forEach(function(node){if(node){node.style.transition='none';node.style.setProperty('will-change','transform');}});
       chat.style.transition='none';
       chat.style.setProperty('will-change','transform');
+      paintUnderlay(0);
     }
     if(dx<0)dx=0;
     var width=chat.getBoundingClientRect().width||window.innerWidth||430;
     dx=Math.min(dx,width);
     addSample(touch.clientX);
-    var radius=Math.min(24,dx*.055);
-    chat.style.setProperty('transform','translate3d('+dx+'px,0,0)','important');
-    chat.style.setProperty('border-radius',radius+'px 0 0 '+radius+'px','important');
-    chat.style.setProperty('box-shadow','-12px 0 34px rgba(0,0,0,'+Math.min(.15,dx/1900)+')','important');
+    var progress=dx/width;
+    var radius=Math.min(25,dx*.06);
+    paintUnderlay(progress);
+    chat.style.setProperty('transform','translate3d('+dx.toFixed(2)+'px,0,0)','important');
+    chat.style.setProperty('border-radius',radius.toFixed(2)+'px 0 0 '+radius.toFixed(2)+'px','important');
+    chat.style.setProperty('box-shadow','-14px 0 38px rgba(0,0,0,'+Math.min(.16,dx/1700).toFixed(3)+')','important');
     if(event.cancelable)event.preventDefault();
   },{passive:false,capture:true});
 
@@ -1903,13 +1977,13 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(!dragging){samples=[];return;}
     var touch=event.changedTouches&&event.changedTouches[0];
     var dx=touch?Math.max(0,touch.clientX-startX):0;
-    if(touch)addSample(touch.clientX);
-    var speed=velocity();
+    if(touch&&(!samples.length||Math.abs(touch.clientX-samples[samples.length-1].x)>1))addSample(touch.clientX);
+    var speed=getVelocity();
     var width=chat.getBoundingClientRect().width||window.innerWidth||430;
-    var commit=dx>=Math.max(commitMin,width*.23)||(speed>=velocityMin&&dx>=quickFlickMin);
+    var commit=dx>=Math.max(commitMin,width*.24)||(speed>=velocityMin&&dx>=quickFlickMin);
     dragging=false;samples=[];
     if(commit){
-      window.closeChat({fromGesture:true});
+      window.closeChat({fromGesture:true,velocity:speed});
     }else{
       animateBack();
     }
@@ -7516,36 +7590,36 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 .lini-video-flip:disabled{opacity:.55!important;pointer-events:none!important;}
 </style>
 
-<style id="lini-chat-interactive-back-swipe-v2">
-/* Reveal the existing home screen without changing its layout or scroll container. */
+<style id="lini-chat-interactive-back-swipe-v3">
+/* The actual Chats screen stays mounted under the conversation during the gesture. */
 .app.chat-open.lini-chat-peeking #home{
-  visibility:visible!important;
-  pointer-events:none!important;
+  display:block!important;position:absolute!important;inset:0!important;z-index:1!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  visibility:visible!important;pointer-events:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;background:var(--paper)!important;
+  transform-origin:center center!important;backface-visibility:hidden!important;
 }
 .app.chat-open.lini-chat-peeking>.top{
-  visibility:visible!important;
-  pointer-events:none!important;
+  position:relative!important;z-index:2!important;visibility:visible!important;
+  pointer-events:none!important;backface-visibility:hidden!important;
 }
 .app.chat-open.lini-chat-peeking>.bottom{
-  display:flex!important;
-  visibility:visible!important;
-  pointer-events:none!important;
-  z-index:30!important;
+  display:flex!important;position:absolute!important;left:50%!important;right:auto!important;
+  bottom:0!important;z-index:3!important;visibility:visible!important;
+  pointer-events:none!important;backface-visibility:hidden!important;
 }
-/* Keep the moving chat fully opaque; its own wallpaper travels with it. */
+/* The foreground remains an opaque, clipped surface. */
 .app.chat-open.lini-chat-peeking #chatScreen.active{
-  z-index:40!important;
-  background-color:var(--lini-chat-underlay-color,var(--paper))!important;
-  background-image:var(--lini-chat-wallpaper,none)!important;
-  background-repeat:no-repeat!important;
-  background-position:center!important;
-  background-size:cover!important;
-  overflow:hidden!important;
-  will-change:transform!important;
+  z-index:40!important;background-color:var(--lini-chat-underlay-color,var(--paper))!important;
+  background-image:var(--lini-chat-wallpaper,none)!important;background-repeat:no-repeat!important;
+  background-position:center!important;background-size:cover!important;overflow:hidden!important;
+  will-change:transform!important;backface-visibility:hidden!important;
 }
 .app.chat-open.lini-chat-peeking #chatScreen.active #messages{
-  overflow-x:hidden!important;
-  overscroll-behavior-x:none!important;
+  overflow-x:hidden!important;overscroll-behavior-x:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .app.chat-open.lini-chat-peeking #chatScreen.active{transition:none!important}
 }
 </style>
 
@@ -7579,6 +7653,13 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player.is-playing{
   transform:scale(1.28)!important;
   z-index:4!important;
+  transition:transform .34s cubic-bezier(.2,.8,.2,1)!important;
+}
+</style>
+
+<style id="lini-video-viewing-scale-v3">
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player.is-playing{
+  transform:scale(1.28)!important;z-index:4!important;
   transition:transform .34s cubic-bezier(.2,.8,.2,1)!important;
 }
 </style>
