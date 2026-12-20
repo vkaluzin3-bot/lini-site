@@ -2028,12 +2028,10 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
   .composer .send { flex-basis:43px; width:43px; }
 }
 </style>
-<script id="lini-chat-gestures-v20">
+<script id="lini-chat-gestures-v21">
 (function(){
   var chat=document.getElementById('chatScreen'),app=document.querySelector('.app');
   if(!chat||!app)return;
-  var home=document.getElementById('home');
-  var top=app.querySelector(':scope > .top'),bottom=app.querySelector(':scope > .bottom');
   var startX=0,startY=0,tracking=false,dragging=false,samples=[];
   var edgeWidth=Math.min(148,Math.max(108,(window.innerWidth||375)*.34));
   var commitMin=72,quickFlickMin=46,velocityMin=.52;
@@ -2045,12 +2043,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(button&&!button.closest('.chat-top .back'))return true;
     return false;
   }
-  function clearUnderlay(){
-    [home,top,bottom].forEach(function(node){
-      if(!node)return;
-      ['transform','transition','opacity','translate','will-change'].forEach(function(prop){node.style.removeProperty(prop);});
-    });
-  }
+  function clearUnderlay(){}
   function clearMotion(){
     ['transform','transition','border-radius','box-shadow','will-change'].forEach(function(prop){chat.style.removeProperty(prop);});
     clearUnderlay();
@@ -2066,23 +2059,11 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var first=samples[0],last=samples[samples.length-1];
     return (last.x-first.x)/Math.max(1,last.t-first.t);
   }
-  function paintUnderlay(progress){
-    if(!home)return;
-    var ratio=Math.max(0,Math.min(1,Number(progress)||0));
-    // A restrained 18px parallax makes the existing Chats screen move with
-    // the outgoing chat. No scaling, width changes, or layout reflow.
-    var offset=-18*(1-ratio);
-    home.style.setProperty('transform','translate3d('+offset.toFixed(2)+'px,0,0)','important');
-  }
+  function paintUnderlay(progress){}
   function animateBack(){
     tracking=false;dragging=false;samples=[];
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var duration=reduced?1:305,finished=false,timer=0;
-    if(home){
-      home.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1)';
-      home.getBoundingClientRect();
-      home.style.setProperty('transform','translate3d(-18px,0,0)','important');
-    }
     chat.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1), border-radius '+duration+'ms ease, box-shadow '+duration+'ms ease';
     chat.style.setProperty('transform','translate3d(0,0,0)','important');
     chat.style.setProperty('border-radius','0','important');
@@ -2113,10 +2094,8 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       if(dx<6||Math.abs(dx)<Math.abs(dy)*1.12)return;
       dragging=true;
       app.classList.add('lini-chat-peeking');
-      [home,top,bottom].forEach(function(node){if(node){node.style.transition='none';node.style.setProperty('will-change','transform');}});
       chat.style.transition='none';
       chat.style.setProperty('will-change','transform');
-      paintUnderlay(0);
     }
     if(dx<0)dx=0;
     var width=chat.getBoundingClientRect().width||window.innerWidth||430;
@@ -2124,7 +2103,6 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     addSample(touch.clientX);
     var progress=dx/width;
     var radius=Math.min(25,dx*.06);
-    paintUnderlay(progress);
     chat.style.setProperty('transform','translate3d('+dx.toFixed(2)+'px,0,0)','important');
     chat.style.setProperty('border-radius',radius.toFixed(2)+'px 0 0 '+radius.toFixed(2)+'px','important');
     chat.style.setProperty('box-shadow','-14px 0 38px rgba(0,0,0,'+Math.min(.16,dx/1700).toFixed(3)+')','important');
@@ -7762,22 +7740,33 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 .lini-video-flip:disabled{opacity:.55!important;pointer-events:none!important;}
 </style>
 
-<style id="lini-chat-interactive-back-swipe-v4">
-/* Keep the same Chats screen node rendered in its native document layout.
-   The chat is an opaque layer above it; neither screen is swapped or rebuilt. */
-.app.chat-open #home{
+<style id="lini-chat-interactive-back-swipe-v5">
+/* Keep the exact screen from which the chat was opened underneath it.
+   Never force the Chats tab when the user came from another tab. */
+.app.chat-open>.screen.active{
   display:block!important;
   visibility:visible!important;
   pointer-events:none!important;
 }
-/* Move only the foreground chat. The Chats screen and bottom bar stay put. */
+.app.chat-open>.screen:not(.active){
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+.app.chat-open #home:not(.active){
+  display:none!important;
+  visibility:hidden!important;
+}
+.app.chat-open #home.active{
+  display:block!important;
+  visibility:visible!important;
+  pointer-events:none!important;
+}
+/* The conversation is the only moving layer. The real screen beneath it
+   remains stationary and mounted for the entire gesture and its completion. */
 .app.chat-open.lini-chat-peeking #chatScreen.active{
   z-index:40!important;
-  background-color:var(--lini-chat-underlay-color,var(--paper))!important;
-  background-image:var(--lini-chat-wallpaper,none)!important;
-  background-repeat:no-repeat!important;
-  background-position:center!important;
-  background-size:cover!important;
+  background-color:var(--paper)!important;
+  background-image:none!important;
   overflow:hidden!important;
   will-change:transform!important;
   backface-visibility:hidden!important;
