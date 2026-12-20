@@ -6378,6 +6378,16 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 }
 </style>
 
+
+<style id="lini-video-tap-size-and-camera-preview-fix-v1">
+/* Make the tapped/playing circle visibly larger. The seek ring and its handle
+   are children of the same player, so they scale together without drifting. */
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player.is-playing{
+  transform:scale(1.2)!important;
+}
+/* The active camera's facing style is set inline with !important by JS:
+   front camera mirrors, rear camera remains true-to-life. */
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
@@ -6608,7 +6618,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     if(composer)composer.classList.remove('video-mode');
     if(button){button.classList.remove('is-recording');button.disabled=false;button.setAttribute('aria-pressed','false');}
   }
-  function applyFacingStyle(){if(previewVideo)previewVideo.style.transform=facing==='user'?'scaleX(-1)':'none';}
+  function applyFacingStyle(){if(previewVideo)previewVideo.style.setProperty('transform',facing==='user'?'scaleX(-1)':'none','important');}
   function waitForVideo(video){
     return new Promise(function(resolve,reject){
       var done=false,timeout=setTimeout(function(){finish(new Error('Камера не передала изображение. Проверь разрешение камеры и попробуй ещё раз.'));},7000);
