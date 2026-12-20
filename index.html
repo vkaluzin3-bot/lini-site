@@ -1955,10 +1955,22 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       var speed=Math.max(0,Math.min(1.35,Number(options.velocity)||0));
       var progress=Math.max(0,Math.min(1,currentX/width));
       var remaining=Math.max(0,1-progress);
-      var duration=reduced?1:Math.max(112,Math.min(205,108+remaining*94-speed*34));
+      var duration=reduced?1:Math.max(150,Math.min(245,150+remaining*95-speed*38));
+      var home=el('home');
       app.classList.add('lini-chat-peeking');
       screen.style.pointerEvents='none';
       screen.style.setProperty('will-change','transform');
+      if(home){
+        // A button-triggered close starts with the same subtle underlay offset
+        // as an edge swipe, then both layers travel together.
+        if(!options.fromGesture||!home.style.getPropertyValue('transform')){
+          home.style.transition='none';
+          home.style.setProperty('transform','translate3d(-18px,0,0)','important');
+          home.getBoundingClientRect();
+        }
+        home.style.transition='transform '+duration+'ms cubic-bezier(.16,1,.3,1)';
+        home.style.setProperty('transform','translate3d(0,0,0)','important');
+      }
       screen.getBoundingClientRect();
       screen.style.transition='transform '+duration+'ms cubic-bezier(.16,1,.3,1), border-radius '+duration+'ms cubic-bezier(.2,.8,.2,1), box-shadow '+duration+'ms ease-out';
       screen.style.setProperty('transform','translate3d('+(Math.ceil(width)+3)+'px,0,0)','important');
@@ -2016,7 +2028,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
   .composer .send { flex-basis:43px; width:43px; }
 }
 </style>
-<script id="lini-chat-gestures-v19">
+<script id="lini-chat-gestures-v20">
 (function(){
   var chat=document.getElementById('chatScreen'),app=document.querySelector('.app');
   if(!chat||!app)return;
@@ -2054,14 +2066,23 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var first=samples[0],last=samples[samples.length-1];
     return (last.x-first.x)/Math.max(1,last.t-first.t);
   }
-  function paintUnderlay(){
-    // Keep the real Chats screen and bottom navigation in their native layout.
-    // Only the foreground chat moves; the underlay never changes geometry.
+  function paintUnderlay(progress){
+    if(!home)return;
+    var ratio=Math.max(0,Math.min(1,Number(progress)||0));
+    // A restrained 18px parallax makes the existing Chats screen move with
+    // the outgoing chat. No scaling, width changes, or layout reflow.
+    var offset=-18*(1-ratio);
+    home.style.setProperty('transform','translate3d('+offset.toFixed(2)+'px,0,0)','important');
   }
   function animateBack(){
     tracking=false;dragging=false;samples=[];
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var duration=reduced?1:305,finished=false,timer=0;
+    if(home){
+      home.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1)';
+      home.getBoundingClientRect();
+      home.style.setProperty('transform','translate3d(-18px,0,0)','important');
+    }
     chat.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1), border-radius '+duration+'ms ease, box-shadow '+duration+'ms ease';
     chat.style.setProperty('transform','translate3d(0,0,0)','important');
     chat.style.setProperty('border-radius','0','important');
