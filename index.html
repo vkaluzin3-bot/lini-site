@@ -6634,6 +6634,18 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 
 
 
+
+<style id="lini-chat-opaque-surface-fix-v1">
+/* Keep the persistent Chats screen mounted underneath, but never let it show
+   through the active conversation. During the back-swipe the gesture layer
+   supplies its own underlay wallpaper. */
+.app.chat-open:not(.lini-chat-peeking) #chatScreen.chat-screen.active{
+  background:var(--paper)!important;
+  background-color:var(--paper)!important;
+  background-image:none!important;
+  opacity:1!important;
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
