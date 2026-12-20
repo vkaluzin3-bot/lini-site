@@ -6637,14 +6637,25 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
   }
   function cameraBaseConstraints(){return {width:{ideal:360},height:{ideal:360},frameRate:{ideal:20,max:24}};}
   async function getCameraStream(target,includeAudio){
-    var base=cameraBaseConstraints(),devices=[];
-    try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==='videoinput';});}catch(e){}
-    var terms=target==='environment'?/(back|rear|environment|задн)/i:/(front|user|facetime|передн)/i;
-    var device=devices.find(function(d){return d.label&&terms.test(d.label);}),tries=[];
-    if(device)tries.push(Object.assign({},base,{deviceId:{exact:device.deviceId}}));
-    tries.push(Object.assign({},base,{facingMode:{exact:target}}));tries.push(Object.assign({},base,{facingMode:{ideal:target}}));
+    var base=cameraBaseConstraints(),audio=includeAudio?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:false;
     var lastError=null;
-    for(var i=0;i<tries.length;i++){try{return await navigator.mediaDevices.getUserMedia({video:tries[i],audio:includeAudio?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:false});}catch(e){lastError=e;}}
+    /* Fast path: ask the browser directly for the requested facing mode.
+       Device enumeration is slower on mobile and is only needed as fallback. */
+    var tries=[
+      Object.assign({},base,{facingMode:{exact:target}}),
+      Object.assign({},base,{facingMode:{ideal:target}})
+    ];
+    for(var i=0;i<tries.length;i++){
+      try{return await navigator.mediaDevices.getUserMedia({video:tries[i],audio:audio});}
+      catch(e){lastError=e;}
+    }
+    /* Some browsers ignore facingMode. Resolve a physical camera only then. */
+    try{
+      var devices=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==='videoinput';});
+      var terms=target==='environment'?/(back|rear|environment|задн)/i:/(front|user|facetime|передн)/i;
+      var device=devices.find(function(d){return d.label&&terms.test(d.label);});
+      if(device)return await navigator.mediaDevices.getUserMedia({video:Object.assign({},base,{deviceId:{exact:device.deviceId}}),audio:audio});
+    }catch(e){lastError=e;}
     throw lastError||new Error('Не удалось включить камеру.');
   }
   function refreshTorchAvailability(){
@@ -6661,18 +6672,38 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     catch(e){setStatus('Фонарик не поддерживается камерой');}
   }
   async function flipCamera(){
-    if(!cameraStream||!(state==='recording'||state==='paused'))return;
+    if(switchingCamera||!cameraStream||!(state==='recording'||state==='paused'))return;
+    switchingCamera=true;
+    var flipButton=panel&&panel.querySelector('.lini-video-flip');
+    if(flipButton)flipButton.disabled=true;
     var next=facing==='user'?'environment':'user',wasPaused=state==='paused',oldFacing=facing,oldTrack=cameraStream.getVideoTracks()[0];
-    setStatus('ПЕРЕКЛЮЧАЕМ КАМЕРУ');if(torchEnabled){try{await oldTrack.applyConstraints({advanced:[{torch:false}]});}catch(e){}}
+    setStatus('ПЕРЕКЛЮЧАЕМ КАМЕРУ');
+    if(panel)panel.classList.add('is-switching-camera');
+    if(torchEnabled&&oldTrack){try{await oldTrack.applyConstraints({advanced:[{torch:false}]});}catch(e){}}
+    /* iOS Safari can hold the camera hardware exclusively, so release the old
+       track before requesting the other lens. Avoid enumerateDevices on the fast path. */
     if(oldTrack)oldTrack.stop();
     try{
-      var nextStream=await getCameraStream(next,false);cameraStream=nextStream;previewVideo.srcObject=nextStream;
-      await previewVideo.play().catch(function(){});await waitForVideo(previewVideo);facing=next;applyFacingStyle();refreshTorchAvailability();
-      panel.querySelector('.lini-video-flip').classList.toggle('is-flipped',facing==='environment');setStatus(wasPaused?'ПАУЗА':'REC');
+      var nextStream=await getCameraStream(next,false);
+      cameraStream=nextStream;previewVideo.srcObject=nextStream;
+      await previewVideo.play().catch(function(){});
+      await waitForVideo(previewVideo);
+      facing=next;applyFacingStyle();refreshTorchAvailability();
+      if(flipButton)flipButton.classList.toggle('is-flipped',facing==='environment');
+      setStatus(wasPaused?'ПАУЗА':'REC');
     }catch(error){
-      try{var restore=await getCameraStream(oldFacing,false);cameraStream=restore;previewVideo.srcObject=restore;await previewVideo.play().catch(function(){});await waitForVideo(previewVideo);facing=oldFacing;applyFacingStyle();refreshTorchAvailability();}
-      catch(restoreError){setStatus('КАМЕРА НЕДОСТУПНА');}
+      try{
+        var restore=await getCameraStream(oldFacing,false);
+        cameraStream=restore;previewVideo.srcObject=restore;
+        await previewVideo.play().catch(function(){});
+        await waitForVideo(previewVideo);
+        facing=oldFacing;applyFacingStyle();refreshTorchAvailability();
+      }catch(restoreError){setStatus('КАМЕРА НЕДОСТУПНА');}
       setStatus('НЕ УДАЛОСЬ ПЕРЕКЛЮЧИТЬ КАМЕРУ');
+    }finally{
+      switchingCamera=false;
+      if(flipButton)flipButton.disabled=false;
+      if(panel)panel.classList.remove('is-switching-camera');
     }
   }
   function togglePause(){
