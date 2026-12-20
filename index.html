@@ -6539,7 +6539,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
 (function(){
   var CLOUD_NAME='owjeof9n',UPLOAD_PRESET='lini_uploads',MAX_RECORD_MS=60000,RING_LENGTH=295.31;
   var button=document.getElementById('videoRecordButton'),composer=document.querySelector('#chatScreen .composer');
-  var state='idle',cameraStream=null,recordingStream=null,canvasStream=null,canvas=null,ctx=null,drawFrame=0,audioTrack=null;
+  var state='idle',cameraStream=null,recordingStream=null,canvasStream=null,canvas=null,ctx=null,drawFrame=0,audioTrack=null,switchingCamera=false;
   var recorder=null,chunks=[],timer=null,segmentStartedAt=0,elapsedBeforeSegment=0,videoDuration=0,blob=null,objectUrl=null,panel=null,busy=false;
   var facing='user',previewVideo=null,torchEnabled=false,torchSupported=false,controlsTimer=null,uploadRequest=null;
 
@@ -7392,4 +7392,10 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 }
 /* The active camera's facing style is set inline with !important by JS:
    front camera mirrors, rear camera remains true-to-life. */
+</style>
+
+<style id="lini-camera-switch-smooth-v1">
+.lini-video-stage video{transition:opacity .14s ease,filter .14s ease!important;}
+.lini-video-panel.is-switching-camera .lini-video-stage video{opacity:.72!important;filter:blur(1px)!important;}
+.lini-video-flip:disabled{opacity:.55!important;pointer-events:none!important;}
 </style>
