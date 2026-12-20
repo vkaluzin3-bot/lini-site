@@ -1216,10 +1216,14 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       if(!r.isSaved&&r.other)item.dataset.presenceUid=r.other;
       else delete item.dataset.presenceUid;
       av.className='avatar a1'+(r.isSaved?' saved-chat-avatar':'');
-      if(r.isSaved){
-        av.style.backgroundImage='';av.style.backgroundSize='';
-        safeText(av,'★');
-      }else paintAvatar(av,r.avatarUrl,r.name);
+      var avatarSignature=r.isSaved?'saved':((r.avatarUrl||r.avatarKey)?'url:'+String(r.avatarUrl||r.avatarKey):'name:'+String(r.name||''));
+      if(av.dataset.liniAvatarSignature!==avatarSignature){
+        if(r.isSaved){
+          av.style.backgroundImage='';av.style.backgroundSize='';
+          safeText(av,'★');
+        }else paintAvatar(av,r.avatarUrl||r.avatarKey,r.name);
+        av.dataset.liniAvatarSignature=avatarSignature;
+      }
       safeText(name,r.name||'Пользователь');
       var isTyping=!r.isSaved&&!!r.other&&isChatTyping(r.data,r.other);
       var lastText=r.isSaved?'Твои сохранённые сообщения':((r.data&&r.data.lastMessage)||'Начните разговор');
