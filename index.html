@@ -1793,7 +1793,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
   function finishGesture(){
     tracking=false;dragging=false;
     chat.style.transition='transform .24s cubic-bezier(.22,.78,.2,1), border-radius .24s ease, box-shadow .24s ease';
-    chat.style.transform='translate3d(0,0,0)';
+    chat.style.setProperty('transform','translate3d(0,0,0)','important');
     chat.style.borderRadius='0';
     chat.style.boxShadow='none';
     setTimeout(resetStyles,260);
@@ -1834,7 +1834,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       chat.style.transition='transform .22s cubic-bezier(.2,.72,.2,1), border-radius .22s ease';
       chat.style.setProperty('transform','translate3d('+width+'px,0,0)','important');
       chat.style.setProperty('border-radius','24px 0 0 24px','important');
-      setTimeout(function(){chat.style.removeProperty('transform');chat.style.removeProperty('transition');chat.style.removeProperty('border-radius');chat.style.removeProperty('box-shadow');closeChat();setTimeout(function(){app.classList.remove('lini-chat-peeking');},190);},230);
+      setTimeout(function(){chat.style.removeProperty('transition');closeChat();setTimeout(function(){chat.style.removeProperty('transform');chat.style.removeProperty('border-radius');chat.style.removeProperty('box-shadow');app.classList.remove('lini-chat-peeking');},190);},230);
     }else finishGesture();
   }
   chat.addEventListener('touchend',end,{passive:true});
