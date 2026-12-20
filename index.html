@@ -1925,6 +1925,8 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
         if(!node)return;
         ['transform','transition','opacity','translate','will-change'].forEach(function(prop){node.style.removeProperty(prop);});
       });
+      var underlay=app._liniChatUnderlay;
+      if(underlay){['transform','transition','will-change'].forEach(function(prop){underlay.style.removeProperty(prop);});delete app._liniChatUnderlay;}
       screen.style.pointerEvents='';
       delete screen.dataset.closing;
       app.classList.remove('lini-chat-peeking');
@@ -1959,6 +1961,8 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       app.classList.add('lini-chat-peeking');
       screen.style.pointerEvents='none';
       screen.style.setProperty('will-change','transform');
+      var underlay=app._liniChatUnderlay;
+      if(underlay){underlay.style.transition='transform '+duration+'ms cubic-bezier(.16,1,.3,1)';underlay.style.setProperty('transform','translate3d(0,0,0)','important');}
       // Keep the exact originating tab stationary beneath the conversation.
       // Never animate #home here: the chat may have been opened from any tab.
       screen.getBoundingClientRect();
@@ -2018,14 +2022,13 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
   .composer .send { flex-basis:43px; width:43px; }
 }
 </style>
-<script id="lini-chat-gestures-v21">
+<script id="lini-chat-gestures-v22">
 (function(){
   var chat=document.getElementById('chatScreen'),app=document.querySelector('.app');
   if(!chat||!app)return;
-  var startX=0,startY=0,tracking=false,dragging=false,samples=[];
+  var startX=0,startY=0,tracking=false,dragging=false,samples=[],underlay=null;
   var edgeWidth=Math.min(148,Math.max(108,(window.innerWidth||375)*.34));
   var commitMin=72,quickFlickMin=46,velocityMin=.52;
-
   function ignoredTarget(target){
     if(!target||!target.closest)return false;
     if(target.closest('input,textarea,select,[contenteditable="true"],a,.lini-video-panel,.lini-video-message-seek,.lini-video-message-ring,.lini-tool-overlay,.lini-dialog-overlay'))return true;
@@ -2033,15 +2036,26 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(button&&!button.closest('.chat-top .back'))return true;
     return false;
   }
-  function clearUnderlay(){}
+  function findUnderlay(){
+    return Array.prototype.find.call(app.children,function(node){
+      return node!==chat&&node.classList&&node.classList.contains('screen')&&node.classList.contains('active');
+    })||null;
+  }
+  function clearUnderlay(){
+    if(!underlay)return;
+    ['transform','transition','will-change'].forEach(function(prop){underlay.style.removeProperty(prop);});
+    if(app._liniChatUnderlay===underlay)delete app._liniChatUnderlay;
+    underlay=null;
+  }
+  function paintUnderlay(progress){
+    if(underlay)underlay.style.setProperty('transform','translate3d('+(-22*(1-progress)).toFixed(2)+'px,0,0)','important');
+  }
   function clearMotion(){
     ['transform','transition','border-radius','box-shadow','will-change'].forEach(function(prop){chat.style.removeProperty(prop);});
-    clearUnderlay();
-    app.classList.remove('lini-chat-peeking');
+    clearUnderlay();app.classList.remove('lini-chat-peeking');
   }
   function addSample(x){
-    var now=performance.now();
-    samples.push({x:x,t:now});
+    var now=performance.now();samples.push({x:x,t:now});
     while(samples.length>2&&now-samples[0].t>105)samples.shift();
   }
   function getVelocity(){
@@ -2049,32 +2063,27 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var first=samples[0],last=samples[samples.length-1];
     return (last.x-first.x)/Math.max(1,last.t-first.t);
   }
-  function paintUnderlay(progress){}
   function animateBack(){
     tracking=false;dragging=false;samples=[];
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var duration=reduced?1:305,finished=false,timer=0;
+    if(underlay){underlay.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1)';underlay.style.setProperty('transform','translate3d(0,0,0)','important');}
     chat.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1), border-radius '+duration+'ms ease, box-shadow '+duration+'ms ease';
     chat.style.setProperty('transform','translate3d(0,0,0)','important');
-    chat.style.setProperty('border-radius','0','important');
-    chat.style.setProperty('box-shadow','none','important');
+    chat.style.setProperty('border-radius','0','important');chat.style.setProperty('box-shadow','none','important');
     function done(event){
       if(finished)return;
       if(event&&(event.target!==chat||event.propertyName!=='transform'))return;
       finished=true;clearTimeout(timer);chat.removeEventListener('transitionend',done);clearMotion();
     }
-    chat.addEventListener('transitionend',done);
-    timer=setTimeout(function(){done();},duration+110);
+    chat.addEventListener('transitionend',done);timer=setTimeout(function(){done();},duration+110);
   }
   chat.addEventListener('touchstart',function(event){
     if(!chat.classList.contains('active')||chat.dataset.closing==='1'||!event.touches||event.touches.length!==1)return;
-    var touch=event.touches[0];
-    if(ignoredTarget(event.target))return;
-    startX=touch.clientX;startY=touch.clientY;
-    tracking=startX<=edgeWidth;dragging=false;samples=[];
+    var touch=event.touches[0];if(ignoredTarget(event.target))return;
+    startX=touch.clientX;startY=touch.clientY;tracking=startX<=edgeWidth;dragging=false;samples=[];
     if(tracking)addSample(touch.clientX);
   },{passive:true,capture:true});
-
   chat.addEventListener('touchmove',function(event){
     if(!tracking||!event.touches||event.touches.length!==1)return;
     var touch=event.touches[0],dx=touch.clientX-startX,dy=touch.clientY-startY;
@@ -2082,45 +2091,32 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       if(dx<-10){tracking=false;return;}
       if(Math.abs(dy)>11&&Math.abs(dy)>Math.abs(dx)*1.08){tracking=false;return;}
       if(dx<6||Math.abs(dx)<Math.abs(dy)*1.12)return;
-      dragging=true;
-      app.classList.add('lini-chat-peeking');
-      chat.style.transition='none';
-      chat.style.setProperty('will-change','transform');
+      dragging=true;underlay=findUnderlay();app._liniChatUnderlay=underlay;
+      if(underlay){underlay.style.transition='none';underlay.style.setProperty('will-change','transform');underlay.style.setProperty('transform','translate3d(-22px,0,0)','important');}
+      app.classList.add('lini-chat-peeking');chat.style.transition='none';chat.style.setProperty('will-change','transform');
     }
     if(dx<0)dx=0;
-    var width=chat.getBoundingClientRect().width||window.innerWidth||430;
-    dx=Math.min(dx,width);
-    addSample(touch.clientX);
-    var progress=dx/width;
-    var radius=Math.min(25,dx*.06);
+    var width=chat.getBoundingClientRect().width||window.innerWidth||430;dx=Math.min(dx,width);
+    addSample(touch.clientX);var progress=dx/width,radius=Math.min(25,dx*.06);
     chat.style.setProperty('transform','translate3d('+dx.toFixed(2)+'px,0,0)','important');
     chat.style.setProperty('border-radius',radius.toFixed(2)+'px 0 0 '+radius.toFixed(2)+'px','important');
     chat.style.setProperty('box-shadow','-14px 0 38px rgba(0,0,0,'+Math.min(.16,dx/1700).toFixed(3)+')','important');
-    if(event.cancelable)event.preventDefault();
+    paintUnderlay(Math.min(1,progress));if(event.cancelable)event.preventDefault();
   },{passive:false,capture:true});
-
   function end(event){
-    if(!tracking)return;
-    tracking=false;
-    if(!dragging){samples=[];return;}
-    var touch=event.changedTouches&&event.changedTouches[0];
-    var dx=touch?Math.max(0,touch.clientX-startX):0;
+    if(!tracking)return;tracking=false;if(!dragging){samples=[];return;}
+    var touch=event.changedTouches&&event.changedTouches[0],dx=touch?Math.max(0,touch.clientX-startX):0;
     if(touch&&(!samples.length||Math.abs(touch.clientX-samples[samples.length-1].x)>1))addSample(touch.clientX);
-    var speed=getVelocity();
-    var width=chat.getBoundingClientRect().width||window.innerWidth||430;
+    var speed=getVelocity(),width=chat.getBoundingClientRect().width||window.innerWidth||430;
     var commit=dx>=Math.max(commitMin,width*.24)||(speed>=velocityMin&&dx>=quickFlickMin);
     dragging=false;samples=[];
     if(commit){
+      if(underlay){underlay.style.transition='transform 210ms cubic-bezier(.16,1,.3,1)';underlay.style.setProperty('transform','translate3d(0,0,0)','important');}
       window.closeChat({fromGesture:true,velocity:speed});
-    }else{
-      animateBack();
-    }
+    }else animateBack();
   }
   chat.addEventListener('touchend',end,{passive:true,capture:true});
-  chat.addEventListener('touchcancel',function(){
-    if(dragging)animateBack();
-    else{tracking=false;samples=[];}
-  },{passive:true,capture:true});
+  chat.addEventListener('touchcancel',function(){if(dragging)animateBack();else{tracking=false;samples=[];}},{passive:true,capture:true});
 })();
 </script>
 
