@@ -6379,15 +6379,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 </style>
 
 
-<style id="lini-video-tap-size-and-camera-preview-fix-v1">
-/* Make the tapped/playing circle visibly larger. The seek ring and its handle
-   are children of the same player, so they scale together without drifting. */
-html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player.is-playing{
-  transform:scale(1.2)!important;
-}
-/* The active camera's facing style is set inline with !important by JS:
-   front camera mirrors, rear camera remains true-to-life. */
-</style>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
@@ -7359,4 +7351,14 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .seek-hit{r:47px!important}
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .progress{stroke-dasharray:100!important;stroke-linecap:butt!important;stroke-width:1.2px!important}
 html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-ring .track{opacity:0!important;stroke:transparent!important}
+</style>
+
+<style id="lini-video-tap-size-and-camera-preview-fix-v1">
+/* Make the tapped/playing circle visibly larger. The seek ring and its handle
+   are children of the same player, so they scale together without drifting. */
+html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lini-video-message-player.is-playing{
+  transform:scale(1.2)!important;
+}
+/* The active camera's facing style is set inline with !important by JS:
+   front camera mirrors, rear camera remains true-to-life. */
 </style>
