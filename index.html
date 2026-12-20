@@ -754,7 +754,35 @@ function closeNewChat(){document.getElementById('newChatOverlay').classList.remo
 function filterNewContacts(q){document.querySelectorAll('.modal-contact').forEach(c=>c.style.display=c.dataset.contact.toLowerCase().includes(q.toLowerCase())?'flex':'none')}
 function startChatFromModal(name,cls,letter){closeNewChat();openChat(name,cls,letter)}
 
-function showScreen(id,btn){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.navitem').forEach(n=>n.classList.remove('active'));btn.classList.add('active')}
+var liniScreenScrollState=Object.create(null);
+function showScreen(id,btn){
+  var target=document.getElementById(id);
+  if(!target||!target.classList.contains('screen'))return;
+  var current=document.querySelector('.screen.active');
+  document.querySelectorAll('.navitem').forEach(function(nav){nav.classList.toggle('active',nav===btn);});
+  if(current===target){
+    window.liniActiveScreenId=id;
+    return;
+  }
+  if(current){
+    liniScreenScrollState[current.id]={top:current.scrollTop,left:current.scrollLeft};
+    current.classList.remove('active');
+  }
+  target.classList.add('active');
+  window.liniActiveScreenId=id;
+  var saved=liniScreenScrollState[id]||{top:0,left:0};
+  target.scrollTop=saved.top;
+  target.scrollLeft=saved.left;
+  function restoreScreenPosition(){
+    if(!target.classList.contains('active'))return;
+    target.scrollTop=saved.top;
+    target.scrollLeft=saved.left;
+  }
+  requestAnimationFrame(function(){
+    restoreScreenPosition();
+    requestAnimationFrame(restoreScreenPosition);
+  });
+}
 function openChat(name,cls,letter){document.getElementById('chatTitle').textContent=name;let av=document.getElementById('chatAvatar');av.className='avatar '+(cls||'a1');av.textContent=letter||'';document.getElementById('messages').innerHTML='';document.getElementById('chatScreen').classList.add('active');document.querySelector('.app').classList.add('chat-open');document.activeElement&&document.activeElement.blur();setTimeout(function(){if(window.liniScrollLatest)window.liniScrollLatest()},60)}
 function closeChat(){document.getElementById('chatScreen').classList.remove('active');document.querySelector('.app').classList.remove('chat-open');window.liniCloseChatState&&window.liniCloseChatState();document.activeElement&&document.activeElement.blur()}
 function addMessageTime(b){let time=document.createElement('small');time.textContent='сейчас';b.appendChild(time);document.getElementById('messages').appendChild(b);if(window.liniScrollLatest)window.liniScrollLatest();else{let box=document.getElementById('messages');box.scrollTop=box.scrollHeight}}
@@ -1104,18 +1132,65 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     },function(err){console.error('chats',err);el('chatList').innerHTML='<div class="empty">Не удалось загрузить диалоги: '+err.message+'</div>';});
   }
   function renderPeople(){
-    var list=el('contactsList');if(!list)return;list.innerHTML='';
-    var rows=Object.keys(contactIds).map(function(id){var p=contactProfileCache[id]||{};return {id:id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:p.avatarUrl||p.avatarKey||'',role:p.role||''};}).sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
-    if(!rows.length){list.innerHTML='<div class="empty">Здесь пока пусто. Найди человека по никнейму и добавь его в контакты.</div>';return;}
+    var list=el('contactsList');if(!list)return;
+    var rows=Object.keys(contactIds).map(function(id){
+      var p=contactProfileCache[id]||{};
+      return {id:id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:p.avatarUrl||p.avatarKey||'',role:p.role||''};
+    }).sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
+    if(!rows.length){
+      if(list.children.length!==1||!list.firstElementChild.classList.contains('empty')){
+        list.innerHTML='<div class="empty">Здесь пока пусто. Найди человека по никнейму и добавь его в контакты.</div>';
+      }
+      return;
+    }
+    if(list.firstElementChild&&!list.firstElementChild.dataset.contactId)list.firstElementChild.remove();
+    var existing=Object.create(null);
+    Array.prototype.forEach.call(list.children,function(node){
+      if(node.dataset.contactId)existing[node.dataset.contactId]=node;
+    });
+    var desired=[];
     rows.forEach(function(r){
-      var item=document.createElement('div');item.className='chat';item.dataset.name=r.name.toLowerCase();
-      var av=document.createElement('div');av.className='avatar a1';paintAvatar(av,r.avatarUrl,r.name);
-      var main=document.createElement('div');main.className='chat-main';
-      var name=document.createElement('div');name.className='chat-name';safeText(name,r.name);
-      var note=document.createElement('div');note.className='chat-preview';safeText(note,'@'+(r.username||'участник LINI'));
-      main.append(name,note);item.append(av,main);
-      item.addEventListener('click',function(){var chat=chatRows.find(function(c){return c.other===r.id;});window.liniOpenPersonProfile({chatId:chat?chat.id:null,id:r.id,name:r.name,username:r.username,avatarUrl:r.avatarUrl,role:r.role,isContact:true});});
-      list.appendChild(item);
+      var item=existing[r.id],av,main,name,note;
+      if(!item){
+        item=document.createElement('div');item.className='chat';
+        av=document.createElement('div');av.className='avatar a1';
+        main=document.createElement('div');main.className='chat-main';
+        name=document.createElement('div');name.className='chat-name';
+        note=document.createElement('div');note.className='chat-preview';
+        main.append(name,note);item.append(av,main);
+        item._liniContactNodes={avatar:av,name:name,note:note};
+        item.addEventListener('click',function(){
+          var current=item._liniContactData;
+          if(!current)return;
+          var chat=chatRows.find(function(c){return c.other===current.id;});
+          window.liniOpenPersonProfile({
+            chatId:chat?chat.id:null,id:current.id,name:current.name,
+            username:current.username,avatarUrl:current.avatarUrl,role:current.role,isContact:true
+          });
+        });
+      }
+      item._liniContactData=r;
+      var nodes=item._liniContactNodes;
+      av=nodes.avatar;name=nodes.name;note=nodes.note;
+      item.className='chat';
+      item.dataset.contactId=r.id;
+      item.dataset.name=(r.name||'').toLowerCase();
+      var avatarSignature=(r.avatarUrl?'url:'+r.avatarUrl:'name:'+r.name);
+      if(av.dataset.liniAvatarSignature!==avatarSignature){
+        paintAvatar(av,r.avatarUrl,r.name);
+        av.dataset.liniAvatarSignature=avatarSignature;
+      }
+      safeText(name,r.name);
+      safeText(note,'@'+(r.username||'участник LINI'));
+      desired.push(item);
+      delete existing[r.id];
+    });
+    for(var i=0;i<desired.length;i++){
+      var at=list.children[i]||null;
+      if(at!==desired[i])list.insertBefore(desired[i],at);
+    }
+    Object.keys(existing).forEach(function(id){
+      if(existing[id].parentNode===list)list.removeChild(existing[id]);
     });
   }
   function watchContacts(){
