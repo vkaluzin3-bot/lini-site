@@ -7778,6 +7778,12 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 @media(prefers-reduced-motion:reduce){
   .app.chat-open.lini-chat-peeking #chatScreen.active{transition:none!important}
 }
+/* The fixed keyboard-coverage sheet must not cover the real originating tab
+   while the chat is being dragged away. Reveal the actual mounted screen. */
+.app.chat-open.lini-chat-peeking::before{
+  display:none!important;
+  content:none!important;
+}
 </style>
 
 
