@@ -37,11 +37,44 @@ service cloud.firestore {
         );
     }
 
+    function canSendMessageInChat(chatId) {
+      let chatData = get(/databases/$(database)/documents/chats/$(chatId)).data;
+      let members = chatData.get('participants', []);
+      return chatData.get('isSaved', false) == true ||
+        chatData.get('isGroup', false) == true ||
+        (
+          members.size() == 2 &&
+          canStartDirectChat(
+            members[0] == request.auth.uid ? members[1] : members[0]
+          )
+        );
+    }
+
     match /users/{userId} {
       allow read: if signedIn();
       allow create, update: if signedIn() &&
         request.auth.uid == userId;
       allow delete: if false;
+
+      match /contacts/{contactId} {
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow create: if signedIn() &&
+          request.auth.uid == userId &&
+          contactId != userId;
+        allow delete: if signedIn() && request.auth.uid == userId;
+        allow update: if false;
+      }
+
+      match /blockedUsers/{blockedId} {
+        allow read, create, delete: if signedIn() &&
+          request.auth.uid == userId;
+        allow update: if false;
+      }
+
+      match /hiddenChats/{chatId} {
+        allow read, create, update, delete: if signedIn() &&
+          request.auth.uid == userId;
+      }
     }
 
     match /chats/{chatId} {
@@ -57,7 +90,13 @@ service cloud.firestore {
             request.resource.data.get('admins', []) == [request.auth.uid]
           ) ||
           (
+            request.resource.data.get('isSaved', false) == true &&
+            request.resource.data.get('savedFor', '') == request.auth.uid &&
+            request.resource.data.participants == [request.auth.uid, request.auth.uid]
+          ) ||
+          (
             request.resource.data.get('isGroup', false) == false &&
+            request.resource.data.get('isSaved', false) == false &&
             request.resource.data.participants.size() == 2 &&
             canStartDirectChat(
               request.resource.data.participants[0] == request.auth.uid
@@ -88,7 +127,8 @@ service cloud.firestore {
         allow read: if isChatMember(chatId);
 
         allow create: if isChatMember(chatId) &&
-          request.resource.data.senderId == request.auth.uid;
+          request.resource.data.senderId == request.auth.uid &&
+          canSendMessageInChat(chatId);
 
         allow update, delete: if false;
       }
