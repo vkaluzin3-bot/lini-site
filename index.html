@@ -6767,6 +6767,69 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
   box-sizing:border-box!important;
 }
 </style>
+
+<style id="lini-back-swipe-stable-underlay-v4">
+/* The originating tab must keep its ordinary flow geometry before, during and after chat. */
+html body .app.chat-open{
+  position:relative!important;
+  top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  width:100%!important;max-width:430px!important;
+  height:auto!important;min-height:100vh!important;max-height:none!important;
+  margin:0 auto!important;
+  padding:env(safe-area-inset-top) 22px calc(88px + env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+  transform:none!important;animation:none!important;
+  isolation:auto!important;z-index:auto!important;
+}
+@media(max-width:600px){
+  html body .app.chat-open{width:100vw!important;max-width:none!important;margin:0!important}
+}
+/* Keep the real active tab in normal document flow. No absolute-to-static layout swap at close. */
+html body .app.chat-open>.screen.active{
+  display:block!important;
+  position:relative!important;inset:auto!important;
+  width:auto!important;min-width:0!important;max-width:none!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0!important;
+  box-sizing:border-box!important;
+  transform:none!important;z-index:1!important;
+  background:var(--paper)!important;
+  visibility:visible!important;pointer-events:none!important;
+}
+/* Chat is an independent viewport layer; dragging it never changes the tab's layout box. */
+html body .app.chat-open #chatScreen.chat-screen.active{
+  display:flex!important;position:fixed!important;
+  left:max(0px,calc((100vw - 430px)/2))!important;
+  right:auto!important;top:var(--lini-vv-top,0px)!important;bottom:auto!important;
+  width:min(430px,100vw)!important;
+  height:var(--lini-vv-height,100dvh)!important;
+  min-height:0!important;max-height:var(--lini-vv-height,100dvh)!important;
+  margin:0!important;
+  padding:calc(env(safe-area-inset-top) + 8px) 20px calc(8px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+  transform:none!important;z-index:40!important;
+  overflow:hidden!important;
+  background:var(--paper)!important;background-image:none!important;
+  touch-action:pan-y!important;
+}
+html body .app.chat-open>.screen:not(.active){
+  visibility:hidden!important;pointer-events:none!important;
+}
+html body .app.chat-open>.top{visibility:hidden!important;pointer-events:none!important}
+html body .app.chat-open>.bottom{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html body .app.chat-open.lini-chat-peeking>.bottom{
+  display:flex!important;visibility:visible!important;pointer-events:auto!important;
+  position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;
+  width:min(430px,100vw)!important;max-width:100vw!important;
+  height:78px!important;margin:0!important;
+  transform:translateX(-50%)!important;z-index:45!important;
+}
+html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
+  z-index:50!important;will-change:transform!important;
+  backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;
+}
+</style>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
