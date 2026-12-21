@@ -7150,6 +7150,18 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 #liniGroupSettingsDialog .lini-group-settings-footer{padding-bottom:calc(14px + env(safe-area-inset-bottom))!important}
 @media(max-height:700px){#liniGroupSettingsDialog .lini-group-settings{height:88dvh!important}}
 </style>
+
+<style id="lini-short-chat-scroll-nudge-v1">
+/* Give short conversations a tiny, intentional scroll range without moving bubbles. */
+.app.chat-open #chatScreen.active #messages::after{
+  content:"";
+  display:block!important;
+  flex:0 0 24px!important;
+  min-height:24px!important;
+  width:100%!important;
+  pointer-events:none!important;
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
