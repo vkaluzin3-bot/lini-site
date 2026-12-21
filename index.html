@@ -3632,35 +3632,82 @@ input, textarea {
   var CLOUD_NAME='owjeof9n';
   var UPLOAD_PRESET='lini_uploads';
 
+  async function decodeImage(file){
+    if(typeof createImageBitmap==='function'){
+      try{
+        var bitmap=await createImageBitmap(file);
+        return {image:bitmap,width:bitmap.width,height:bitmap.height,cleanup:function(){try{bitmap.close();}catch(e){}}};
+      }catch(e){}
+    }
+    var objectUrl=URL.createObjectURL(file);
+    try{
+      var image=await new Promise(function(resolve,reject){
+        var element=new Image();
+        element.onload=function(){resolve(element);};
+        element.onerror=function(){reject(new Error('Браузер не смог прочитать изображение.'));};
+        element.src=objectUrl;
+      });
+      return {image:image,width:image.naturalWidth,height:image.naturalHeight,cleanup:function(){URL.revokeObjectURL(objectUrl);}};
+    }catch(error){URL.revokeObjectURL(objectUrl);throw error;}
+  }
+  async function imageDimensions(file){
+    try{var decoded=await decodeImage(file),size={width:decoded.width||1,height:decoded.height||1};decoded.cleanup();return size;}
+    catch(e){return {width:1,height:1};}
+  }
   async function compressImage(file,maxSide,maxBytes){
-    var source=await createImageBitmap(file);
-    var scale=Math.min(1,maxSide/Math.max(source.width,source.height));
+    if(file.type==='image/gif')return file;
+    var decoded;
+    try{decoded=await decodeImage(file);}
+    catch(error){
+      if(file.size<=8*1024*1024)return file;
+      throw new Error('Не удалось прочитать фото для сжатия. Выбери изображение до 8 МБ.');
+    }
+    var source=decoded.image,scale=Math.min(1,maxSide/Math.max(source.width,source.height));
     var canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(source.width*scale));
     canvas.height=Math.max(1,Math.round(source.height*scale));
-    canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
-    source.close();
+    var context=canvas.getContext('2d');
+    if(!context){decoded.cleanup();if(file.size<=8*1024*1024)return file;throw new Error('Не удалось подготовить фото к отправке.');}
+    context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(source,0,0,canvas.width,canvas.height);decoded.cleanup();
     var quality=.86,blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/jpeg',quality);});
     while(blob&&blob.size>maxBytes&&quality>.48){
       quality-=.1;
       blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/jpeg',quality);});
     }
-    if(!blob||blob.size>maxBytes)throw new Error('Не удалось уменьшить фото. Выбери другое изображение.');
+    if(!blob||blob.size>maxBytes){
+      if(file.size<=8*1024*1024)return file;
+      throw new Error('Не удалось уменьшить фото. Выбери другое изображение.');
+    }
     return new File([blob],'lini-image.jpg',{type:'image/jpeg'});
   }
 
-  async function uploadImage(file){
-    var form=new FormData();
-    form.append('file',file);
-    form.append('upload_preset',UPLOAD_PRESET);
-    var response=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/image/upload',{
-      method:'POST',
-      body:form
+  window.liniUploadCloudinaryMedia=function(file,filename,resourceType,onProgress,timeout){
+    return new Promise(function(resolve,reject){
+      var form=new FormData();
+      form.append('file',file,filename||file.name||'lini-media');
+      form.append('upload_preset',UPLOAD_PRESET);
+      var xhr=new XMLHttpRequest();
+      xhr.open('POST','https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/'+resourceType+'/upload');
+      xhr.timeout=timeout||90000;
+      xhr.upload.onprogress=function(event){if(onProgress&&event.lengthComputable)onProgress(event.loaded,event.total);};
+      xhr.onload=function(){
+        var result={};try{result=JSON.parse(xhr.responseText||'{}');}catch(e){}
+        if(xhr.status<200||xhr.status>=300){
+          reject(new Error(result.error&&result.error.message||('Сервер хранения ответил ошибкой '+xhr.status+'.')));
+          return;
+        }
+        if(!result.secure_url){reject(new Error('Хранилище не вернуло ссылку на файл.'));return;}
+        resolve(result.secure_url);
+      };
+      xhr.onerror=function(){reject(new Error('Не удалось соединиться с сервером хранения. Проверь интернет и доступ к нему.'));};
+      xhr.ontimeout=function(){reject(new Error('Загрузка файла превысила лимит времени. Проверь интернет и попробуй снова.'));};
+      xhr.onabort=function(){reject(new Error('Загрузка файла была прервана.'));};
+      xhr.send(form);
     });
-    var result=await response.json().catch(function(){return {};});
-    if(!response.ok)throw new Error(result.error&&result.error.message||'Cloudinary не смог загрузить фотографию.');
-    if(!result.secure_url)throw new Error('Cloudinary не вернул ссылку на фотографию.');
-    return result.secure_url;
+  };
+  async function uploadImage(file){
+    return window.liniUploadCloudinaryMedia(file,file.name||'lini-photo.jpg','image',null,90000);
   }
 
   var LINI_AVATAR_CACHE_NAME='lini-avatar-binary-v1';
@@ -3740,7 +3787,7 @@ input, textarea {
       if(files.some(function(file){return !file.type||!file.type.startsWith('image/');}))throw new Error('Выбери только изображения.');
       var localImages=[];
       for(var i=0;i<files.length;i++){
-        var meta=await createImageBitmap(files[i]),width=meta.width,height=meta.height;meta.close();
+        var dimensions=await imageDimensions(files[i]),width=dimensions.width,height=dimensions.height;
         var localUrl=URL.createObjectURL(files[i]);previewUrls.push(localUrl);
         localImages.push({url:localUrl,width:width,height:height,fileName:files[i].name||'photo'});
       }
@@ -6584,14 +6631,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
     updateWave(0,readAmplitude());
   }
   async function uploadAudio(blob){
-    var form=new FormData();
-    form.append('file',blob,'lini-voice.'+(blob.type.indexOf('mp4')!==-1?'m4a':'webm'));
-    form.append('upload_preset',UPLOAD_PRESET);
-    var response=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/video/upload',{method:'POST',body:form});
-    var result=await response.json().catch(function(){return {};});
-    if(!response.ok)throw new Error(result.error&&result.error.message||'Не удалось загрузить аудио. Проверьте настройки хранилища.');
-    if(!result.secure_url)throw new Error('Хранилище не вернуло ссылку на аудио.');
-    return result.secure_url;
+    return window.liniUploadCloudinaryMedia(blob,'lini-voice.'+(blob.type.indexOf('mp4')!==-1?'m4a':'webm'),'video',null,120000);
   }
   async function sendBlob(blob,duration){
     var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
@@ -7447,28 +7487,19 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     stopCaptureTracks();blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
     if(!blob.size){cleanup();alert('Видео не записалось. Попробуй ещё раз.');return;}
     if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(blob);
-    previewVideo.srcObject=null;previewVideo.src=objectUrl;previewVideo.controls=false;previewVideo.muted=false;previewVideo.loop=false;previewVideo.playsInline=true;
+    previewVideo.srcObject=null;previewVideo.src=objectUrl;previewVideo.controls=false;previewVideo.muted=false;previewVideo.loop=false;previewVideo.playsInline=true;previewVideo.style.setProperty('transform','none','important');
     previewVideo.pause();try{previewVideo.currentTime=0;}catch(e){}
     state='preview';panel.dataset.state='preview';setStatus('ПРЕДПРОСМОТР');
     panel.querySelector('.lini-video-timer').textContent='00:00 / '+fmt(videoDuration*1000);setRing(0);syncControls();
   }
   function uploadVideo(file){
-    return new Promise(function(resolve,reject){
-      var form=new FormData();form.append('file',file,'lini-circle.'+(file.type.indexOf('mp4')!==-1?'mp4':'webm'));form.append('upload_preset',UPLOAD_PRESET);
-      var xhr=new XMLHttpRequest();uploadRequest=xhr;xhr.open('POST','https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/video/upload');xhr.timeout=120000;
-      xhr.upload.onprogress=function(event){
-        if(!panel||!event.lengthComputable)return;
-        var pct=Math.max(0,Math.min(100,Math.round(event.loaded/event.total*100)));setStatus('ЗАГРУЗКА '+pct+'%');
-        var label=panel.querySelector('.lini-video-timer');if(label)label.textContent=pct+'% отправлено';setRing(pct/100);
-      };
-      xhr.onload=function(){uploadRequest=null;var result={};try{result=JSON.parse(xhr.responseText||'{}');}catch(e){}
-        if(xhr.status<200||xhr.status>=300){reject(new Error(result.error&&result.error.message||'Cloudinary отклонил загрузку.'));return;}
-        if(!result.secure_url){reject(new Error('Хранилище не вернуло ссылку на видео.'));return;}resolve(result.secure_url);
-      };
-      xhr.onerror=function(){uploadRequest=null;reject(new Error('Сеть прервалась во время загрузки.'));};
-      xhr.ontimeout=function(){uploadRequest=null;reject(new Error('Загрузка заняла слишком много времени. Проверь интернет и попробуй снова.'));};
-      xhr.onabort=function(){uploadRequest=null;reject(new Error('Загрузка отменена.'));};xhr.send(form);
-    });
+    return window.liniUploadCloudinaryMedia(file,'lini-circle.'+(file.type.indexOf('mp4')!==-1?'mp4':'webm'),'video',function(loaded,total){
+      if(!panel)return;
+      var pct=Math.max(0,Math.min(100,Math.round(loaded/total*100)));
+      setStatus('ЗАГРУЗКА '+pct+'%');
+      var label=panel.querySelector('.lini-video-timer');if(label)label.textContent=pct+'% отправлено';
+      setRing(pct/100);
+    },120000);
   }
   async function sendVideo(){
     if(busy||!blob)return;busy=true;state='uploading';setStatus('ПОДГОТОВКА К ОТПРАВКЕ');syncControls();
