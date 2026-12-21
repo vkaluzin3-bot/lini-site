@@ -1664,8 +1664,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(m.type==='audio'&&!m.audioUrl)return null;
     if(m.type==='video'&&!m.videoUrl)return null;
     var b=document.createElement('div');
-    var deletedForEveryone=m.text==='__LINI_DELETED_FOR_EVERYONE__';
-    b.className='bubble'+(m.senderId===uid?' mine':'')+(deletedForEveryone?' message-deleted':'');
+    if(m.text==='__LINI_DELETED_FOR_EVERYONE__')return null;
+    var deletedForEveryone=false;
+    b.className='bubble'+(m.senderId===uid?' mine':'');
     b.dataset.messageId=doc.id;b.dataset.chatId=activeChatId||'';b.dataset.senderId=m.senderId||'';b.dataset.messageType=deletedForEveryone?'deleted':(m.type||'text');b.dataset.messageText=deletedForEveryone?'Сообщение удалено':(m.text||'');
     b.dataset.createdAtMs=m.createdAt&&m.createdAt.toMillis?String(m.createdAt.toMillis()):(m.createdAt&&typeof m.createdAt.seconds==='number'?String(m.createdAt.seconds*1000):String(m.createdAtMillis||0));
     var activeGroupRow=chatRows.find(function(r){return r.id===activeChatId;}),isGroupMessage=!!((activeChatState&&activeChatState.isGroup)||(activeGroupRow&&activeGroupRow.isGroup));
@@ -3245,9 +3246,7 @@ input, textarea {
       var actionButtons=document.querySelectorAll('.message-actions [data-action]');actionButtons.forEach(function(button){button.disabled=true;});
       var savedScroll=captureDeleteScroll(bubble);
       window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){
-        bubble.classList.add('message-deleted');
-        bubble.dataset.messageType='deleted';bubble.dataset.messageText='Сообщение удалено';
-        bubble.innerHTML='<span class="deleted-message-label">Сообщение удалено</span>';
+        bubble.remove();delete messageBubbleMap[messageId];
         pendingDeleteMessage=null;closeMessageActions();restoreDeleteScroll(savedScroll);
       }).catch(function(err){pendingDeleteMessage=null;closeMessageActions();showDeleteError(err.message||'Проверь подключение и попробуй ещё раз.');});
       return;
