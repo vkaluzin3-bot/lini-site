@@ -3245,7 +3245,7 @@ input, textarea {
       var actionButtons=document.querySelectorAll('.message-actions [data-action]');actionButtons.forEach(function(button){button.disabled=true;});
       var savedScroll=captureDeleteScroll(bubble);
       window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){
-        bubble.remove();delete messageBubbleMap[messageId];
+        bubble.remove();
         pendingDeleteMessage=null;closeMessageActions();restoreDeleteScroll(savedScroll);
       }).catch(function(err){pendingDeleteMessage=null;closeMessageActions();showDeleteError(err.message||'Проверь подключение и попробуй ещё раз.');});
       return;
