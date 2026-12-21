@@ -3039,6 +3039,7 @@ input, textarea {
     var submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword');
     var confirm=document.getElementById('authConfirm'),confirmWrap=document.getElementById('authConfirmWrap'),usernameInput=document.getElementById('authUsername'),usernameWrap=document.getElementById('authUsernameWrap');
     var tabs=document.querySelectorAll('[data-auth-mode]'),mode='signup';
+    try{var savedAuthMode=localStorage.getItem('lini_auth_mode_v1');if(savedAuthMode==='login'||savedAuthMode==='signup')mode=savedAuthMode;}catch(e){}
     var authScreen=document.getElementById('authScreen');
     var verifyPanel=document.getElementById('authVerify'), verifyText=document.getElementById('authVerifyText');
     var verifyEmail='';
@@ -3053,8 +3054,9 @@ input, textarea {
       say('');
     }
     function showApp(){verifyPanel.style.display='none';authScreen.classList.add('hidden');setTimeout(function(){authScreen.style.display='none';},280);}
-    function setMode(m){mode=m;tabs.forEach(function(t){t.classList.toggle('active',t.dataset.authMode===m);});var up=m==='signup';confirmWrap.style.display=up?'flex':'none';usernameWrap.style.display=up?'flex':'none';usernameInput.required=up;confirm.required=up;password.autocomplete=up?'new-password':'current-password';document.getElementById('authTitle').innerHTML=up?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';document.getElementById('authCopy').textContent=up?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';submit.innerHTML=up?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';document.getElementById('authLegal').style.display=up?'block':'none';say('');}
+    function setMode(m){mode=m;try{localStorage.setItem('lini_auth_mode_v1',m);}catch(e){}tabs.forEach(function(t){t.classList.toggle('active',t.dataset.authMode===m);});var up=m==='signup';confirmWrap.style.display=up?'flex':'none';usernameWrap.style.display=up?'flex':'none';usernameInput.required=up;confirm.required=up;password.autocomplete=up?'new-password':'current-password';document.getElementById('authTitle').innerHTML=up?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';document.getElementById('authCopy').textContent=up?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';submit.innerHTML=up?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';document.getElementById('authLegal').style.display=up?'block':'none';say('');}
     tabs.forEach(function(t){t.addEventListener('click',function(){setMode(t.dataset.authMode);});});
+    setMode(mode);
     window.liniLogout=async function(){if(!window.liniAuth){say('Сервис входа ещё загружается.',true);return;}if(!window.confirm('Выйти из аккаунта LINI на этом устройстве?'))return;try{if(window.liniSetPresenceOffline){try{await window.liniSetPresenceOffline();}catch(e){}}await window.liniAuth.signOut();password.value='';confirm.value='';setMode('login');verifyPanel.style.display='none';authScreen.style.display='flex';authScreen.classList.remove('hidden');}catch(err){alert('Не удалось выйти: '+(err.message||'ошибка авторизации'));}};
     document.getElementById('authEye').addEventListener('click',function(){password.type=password.type==='password'?'text':'password';});
     try{
@@ -3065,6 +3067,8 @@ input, textarea {
       ]);
       if(!firebase.apps.length)firebase.initializeApp(config);
       window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
+      // Keep the signed-in session across Safari/PWA launches and page reloads.
+      await window.liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
       // Enable IndexedDB persistence before any chat/profile listeners are created.
       // If Safari blocks persistence (for example, private browsing), continue online normally.
       try{window.liniFirestoreReady=window.liniDb.enablePersistence({synchronizeTabs:true}).then(function(){return true;}).catch(function(err){console.warn('Firestore offline cache unavailable; using live network:',err);return false;});}
