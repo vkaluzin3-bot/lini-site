@@ -19,6 +19,24 @@ service cloud.firestore {
         chatData.get('createdBy', '') == request.auth.uid;
     }
 
+    function canStartDirectChat(otherUid) {
+      let otherProfile = get(
+        /databases/$(database)/documents/users/$(otherUid)
+      ).data;
+      let privacy = otherProfile.get('privacy', {});
+      let mode = privacy.get('sendMessages', 'everyone');
+      return mode == 'everyone' ||
+        (
+          mode == 'contacts' &&
+          exists(/databases/$(database)/documents/users/$(otherUid)/contacts/$(request.auth.uid))
+        ) ||
+        (
+          mode == 'mutual' &&
+          exists(/databases/$(database)/documents/users/$(otherUid)/contacts/$(request.auth.uid)) &&
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(otherUid))
+        );
+    }
+
     match /users/{userId} {
       allow read: if signedIn();
       allow create, update: if signedIn() &&
@@ -40,7 +58,12 @@ service cloud.firestore {
           ) ||
           (
             request.resource.data.get('isGroup', false) == false &&
-            request.resource.data.participants.size() == 2
+            request.resource.data.participants.size() == 2 &&
+            canStartDirectChat(
+              request.resource.data.participants[0] == request.auth.uid
+                ? request.resource.data.participants[1]
+                : request.resource.data.participants[0]
+            )
           )
         );
 
