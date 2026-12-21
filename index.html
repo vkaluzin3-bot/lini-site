@@ -1494,6 +1494,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(!window.liniActiveChatIsGroup()||!activeChatId)return;
     var chatId=activeChatId,data=activeChatState||{},members=data.participants||[],isAdmin=data.createdBy===uid;
     var overlay=document.createElement('div');overlay.className='lini-dialog-backdrop lini-group-settings-backdrop';overlay.id='liniGroupSettingsDialog';
+    var appRoot=document.querySelector('.app'),themeSource=appRoot?getComputedStyle(appRoot):getComputedStyle(document.documentElement);
+    ['--paper','--ink','--muted','--line','--surface','--field','--lime'].forEach(function(v){var value=themeSource.getPropertyValue(v);if(value)overlay.style.setProperty(v,value);});
     var panel=document.createElement('section');panel.className='lini-dialog lini-group-settings';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     var head=document.createElement('div');head.className='lini-group-settings-head';
     var heading=document.createElement('div');heading.className='lini-group-settings-heading';
@@ -1503,40 +1505,40 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var hint=document.createElement('div');hint.className='lini-group-settings-hint';safeText(hint,'Настройки и участники');panel.append(hint);
     var info=document.createElement('section');info.className='lini-group-settings-card';
     var infoHead=document.createElement('div');infoHead.className='lini-group-settings-card-head';safeText(infoHead,'ИНФОРМАЦИЯ О ГРУППЕ');info.append(infoHead);
-    var nameLine=document.createElement('div');nameLine.className='lini-group-settings-info-row';
-    var nameCopy=document.createElement('span');nameCopy.className='lini-group-settings-info-copy';var nameLabel=document.createElement('small');safeText(nameLabel,'Название');var nameValue=document.createElement('b');safeText(nameValue,data.name||'Группа');nameCopy.append(nameLabel,nameValue);nameLine.append(nameCopy);info.append(nameLine);
     var creatorLine=document.createElement('div');creatorLine.className='lini-group-settings-info-row';
     var creatorCopy=document.createElement('span');creatorCopy.className='lini-group-settings-info-copy';var creatorLabel=document.createElement('small');safeText(creatorLabel,'Создатель');var creatorValue=document.createElement('b');safeText(creatorValue,isAdmin?'Вы':'Администратор группы');creatorCopy.append(creatorLabel,creatorValue);creatorLine.append(creatorCopy);info.append(creatorLine);
     if(isAdmin){
-      var editWrap=document.createElement('div');editWrap.className='lini-group-settings-edit';
+      title.classList.add('lini-group-settings-title-editable');title.setAttribute('role','button');title.setAttribute('tabindex','0');title.setAttribute('aria-label','Изменить название группы');
+      var editWrap=document.createElement('div');editWrap.className='lini-group-settings-edit';editWrap.hidden=true;
       var nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=40;nameInput.value=data.name||'';nameInput.placeholder='Название группы';nameInput.setAttribute('aria-label','Название группы');
       var avatarLabel=document.createElement('label');avatarLabel.className='lini-group-avatar-picker lini-group-settings-avatar';
       var file=document.createElement('input');file.type='file';file.accept='image/*';file.hidden=true;var avatarDataUrl='';
       var preview=document.createElement('span');preview.className='lini-group-avatar-preview';if(data.avatarDataUrl)preview.style.backgroundImage='url("'+data.avatarDataUrl+'")';else safeText(preview,'＋');
-      var avatarCopy=document.createElement('span');var avatarStrong=document.createElement('b');safeText(avatarStrong,'Изменить фото группы');var avatarSmall=document.createElement('small');safeText(avatarSmall,'Выбрать и настроить изображение');avatarCopy.append(avatarStrong,avatarSmall);avatarLabel.append(file,preview,avatarCopy);
+      var avatarCopy=document.createElement('span');var avatarStrong=document.createElement('b');safeText(avatarStrong,'Изменить фото группы');var avatarSmall=document.createElement('small');safeText(avatarSmall,'Выбрать изображение');avatarCopy.append(avatarStrong,avatarSmall);avatarLabel.append(file,preview,avatarCopy);
       var save=document.createElement('button');save.className='lini-group-submit';save.type='button';safeText(save,'Сохранить изменения');
-      save.addEventListener('click',async function(){var nextName=nameInput.value.trim();if(!nextName){alert('Название группы не может быть пустым.');return;}save.disabled=true;safeText(save,'Сохраняем…');try{var patch={name:nextName,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(avatarDataUrl)patch.avatarDataUrl=avatarDataUrl;await db.collection('chats').doc(chatId).update(patch);safeText(title,nextName);safeText(nameValue,nextName);overlay.remove();}catch(e){alert('Не удалось сохранить группу: '+e.message);save.disabled=false;safeText(save,'Сохранить изменения');}});
+      function showEditor(){editWrap.hidden=false;nameInput.focus();}
+      title.addEventListener('click',showEditor);title.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();showEditor();}});
+      save.addEventListener('click',async function(){var nextName=nameInput.value.trim();if(!nextName){alert('Название группы не может быть пустым.');return;}save.disabled=true;safeText(save,'Сохраняем…');try{var patch={name:nextName,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(avatarDataUrl)patch.avatarDataUrl=avatarDataUrl;await db.collection('chats').doc(chatId).update(patch);if(activeChatState){activeChatState.name=nextName;if(avatarDataUrl)activeChatState.avatarDataUrl=avatarDataUrl;}safeText(title,nextName);editWrap.hidden=true;overlay.remove();}catch(e){alert('Не удалось сохранить группу: '+e.message);save.disabled=false;safeText(save,'Сохранить изменения');}});
       file.addEventListener('change',async function(){if(file.files&&file.files[0]){try{avatarDataUrl=await compressGroupAvatar(file.files[0]);if(avatarDataUrl){preview.style.backgroundImage='url("'+avatarDataUrl+'")';safeText(preview,'');}}catch(e){alert(e.message);file.value='';}}});
       editWrap.append(nameInput,avatarLabel,save);info.append(editWrap);
-    }else{
-      var readonly=document.createElement('div');readonly.className='lini-group-settings-readonly';safeText(readonly,'Изменять название и фото может создатель группы.');info.append(readonly);
+      var editHint=document.createElement('div');editHint.className='lini-group-settings-readonly';safeText(editHint,'Нажми на название сверху, чтобы изменить его.');info.append(editHint);
     }
     panel.append(info);
     var memberCard=document.createElement('section');memberCard.className='lini-group-settings-card';
     var memberHead=document.createElement('div');memberHead.className='lini-group-settings-card-head';var memberStrong=document.createElement('b');safeText(memberStrong,'УЧАСТНИКИ');var memberCount=document.createElement('span');safeText(memberCount,String(members.length));memberHead.append(memberStrong,memberCount);memberCard.append(memberHead);
     var list=document.createElement('div');list.className='lini-group-settings-members';safeText(list,'Загружаем участников…');memberCard.append(list);panel.append(memberCard);
-    overlay.appendChild(panel);document.body.appendChild(overlay);requestAnimationFrame(function(){overlay.classList.add('is-visible');});
-    var profiles=await Promise.all(members.map(function(id){return db.collection('users').doc(id).get().catch(function(){return null;});}));
-    if(!overlay.isConnected)return;
-    list.innerHTML='';
-    members.forEach(function(id,index){var person=profiles[index]&&profiles[index].exists?profiles[index].data()||{}:(id===uid?(window.liniCurrentProfileData||{}):{}),personName=person.displayName||person.username||(id===uid?'Вы':'Участник'),row=document.createElement('div');row.className='lini-group-settings-member';var avatar=document.createElement('span');avatar.className='avatar a1';paintAvatar(avatar,person.avatarUrl||person.avatarKey,personName);var copy=document.createElement('span');var nm=document.createElement('b');safeText(nm,personName);var sub=document.createElement('small');safeText(sub,id===data.createdBy?'Создатель группы':(id===uid?'Ваш аккаунт':'Участник'));copy.append(nm,sub);row.append(avatar,copy);list.appendChild(row);});
     var footer=document.createElement('div');footer.className='lini-group-settings-footer';var closeBottom=document.createElement('button');closeBottom.type='button';closeBottom.className='lini-group-submit lini-group-settings-done';safeText(closeBottom,'Готово');footer.append(closeBottom);panel.append(footer);
+    overlay.appendChild(panel);document.body.appendChild(overlay);requestAnimationFrame(function(){overlay.classList.add('is-visible');});
     function dismiss(){overlay.classList.remove('is-visible');setTimeout(function(){overlay.remove();},180);}
     close.addEventListener('click',dismiss);closeBottom.addEventListener('click',dismiss);
     overlay.addEventListener('click',function(e){if(e.target===overlay)dismiss();});
     var touchStartY=0,touchStartX=0,dragging=false;
     panel.addEventListener('touchstart',function(e){if(!e.touches||e.touches.length!==1)return;touchStartY=e.touches[0].clientY;touchStartX=e.touches[0].clientX;dragging=panel.scrollTop<=0;},{passive:true});
-    panel.addEventListener('touchend',function(e){if(!dragging||!e.changedTouches||!e.changedTouches.length)return;var dy=e.changedTouches[0].clientY-touchStartY,dx=e.changedTouches[0].clientX-touchStartX;if(dy>95&&Math.abs(dx)<75)dismiss();dragging=false;},{passive:true});
+    panel.addEventListener('touchend',function(e){if(!dragging||!e.changedTouches||!e.changedTouches.length)return;var dy=e.changedTouches[0].clientY-touchStartY,dx=e.changedTouches[0].clientX-touchStartX;if(dy>110&&Math.abs(dx)<75)dismiss();dragging=false;},{passive:true});
+    var profiles=await Promise.all(members.map(function(id){return db.collection('users').doc(id).get().catch(function(){return null;});}));
+    if(!overlay.isConnected)return;
+    list.innerHTML='';
+    members.forEach(function(id,index){var person=profiles[index]&&profiles[index].exists?profiles[index].data()||{}:(id===uid?(window.liniCurrentProfileData||{}):{}),personName=person.displayName||person.username||(id===uid?'Вы':'Участник'),row=document.createElement('div');row.className='lini-group-settings-member';var avatar=document.createElement('span');avatar.className='avatar a1';paintAvatar(avatar,person.avatarUrl||person.avatarKey,personName);var copy=document.createElement('span');var nm=document.createElement('b');safeText(nm,personName);var sub=document.createElement('small');safeText(sub,id===data.createdBy?'Создатель группы':(id===uid?'Ваш аккаунт':'Участник'));copy.append(nm,sub);row.append(avatar,copy);list.appendChild(row);});
   };
   function updateMessageReceipts(force){
     if(!activeChatState||!activeOther)return;
@@ -6941,6 +6943,19 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 
 
 
+
+<style id="lini-group-settings-polish">
+.lini-group-settings-backdrop{align-items:flex-end!important;padding:0!important}
+.lini-group-settings{box-sizing:border-box;width:min(100%,430px)!important;height:auto!important;max-height:calc(100dvh - 12px - env(safe-area-inset-top))!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+.lini-group-settings-card{background:var(--surface)!important;border-color:var(--line)!important;color:var(--ink)!important}
+.lini-group-settings-edit>input,.lini-group-settings-avatar{background:var(--field,var(--paper))!important;color:var(--ink)!important;border-color:var(--line)!important}
+.lini-group-settings-title-editable{cursor:pointer;display:inline-flex;align-items:center;gap:9px}
+.lini-group-settings-title-editable:after{content:"✎";font:500 15px/1 sans-serif;color:var(--muted)}
+.lini-group-settings-edit[hidden]{display:none!important}
+.lini-group-settings-close{background:var(--surface)!important;color:var(--ink)!important}
+.lini-group-settings .lini-group-submit{background:var(--lime)!important;color:var(--paper)!important}
+@media(max-height:700px){.lini-group-settings{max-height:calc(100dvh - 6px)!important}}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
