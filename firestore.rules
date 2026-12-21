@@ -104,12 +104,20 @@ service cloud.firestore {
     allow update: if isChatMember(chatId) &&
      resource.data.senderId==request.auth.uid &&
      request.resource.data.senderId==resource.data.senderId &&
-     request.resource.data.text=='__LINI_DELETED_FOR_EVERYONE__' &&
-     request.resource.data.type=='deleted' &&
-     request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-      'text','type','imageUrl','images','audioUrl','videoUrl','fileName',
-      'imageWidth','imageHeight','duration','editedAt'
-     ]);
+     (
+      // Normal edit: the author may change only the text and edit timestamp.
+      (request.resource.data.text is string &&
+       request.resource.data.text!='__LINI_DELETED_FOR_EVERYONE__' &&
+       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','editedAt']))
+      ||
+      // Delete for everyone: replace content with a tombstone and clear media references.
+      (request.resource.data.text=='__LINI_DELETED_FOR_EVERYONE__' &&
+       request.resource.data.type=='deleted' &&
+       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'text','type','imageUrl','images','audioUrl','videoUrl','fileName',
+        'imageWidth','imageHeight','duration','editedAt'
+       ]))
+     );
     allow delete: if false;
    }
   }
