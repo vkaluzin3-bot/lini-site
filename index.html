@@ -3879,7 +3879,7 @@ input, textarea {
       if(removing)delete reactions[user.uid];else reactions[user.uid]=emoji;
       if(bubble)bubble.dataset.reactions=JSON.stringify(reactions);
       var field='reactions.'+user.uid;
-      if(removing)await ref.update(field,window.liniDb.constructor.FieldValue?window.liniDb.constructor.FieldValue.delete():firebase.firestore.FieldValue.delete());
+      if(removing)await ref.update(field,firebase.firestore.FieldValue.delete());
       else await ref.update(field,emoji);
     }catch(err){
       console.error('LINI reaction error:',err);
