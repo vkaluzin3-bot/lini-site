@@ -8103,3 +8103,54 @@ html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
   -webkit-backface-visibility:hidden!important;
 }
 </style>
+
+
+<style id="lini-back-swipe-underlay-geometry-lock-v1">
+/* Keep the originating tab's exact normal scroll/layout box during the entire gesture.
+   Older swipe patches alternated it between absolute, relative and fixed geometry,
+   and also switched its scrolling compositor on touch. */
+html body .app.chat-open{
+  position:relative!important;
+  inset:auto!important;
+  width:min(430px,100vw)!important;
+  min-width:0!important;
+  max-width:430px!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-height:100dvh!important;
+  margin:0 auto!important;
+  padding:0!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  transform:none!important;
+  animation:none!important;
+}
+html body .app.chat-open>.screen.active,
+html body .app.chat-open.lini-chat-peeking>.screen.active{
+  display:block!important;
+  position:static!important;
+  inset:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  margin:0!important;
+  padding-bottom:calc(112px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+  transform:none!important;
+  z-index:1!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  scroll-behavior:auto!important;
+  visibility:visible!important;
+  pointer-events:none!important;
+  transition:none!important;
+}
+html body .app.chat-open.lini-chat-peeking>.screen.active *{
+  scroll-behavior:auto!important;
+}
+</style>
