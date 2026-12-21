@@ -7881,13 +7881,18 @@ html body .app.chat-open.lini-chat-peeking>.bottom{
   display:flex!important;
   visibility:visible!important;
   pointer-events:none!important;
+  /* Keep the dock's geometry identical to its normal, non-chat state. */
   position:fixed!important;
   left:50%!important;
   right:auto!important;
   bottom:0!important;
-  width:min(430px,100vw)!important;
-  max-width:100vw!important;
-  height:78px!important;
+  width:min(430px,100%)!important;
+  max-width:none!important;
+  height:calc(62px + env(safe-area-inset-bottom))!important;
+  min-height:calc(62px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+  padding:5px 20px env(safe-area-inset-bottom)!important;
+  align-items:center!important;
   margin:0!important;
   transform:translateX(-50%)!important;
   z-index:30!important;
