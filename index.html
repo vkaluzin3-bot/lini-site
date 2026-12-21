@@ -3244,7 +3244,7 @@ input, textarea {
       '<button class="message-action" data-action="copy"><span class="message-action-icon">⌑</span><span>Копировать</span></button>'+
       '<div class="message-action-divider"></div>'+
       '<button class="message-action" data-action="mine"><span class="message-action-icon">×</span><span>Удалить у меня</span></button>'+
-      (window.liniIsSavedChat&&window.liniIsSavedChat(window.liniGetActiveChatId&&window.liniGetActiveChatId())?'':'<button class="message-action danger" data-action="everyone"><span class="message-action-icon">⌫</span><span>Удалить у всех</span></button>')+'</div>';
+      (message.classList.contains('mine') && !(window.liniIsSavedChat&&window.liniIsSavedChat(window.liniGetActiveChatId&&window.liniGetActiveChatId())) ? '<button class="message-action danger" data-action="everyone"><span class="message-action-icon">⌫</span><span>Удалить у всех</span></button>' : '')+'</div>';
     overlay.addEventListener('click',function(e){
       if(e.target===overlay){closeMessageActions();return;}
       var reaction=e.target.closest('[data-reaction]');
