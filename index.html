@@ -1844,8 +1844,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     }
     var messageRef=messageCollectionFor(targetChatId).doc(),batch=db.batch(),now=firebase.firestore.FieldValue.serverTimestamp();
     payload.createdAt=now;batch.set(messageRef,payload);
-    var preview=type==='image'?'📷 Фото':source.text,peer=null;
-    if(!isSaved){peer=(targetData.participants||[]).find(function(id){return id!==uid;});var targetPatch={lastMessage:preview,lastSenderId:uid,updatedAt:now,lastMessageAt:now};if(peer)targetPatch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);batch.update(targetRef,targetPatch);}
+    var preview=type==='image'?'📷 Фото':source.text;if(!isSaved){var targetPatch={lastMessage:preview,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};Object.assign(targetPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(targetData.participants||[],uid):{});batch.update(targetRef,targetPatch);}
     await batch.commit();
     if(!isSaved)window.liniNotifyPush(messageRef.id,targetChatId);
     return true;
@@ -3465,11 +3464,10 @@ input, textarea {
       if(uploadedImages.length>1)payload.images=uploadedImages;
       batch.set(messageRef,payload);
       if(!isSaved){
-        var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId();
-        if(!peer){var chatSnap=await chatRef.get();peer=((chatSnap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}
-        var chatPatch={lastMessage:uploadedImages.length>1?'📷 '+uploadedImages.length+' фотографии':'📷 Фото',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};
+        var chatSnap=await chatRef.get(),chatData=chatSnap.data()||{};
+        var chatPatch={lastMessage:uploadedImages.length>1?'📷 '+uploadedImages.length+' фотографии':'📷 Фото',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
         chatPatch['typing.'+senderId]=false;chatPatch['typingAt.'+senderId]=now;
-        if(peer)chatPatch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);
+        Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
         batch.update(chatRef,chatPatch);
       }
       await batch.commit();
@@ -6299,11 +6297,10 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
       batch.set(ref,{senderId:senderId,type:'audio',audioUrl:url,duration:Math.round(duration/1000),mimeType:blob.type||'audio/mp4',createdAt:now});
       if(!isSaved){
-        var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId(),chatRef=db.collection('chats').doc(chatId);
-        if(!peer){var snap=await chatRef.get();peer=((snap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}
-        var patch={lastMessage:'🎤 Голосовое сообщение',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};
+        var chatRef=db.collection('chats').doc(chatId),snap=await chatRef.get(),chatData=snap.data()||{};
+        var patch={lastMessage:'🎤 Голосовое сообщение',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
         patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
-        if(peer)patch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);
+        Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
         batch.update(chatRef,patch);
       }
       await batch.commit();
@@ -7140,10 +7137,9 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
       batch.set(ref,{senderId:senderId,type:'video',videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/webm',createdAt:now});
       if(!isSaved){
-        var peer=window.liniGetActiveOtherId&&window.liniGetActiveOtherId(),chatRef=db.collection('chats').doc(chatId);
-        if(!peer){var snap=await chatRef.get();peer=((snap.data()||{}).participants||[]).find(function(id){return id!==senderId;});}
-        var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
-        if(peer)patch['unreadCounts.'+peer]=firebase.firestore.FieldValue.increment(1);batch.update(chatRef,patch);
+        var chatRef=db.collection('chats').doc(chatId),snap=await chatRef.get(),chatData=snap.data()||{};
+        var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
+        Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});batch.update(chatRef,patch);
       }
       await batch.commit();var messageId=ref.id;cleanup();if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageId,chatId);
     }catch(e){

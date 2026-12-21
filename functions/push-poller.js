@@ -24,103 +24,70 @@ function markerId(chatId, messageId) {
 async function notifyForMessage(messageDoc) {
   const message = messageDoc.data() || {};
   if (!message.senderId) return;
-
   const chatRef = messageDoc.ref.parent.parent;
   if (!chatRef) return;
   const chatId = chatRef.id;
   const chatSnap = await chatRef.get();
   if (!chatSnap.exists) return;
-
   const participants = chatSnap.get("participants") || [];
-  const recipientId = participants.find((id) => id !== message.senderId);
-  if (!recipientId) return;
+  const recipientIds = participants.filter((id) => id && id !== message.senderId);
+  if (!recipientIds.length) return;
 
   const markerRef = db.collection("liniPushNotificationDeliveries").doc(markerId(chatId, messageDoc.id));
   const markerSnap = await markerRef.get();
   if (markerSnap.exists) return;
 
-  const recipientRef = db.collection("users").doc(recipientId);
-  const [recipientSnap, senderSnap] = await Promise.all([
-    recipientRef.get(),
+  const [recipientSnaps, senderSnap] = await Promise.all([
+    Promise.all(recipientIds.map((id) => db.collection("users").doc(id).get())),
     db.collection("users").doc(message.senderId).get()
   ]);
-  if (!recipientSnap.exists) return;
-
-  const recipient = recipientSnap.data() || {};
-  const tokens = Array.isArray(recipient.pushTokens)
-    ? [...new Set(recipient.pushTokens.filter((t) => typeof t === "string" && t.length > 20))]
-    : [];
-
-  if (recipient.pushEnabled === false || tokens.length === 0) {
-    await markerRef.set({
-      chatId,
-      messageId: messageDoc.id,
-      status: recipient.pushEnabled === false ? "disabled" : "no-token",
-      processedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    return;
-  }
-
   const sender = senderSnap.exists ? senderSnap.data() || {} : {};
   const senderName = String(sender.displayName || sender.username || "Новое сообщение").slice(0, 80);
-  const body = message.type === "image"
-    ? "Отправил(а) фотографию"
-    : String(message.text || "Новое сообщение").slice(0, 140);
+  const isGroup = chatSnap.get("isGroup") === true;
+  const title = isGroup ? String(chatSnap.get("name") || "Группа").slice(0, 80) : senderName;
+  const messageBody = message.type === "image" ? "Отправил(а) фотографию" : String(message.text || "Новое сообщение").slice(0, 120);
+  const body = ((isGroup ? senderName + ": " : "") + messageBody).slice(0, 140);
+  let successCount = 0, failureCount = 0, eligibleRecipients = 0, invalidTokenCount = 0;
 
-  const response = await messaging.sendEachForMulticast({
-    tokens,
-    notification: { title: senderName, body },
-    data: { chatId, url: APP_URL + '?openChat=' + encodeURIComponent(chatId) },
-    webpush: {
-      fcmOptions: { link: APP_URL + '?openChat=' + encodeURIComponent(chatId) },
-      notification: {
-        icon: APP_URL + "lini-icon.png",
-        badge: APP_URL + "lini-icon.png",
-        tag: "lini-" + chatId
+  await Promise.all(recipientSnaps.map(async (recipientSnap, index) => {
+    if (!recipientSnap.exists) return;
+    const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
+    const recipient = recipientSnap.data() || {};
+    const tokens = Array.isArray(recipient.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
+    if (recipient.pushEnabled === false || tokens.length === 0) return;
+    eligibleRecipients += 1;
+    const response = await messaging.sendEachForMulticast({
+      tokens, notification: { title, body },
+      data: { chatId, url: APP_URL + "?openChat=" + encodeURIComponent(chatId) },
+      webpush: { fcmOptions: { link: APP_URL + "?openChat=" + encodeURIComponent(chatId) },
+        notification: { icon: APP_URL + "lini-icon.png", badge: APP_URL + "lini-icon.png", tag: "lini-" + chatId } }
+    });
+    successCount += response.successCount;
+    failureCount += response.failureCount;
+    const invalidTokens = [];
+    response.responses.forEach((result, tokenIndex) => {
+      if (!result.success) {
+        const code = result.error && result.error.code;
+        if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") invalidTokens.push(tokens[tokenIndex]);
       }
-    }
-  });
-
-  const invalidTokens = [];
-  response.responses.forEach((result, index) => {
-    if (!result.success) {
-      const code = result.error && result.error.code;
-      if (
-        code === "messaging/registration-token-not-registered" ||
-        code === "messaging/invalid-registration-token"
-      ) invalidTokens.push(tokens[index]);
-    }
-  });
-
-  if (invalidTokens.length) {
-    await recipientRef.update({
-      pushTokens: admin.firestore.FieldValue.arrayRemove(...invalidTokens)
     });
-  }
+    invalidTokenCount += invalidTokens.length;
+    if (invalidTokens.length) await recipientRef.update({ pushTokens: admin.firestore.FieldValue.arrayRemove(...invalidTokens) });
+  }));
 
-  if (response.successCount > 0) {
-    await markerRef.set({
-      chatId,
-      messageId: messageDoc.id,
-      status: "sent",
-      successCount: response.successCount,
-      failureCount: response.failureCount,
-      processedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    console.log("Push sent", { chatId, messageId: messageDoc.id, successCount: response.successCount });
+  if (successCount > 0) {
+    await markerRef.set({ chatId, messageId: messageDoc.id, status: "sent", successCount, failureCount, processedAt: admin.firestore.FieldValue.serverTimestamp() });
+    console.log("Push sent", { chatId, messageId: messageDoc.id, successCount, failureCount });
     return;
   }
-
-  if (response.failureCount > 0 && invalidTokens.length === response.failureCount) {
-    await markerRef.set({
-      chatId,
-      messageId: messageDoc.id,
-      status: "invalid-token",
-      processedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+  if (eligibleRecipients === 0) {
+    await markerRef.set({ chatId, messageId: messageDoc.id, status: "no-eligible-token", processedAt: admin.firestore.FieldValue.serverTimestamp() });
     return;
   }
-
+  if (failureCount > 0 && invalidTokenCount === failureCount) {
+    await markerRef.set({ chatId, messageId: messageDoc.id, status: "invalid-token", processedAt: admin.firestore.FieldValue.serverTimestamp() });
+    return;
+  }
   throw new Error("FCM did not accept the notification for " + chatId + "/" + messageDoc.id);
 }
 
