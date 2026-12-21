@@ -1506,6 +1506,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       b.classList.add('video-message');
       var wrap=document.createElement('div');wrap.className='lini-video-message-player';
       var video=document.createElement('video');video.className='lini-video-circle';video.src=m.videoUrl;video.controls=false;video.playsInline=true;video.preload='metadata';video.muted=true;video.setAttribute('webkit-playsinline','true');video.setAttribute('aria-label','Видеосообщение');
+      /* Cloudinary can generate a still thumbnail from the first video frame. Show it before playback instead of a black circle. */
+      if(m.videoUrl.indexOf('/video/upload/')!==-1){var posterUrl=m.videoUrl.replace('/video/upload/','/video/upload/so_0,f_jpg/').replace(/\\.(mp4|webm|mov)(?=\\?|$)/i,'.jpg');video.poster=posterUrl;}
       var ring=document.createElementNS('http://www.w3.org/2000/svg','svg');ring.setAttribute('viewBox','0 0 100 100');ring.setAttribute('class','lini-video-message-ring');
       var track=document.createElementNS('http://www.w3.org/2000/svg','circle');track.setAttribute('cx','50');track.setAttribute('cy','50');track.setAttribute('r','47');track.setAttribute('class','track');ring.appendChild(track);
       var progress=document.createElementNS('http://www.w3.org/2000/svg','circle');progress.setAttribute('cx','50');progress.setAttribute('cy','50');progress.setAttribute('r','47');progress.setAttribute('pathLength','100');progress.setAttribute('class','progress');progress.style.setProperty('stroke-dasharray','100','important');progress.style.setProperty('stroke-dashoffset','100','important');ring.appendChild(progress);
@@ -6980,10 +6982,10 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
   function startCanvasCapture(){
     if(!document.createElement('canvas').captureStream)throw new Error('В этом браузере нет поддержки записи видеопотока.');
     canvas=document.createElement('canvas');canvas.width=360;canvas.height=360;ctx=canvas.getContext('2d',{alpha:false});
-    ctx.fillStyle='#080d0e';ctx.fillRect(0,0,360,360);canvasStream=canvas.captureStream(20);
+    ctx.fillStyle='#080d0e';ctx.fillRect(0,0,360,360);canvasStream=canvas.captureStream(30);
     var tracks=canvasStream.getVideoTracks();if(audioTrack)tracks=tracks.concat([audioTrack]);recordingStream=new MediaStream(tracks);drawCanvasFrame();
   }
-  function cameraBaseConstraints(){return {width:{ideal:360},height:{ideal:360},frameRate:{ideal:20,max:24}};}
+  function cameraBaseConstraints(){return {width:{ideal:360},height:{ideal:360},frameRate:{ideal:30,max:30}};}
   async function getCameraStream(target,includeAudio){
     var base=cameraBaseConstraints(),audio=includeAudio?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:false;
     var lastError=null;
@@ -7148,7 +7150,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     startCanvasCapture();refreshTorchAvailability();setStatus('КАМЕРА ГОТОВА');
     var mimeTypes=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'];
     var mime=mimeTypes.find(function(type){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(type);});
-    var options={videoBitsPerSecond:650000,audioBitsPerSecond:64000};if(mime)options.mimeType=mime;
+    var options={videoBitsPerSecond:1100000,audioBitsPerSecond:64000};if(mime)options.mimeType=mime;
     try{recorder=new MediaRecorder(recordingStream,options);}
     catch(e){recorder=mime?new MediaRecorder(recordingStream,{mimeType:mime}):new MediaRecorder(recordingStream);}
     chunks=[];elapsedBeforeSegment=0;
