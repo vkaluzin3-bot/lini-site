@@ -8,7 +8,7 @@
   "theme_color": "#111713",
   "icons": [
     {
-      "src": "./lini-icon.png?v=4",
+      "src": "./lini-icon.png?v=5",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
