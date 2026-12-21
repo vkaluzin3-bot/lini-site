@@ -3202,6 +3202,28 @@ input, textarea {
     overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
     document.body.appendChild(overlay);
   }
+  function captureDeleteScroll(excludedBubble){
+    var box=document.getElementById('messages');if(!box)return null;
+    var boxRect=box.getBoundingClientRect(),items=box.querySelectorAll('.bubble[data-message-id]'),anchor=null,offset=0;
+    for(var i=0;i<items.length;i++){
+      if(items[i]===excludedBubble)continue;
+      var rect=items[i].getBoundingClientRect();
+      if(rect.bottom>boxRect.top+2){anchor=items[i];offset=rect.top-boxRect.top;break;}
+    }
+    return {box:box,top:box.scrollTop,anchorId:anchor&&anchor.dataset.messageId,offset:offset};
+  }
+  function restoreDeleteScroll(saved){
+    if(!saved||!saved.box||!saved.box.isConnected)return;
+    function restore(){
+      var box=saved.box;if(!box.isConnected)return;
+      if(saved.anchorId){
+        var anchor=box.querySelector('.bubble[data-message-id="'+saved.anchorId+'"]');
+        if(anchor){box.scrollTop+=anchor.getBoundingClientRect().top-box.getBoundingClientRect().top-saved.offset;return;}
+      }
+      box.scrollTop=saved.top;
+    }
+    requestAnimationFrame(function(){restore();requestAnimationFrame(restore);setTimeout(restore,100);});
+  }
   function deleteMessage(mode,confirmed){
     var bubble=activeMessage||pendingDeleteMessage;
     if(!bubble) return;
@@ -3210,11 +3232,12 @@ input, textarea {
       if(!confirmed){pendingDeleteMessage=bubble;closeMessageActions();showDeleteDialog();return;}
       if(!messageId||!chatId||typeof window.liniDeleteMessageForEveryone!=='function'){showDeleteError('Не удалось определить сообщение или чат.');return;}
       var actionButtons=document.querySelectorAll('.message-actions [data-action]');actionButtons.forEach(function(button){button.disabled=true;});
+      var savedScroll=captureDeleteScroll(bubble);
       window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){
         bubble.classList.add('message-deleted');
         bubble.dataset.messageType='deleted';bubble.dataset.messageText='Сообщение удалено';
         bubble.innerHTML='<span class="deleted-message-label">Сообщение удалено</span>';
-        pendingDeleteMessage=null;closeMessageActions();
+        pendingDeleteMessage=null;closeMessageActions();restoreDeleteScroll(savedScroll);
       }).catch(function(err){pendingDeleteMessage=null;closeMessageActions();showDeleteError(err.message||'Проверь подключение и попробуй ещё раз.');});
       return;
     }
