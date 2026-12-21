@@ -1525,6 +1525,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var memberCard=document.createElement('section');memberCard.className='lini-group-settings-card';
     var memberHead=document.createElement('div');memberHead.className='lini-group-settings-card-head';var memberStrong=document.createElement('b');safeText(memberStrong,'УЧАСТНИКИ');var memberCount=document.createElement('span');safeText(memberCount,String(members.length));memberHead.append(memberStrong,memberCount);memberCard.append(memberHead);
     var list=document.createElement('div');list.className='lini-group-settings-members';safeText(list,'Загружаем участников…');memberCard.append(list);panel.append(memberCard);
+    overlay.appendChild(panel);document.body.appendChild(overlay);requestAnimationFrame(function(){overlay.classList.add('is-visible');});
     var profiles=await Promise.all(members.map(function(id){return db.collection('users').doc(id).get().catch(function(){return null;});}));
     if(!overlay.isConnected)return;
     list.innerHTML='';
@@ -1536,7 +1537,6 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var touchStartY=0,touchStartX=0,dragging=false;
     panel.addEventListener('touchstart',function(e){if(!e.touches||e.touches.length!==1)return;touchStartY=e.touches[0].clientY;touchStartX=e.touches[0].clientX;dragging=panel.scrollTop<=0;},{passive:true});
     panel.addEventListener('touchend',function(e){if(!dragging||!e.changedTouches||!e.changedTouches.length)return;var dy=e.changedTouches[0].clientY-touchStartY,dx=e.changedTouches[0].clientX-touchStartX;if(dy>95&&Math.abs(dx)<75)dismiss();dragging=false;},{passive:true});
-    overlay.appendChild(panel);document.body.appendChild(overlay);requestAnimationFrame(function(){overlay.classList.add('is-visible');});
   };
   function updateMessageReceipts(force){
     if(!activeChatState||!activeOther)return;
