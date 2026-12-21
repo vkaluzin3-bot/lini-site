@@ -3655,7 +3655,7 @@ input, textarea {
     catch(e){return {width:1,height:1};}
   }
   async function compressImage(file,maxSide,maxBytes){
-    if(file.type==='image/gif')return file;
+    if(file.type==='image/gif'){if(file.size<=8*1024*1024)return file;throw new Error('GIF слишком большой. Максимум 8 МБ.');}
     var decoded;
     try{decoded=await decodeImage(file);}
     catch(error){
@@ -3779,10 +3779,13 @@ input, textarea {
     var chatScreen=document.getElementById('chatScreen');
     var chatId=(window.liniGetActiveChatId&&window.liniGetActiveChatId())||window.liniActiveChatId||(chatScreen&&chatScreen.dataset.chatId)||null;
     var input=document.getElementById('messageInput'),preview=null,previewUrls=[],messageId=null;
+    var currentUser=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
     if(picker.dataset.liniSending==='1')return;
     picker.dataset.liniSending='1';
     try{
       if(!chatId)throw new Error('Сначала открой диалог.');
+      if(!currentUser||!db)throw new Error('Сессия LINI устарела. Войди в аккаунт заново.');
+      if(typeof window.liniMessageCollection!=='function')throw new Error('Не удалось подключиться к сообщениям чата. Обнови LINI.');
       if(files.length>12)throw new Error('За один раз можно отправить не больше 12 фотографий.');
       if(files.some(function(file){return !file.type||!file.type.startsWith('image/');}))throw new Error('Выбери только изображения.');
       var localImages=[];
