@@ -3829,7 +3829,7 @@ input, textarea {
         batch.update(chatRef,chatPatch);
       }
       await batch.commit();
-      if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.textContent='Отправлено';}
+      if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.remove();preview.style.opacity='1';}
       if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
     }catch(err){
       if(preview)preview.remove();
