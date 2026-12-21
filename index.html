@@ -1743,7 +1743,7 @@ if(!box.querySelector('.day')){
     insertChatMessageBubble(box,fresh,snap.docs,change.newIndex);
   });
 }
-if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(function(d){return (d.data()||{}).senderId!==uid;})){db.collection('chats').doc(chatId).update('lastDeliveredAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Delivery marker:',e);});}db.collection('chats').doc(chatId).update('lastReadAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Read marker:',e);});}updateMessageReceipts(true);requestAnimationFrame(function(){if(isFirstRender){var scrollToLatest=function(){if(activeChatId!==chatId||!el('chatScreen').classList.contains('active'))return;var last=box.querySelector('.bubble[data-message-id]:last-of-type')||box.querySelector('.bubble[data-message-id]:last-child');box.scrollTop=box.scrollHeight;if(last&&typeof last.scrollIntoView==='function')last.scrollIntoView({block:'end',behavior:'auto'});box.scrollTop=box.scrollHeight;};scrollToLatest();requestAnimationFrame(function(){scrollToLatest();requestAnimationFrame(scrollToLatest);});setTimeout(scrollToLatest,180);setTimeout(scrollToLatest,450);return;}if(wasAtBottom){if(window.liniScrollLatest)window.liniScrollLatest();return;}if(anchor){var target=box.querySelector('.bubble[data-message-id="'+anchor+'"]');if(target){var newOffset=target.getBoundingClientRect().top-box.getBoundingClientRect().top;box.scrollTop+=newOffset-anchorOffset;}}});};if(cachedMessages.length){handleMessageSnapshot(makeCachedMessageSnapshot(cachedMessages));firstMessageSnapshot=true;}else{box.innerHTML='';chatLoadIndicatorTimer=setTimeout(function(){if(activeChatId===chatId&&firstMessageSnapshot&&!box.querySelector('.bubble[data-message-id]'))box.innerHTML='<div class="empty chat-loading-indicator">Загружаем сообщения…</div>';},280);}var attachMessageListener=function(){if(activeChatId!==chatId)return;messageUnsub=messageCollectionFor(chatId).orderBy('createdAt','asc').limitToLast(50).onSnapshot({includeMetadataChanges:true},handleMessageSnapshot,function(err){if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}console.error('Message listener:',err);if(activeChatId!==chatId)return;chatLoadRetryCount++;var retryDelay=Math.min(1000*Math.pow(2,Math.min(chatLoadRetryCount-1,4)),15000);console.warn('Message listener failed; automatic reconnect in '+Math.round(retryDelay)+'ms (attempt '+chatLoadRetryCount+').',err);setTimeout(function(){if(activeChatId===chatId&&el('chatScreen').classList.contains('active'))openRealChat(chatId,other,name,true);},retryDelay);return;});};if(isSavedChat){ensureSavedChatDocument().then(attachMessageListener).catch(function(err){console.error('Saved chat setup failed:',err);if(activeChatId===chatId)box.innerHTML='<div class="empty">Не удалось открыть Избранное: '+String(err.message||err)+'</div>';});}else{attachMessageListener();}}
+if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(function(d){return (d.data()||{}).senderId!==uid;})){db.collection('chats').doc(chatId).update('lastDeliveredAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Delivery marker:',e);});}db.collection('chats').doc(chatId).update('lastReadAt.'+uid,firebase.firestore.FieldValue.serverTimestamp()).catch(function(e){console.warn('Read marker:',e);});}updateMessageReceipts(true);requestAnimationFrame(function(){if(isFirstRender){if(activeChatId===chatId&&el('chatScreen').classList.contains('active'))box.scrollTop=box.scrollHeight;return;}if(wasAtBottom){if(window.liniScrollLatest)window.liniScrollLatest();return;}if(anchor){var target=box.querySelector('.bubble[data-message-id="'+anchor+'"]');if(target){var newOffset=target.getBoundingClientRect().top-box.getBoundingClientRect().top;box.scrollTop+=newOffset-anchorOffset;}}});};if(cachedMessages.length){handleMessageSnapshot(makeCachedMessageSnapshot(cachedMessages));firstMessageSnapshot=true;}else{box.innerHTML='';chatLoadIndicatorTimer=setTimeout(function(){if(activeChatId===chatId&&firstMessageSnapshot&&!box.querySelector('.bubble[data-message-id]'))box.innerHTML='<div class="empty chat-loading-indicator">Загружаем сообщения…</div>';},280);}var attachMessageListener=function(){if(activeChatId!==chatId)return;messageUnsub=messageCollectionFor(chatId).orderBy('createdAt','asc').limitToLast(50).onSnapshot({includeMetadataChanges:true},handleMessageSnapshot,function(err){if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}console.error('Message listener:',err);if(activeChatId!==chatId)return;chatLoadRetryCount++;var retryDelay=Math.min(1000*Math.pow(2,Math.min(chatLoadRetryCount-1,4)),15000);console.warn('Message listener failed; automatic reconnect in '+Math.round(retryDelay)+'ms (attempt '+chatLoadRetryCount+').',err);setTimeout(function(){if(activeChatId===chatId&&el('chatScreen').classList.contains('active'))openRealChat(chatId,other,name,true);},retryDelay);return;});};if(isSavedChat){ensureSavedChatDocument().then(attachMessageListener).catch(function(err){console.error('Saved chat setup failed:',err);if(activeChatId===chatId)box.innerHTML='<div class="empty">Не удалось открыть Избранное: '+String(err.message||err)+'</div>';});}else{attachMessageListener();}}
   window.openChat=function(name){var foundName=(name||'').trim();if(foundName)alert('Открой диалог через список аккаунтов LINI.');};
   var pendingReply=null;
   function replyPreview(){var composer=el('chatScreen').querySelector('.composer');if(!composer)return;var bar=composer.querySelector('.reply-composer-preview');if(!bar){bar=document.createElement('div');bar.className='reply-composer-preview';bar.innerHTML='<span class="reply-composer-accent"></span><div class="reply-composer-copy"><div class="reply-composer-label"></div><div class="reply-composer-text"></div></div><button type="button" class="reply-composer-close" aria-label="Отменить ответ">×</button>';composer.insertBefore(bar,composer.firstChild);bar.querySelector('button').addEventListener('click',function(){window.liniClearReply();});}if(pendingReply){bar.querySelector('.reply-composer-label').textContent='ОТВЕТ ДЛЯ '+pendingReply.senderName.toUpperCase();bar.querySelector('.reply-composer-text').textContent=pendingReply.type==='image'?'Фотография':pendingReply.text;bar.hidden=false;composer.classList.add('has-reply');}else{bar.hidden=true;composer.classList.remove('has-reply');}}
@@ -1969,7 +1969,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       var speed=Math.max(0,Math.min(1.35,Number(options.velocity)||0));
       var progress=Math.max(0,Math.min(1,currentX/width));
       var remaining=Math.max(0,1-progress);
-      var duration=reduced?1:Math.max(150,Math.min(245,150+remaining*95-speed*38));
+      var duration=reduced?1:Math.max(105,Math.min(175,118+remaining*55-speed*45));
       app.classList.add('lini-chat-peeking');
       screen.style.pointerEvents='none';
       screen.style.setProperty('will-change','transform');
@@ -1977,7 +1977,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       // Keep the exact originating tab stationary beneath the conversation.
       // Never animate #home here: the chat may have been opened from any tab.
       screen.getBoundingClientRect();
-      screen.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.22,.82,.22,1)','important');
+      screen.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.16,1,.3,1)','important');
       var dock=app.querySelector(':scope > .bottom');
       if(dock){dock.style.setProperty('transition','opacity '+duration+'ms ease','important');dock.style.setProperty('opacity','1','important');}
       screen.style.setProperty('transform','translate3d('+(Math.ceil(width)+3)+'px,0,0)','important');
@@ -6727,117 +6727,6 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 
 
 
-<style id="lini-chat-opaque-surface-fix-v1">
-/* Keep the persistent Chats screen mounted underneath the opaque conversation.
-   The interactive back-swipe reveals this exact live screen, not a synthetic wallpaper. */
-.app.chat-open:not(.lini-chat-peeking) #chatScreen.chat-screen.active{
-  background:var(--paper)!important;
-  background-color:var(--paper)!important;
-  background-image:none!important;
-  opacity:1!important;
-}
-</style>
-
-<style id="lini-single-viewport-back-swipe-v1">
-/* Keep both layers inside the same fixed-size app frame during back navigation. */
-.app.chat-open{
-  width:100%!important;
-  max-width:430px!important;
-  height:100dvh!important;
-  min-height:100dvh!important;
-  max-height:100dvh!important;
-  overflow:hidden!important;
-}
-.app.chat-open>.screen.active{
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  transform:none!important;
-  box-sizing:border-box!important;
-}
-#chatScreen.active:not(.keyboard-open){
-  position:absolute!important;
-  inset:0!important;
-  top:0!important;
-  right:0!important;
-  bottom:0!important;
-  left:0!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  height:100%!important;
-  min-height:0!important;
-  max-height:100%!important;
-  margin:0!important;
-  box-sizing:border-box!important;
-}
-</style>
-
-<style id="lini-back-swipe-stable-underlay-v4">
-/* The originating tab must keep its ordinary flow geometry before, during and after chat. */
-html body .app.chat-open{
-  position:relative!important;
-  top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
-  width:100%!important;max-width:430px!important;
-  height:auto!important;min-height:100vh!important;max-height:none!important;
-  margin:0 auto!important;
-  padding:env(safe-area-inset-top) 22px calc(88px + env(safe-area-inset-bottom))!important;
-  overflow:hidden!important;box-sizing:border-box!important;
-  transform:none!important;animation:none!important;
-  isolation:auto!important;z-index:auto!important;
-}
-@media(max-width:600px){
-  html body .app.chat-open{width:100vw!important;max-width:none!important;margin:0!important}
-}
-/* Keep the real active tab in normal document flow. No absolute-to-static layout swap at close. */
-html body .app.chat-open>.screen.active{
-  display:block!important;
-  position:relative!important;inset:auto!important;
-  width:auto!important;min-width:0!important;max-width:none!important;
-  height:auto!important;min-height:0!important;max-height:none!important;
-  margin:0!important;padding:0!important;
-  box-sizing:border-box!important;
-  transform:none!important;z-index:1!important;
-  background:var(--paper)!important;
-  visibility:visible!important;pointer-events:none!important;
-}
-/* Chat is an independent viewport layer; dragging it never changes the tab's layout box. */
-html body .app.chat-open #chatScreen.chat-screen.active{
-  display:flex!important;position:fixed!important;
-  left:max(0px,calc((100vw - 430px)/2))!important;
-  right:auto!important;top:var(--lini-vv-top,0px)!important;bottom:auto!important;
-  width:min(430px,100vw)!important;
-  height:var(--lini-vv-height,100dvh)!important;
-  min-height:0!important;max-height:var(--lini-vv-height,100dvh)!important;
-  margin:0!important;
-  padding:calc(env(safe-area-inset-top) + 8px) 20px calc(8px + env(safe-area-inset-bottom))!important;
-  box-sizing:border-box!important;
-  transform:none!important;z-index:40!important;
-  overflow:hidden!important;
-  background:var(--paper)!important;background-image:none!important;
-  touch-action:pan-y!important;
-}
-html body .app.chat-open>.screen:not(.active){
-  visibility:hidden!important;pointer-events:none!important;
-}
-html body .app.chat-open>.top{visibility:hidden!important;pointer-events:none!important}
-html body .app.chat-open>.bottom{display:none!important;visibility:hidden!important;pointer-events:none!important}
-html body .app.chat-open.lini-chat-peeking>.bottom{
-  display:flex!important;visibility:visible!important;pointer-events:auto!important;
-  position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;
-  width:min(430px,100vw)!important;max-width:100vw!important;
-  height:78px!important;margin:0!important;
-  transform:translateX(-50%)!important;z-index:45!important;
-}
-html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
-  z-index:50!important;will-change:transform!important;
-  backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;
-}
-</style>
-
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
@@ -7858,69 +7747,6 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 .lini-video-flip:disabled{opacity:.55!important;pointer-events:none!important;}
 </style>
 
-<style id="lini-chat-interactive-back-swipe-v5">
-/* Keep the exact screen from which the chat was opened underneath it.
-   Never force the Chats tab when the user came from another tab. */
-.app.chat-open>.screen.active{
-  display:block!important;
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;height:100%!important;
-  z-index:1!important;
-  background:var(--paper)!important;
-  visibility:visible!important;
-  pointer-events:none!important;
-}
-.app.chat-open>.screen:not(.active){
-  visibility:hidden!important;
-  pointer-events:none!important;
-}
-.app.chat-open #home:not(.active){
-  display:none!important;
-  visibility:hidden!important;
-}
-.app.chat-open #home.active{
-  display:block!important;
-  visibility:visible!important;
-  pointer-events:none!important;
-}
-/* The conversation is the only moving layer. The real screen beneath it
-   remains stationary and mounted for the entire gesture and its completion. */
-.app.chat-open.lini-chat-peeking #chatScreen.active{
-  z-index:40!important;
-  background-color:var(--paper)!important;
-  background-image:none!important;
-  overflow:hidden!important;
-  will-change:transform!important;
-  backface-visibility:hidden!important;
-}
-.app.chat-open.lini-chat-peeking #chatScreen.active #messages{
-  overflow-x:hidden!important;
-  overscroll-behavior-x:none!important;
-}
-@media(prefers-reduced-motion:reduce){
-  .app.chat-open.lini-chat-peeking #chatScreen.active{transition:none!important}
-}
-/* The fixed keyboard-coverage sheet must not cover the real originating tab
-   while the chat is being dragged away. Reveal the actual mounted screen. */
-.app.chat-open.lini-chat-peeking::before{
-  display:none!important;
-  content:none!important;
-}
-/* Freeze the originating tab's scroll/compositing state while the chat is dragged. */
-.app.chat-open.lini-chat-peeking>.screen.active{
-  overflow:hidden!important;
-  -webkit-overflow-scrolling:auto!important;
-  overscroll-behavior:none!important;
-  scroll-behavior:auto!important;
-  transition:none!important;
-}
-.app.chat-open.lini-chat-peeking>.screen.active *{
-  scroll-behavior:auto!important;
-}
-</style>
-
-
 <style id="lini-motion-polish-v1">
 /* Shared easing for the app's existing micro-interactions. Media controls keep their own timing. */
 .app .chat,
@@ -7961,71 +7787,17 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 }
 </style>
 
-<style id="lini-back-swipe-shared-frame-v3">
-/* Keep the app in its normal centered layout. A transformed fixed app
-   creates a new containing block and shifts every fixed child on iOS. */
+
+<style id="lini-single-viewport-swipe-system-v1">
+/* One geometry system: the app and originating tab never change layout during chat. */
 html body .app.chat-open{
-  position:relative!important;
-  top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
-  width:min(430px,100vw)!important;
-  min-width:0!important;max-width:430px!important;
-  height:100dvh!important;min-height:0!important;max-height:100dvh!important;
-  margin:0 auto!important;padding:0!important;
-  overflow:hidden!important;box-sizing:border-box!important;
-  transform:none!important;animation:none!important;
-  isolation:isolate!important;
-}
-html body .app.chat-open>.screen.active{
-  display:block!important;position:absolute!important;inset:0!important;
-  width:100%!important;min-width:0!important;max-width:none!important;
-  height:100%!important;min-height:0!important;max-height:100%!important;
-  margin:0!important;
-  padding:calc(env(safe-area-inset-top) + 18px) 22px calc(88px + env(safe-area-inset-bottom))!important;
-  box-sizing:border-box!important;transform:none!important;z-index:1!important;
-  visibility:visible!important;
-}
-html body .app.chat-open #chatScreen.chat-screen.active:not(.keyboard-open){
-  position:absolute!important;inset:0!important;
-  top:0!important;right:0!important;bottom:0!important;left:0!important;
-  width:100%!important;min-width:0!important;max-width:none!important;
-  height:100%!important;min-height:0!important;max-height:100%!important;
-  margin:0!important;padding:0!important;
-  box-sizing:border-box!important;transform:none!important;z-index:40!important;
-}
-/* Reveal the real fixed tab dock only while the conversation is moving away. */
-html body .app.chat-open.lini-chat-peeking>.bottom{
-  display:flex!important;visibility:visible!important;pointer-events:auto!important;
-  position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;
-  width:min(430px,100vw)!important;max-width:100vw!important;
-  height:78px!important;margin:0!important;
-  transform:translateX(-50%)!important;z-index:30!important;
-}
-html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
-  will-change:transform!important;
-  backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;
-}
-</style>
-
-
-
-<style id="lini-back-swipe-single-moving-layer-v1">
-/* One stable viewport: the originating tab never changes its layout geometry. */
-html body .app.chat-open{
-  position:relative!important;
-  inset:auto!important;
-  width:min(430px,100vw)!important;
-  max-width:430px!important;
   height:100dvh!important;
-  min-height:0!important;
+  min-height:100dvh!important;
   max-height:100dvh!important;
-  margin:0 auto!important;
-  padding:0!important;
   overflow:hidden!important;
   transform:none!important;
-  animation:none!important;
-  isolation:isolate!important;
+  isolation:auto!important;
 }
-/* Keep the actual active tab in normal flow. No absolute/relative swap on close. */
 html body .app.chat-open>.screen.active{
   display:block!important;
   position:relative!important;
@@ -8036,25 +7808,21 @@ html body .app.chat-open>.screen.active{
   max-height:100%!important;
   margin:0!important;
   transform:none!important;
-  z-index:1!important;
   visibility:visible!important;
   pointer-events:none!important;
+  z-index:1!important;
 }
-/* Opaque cover while chatting; it disappears during the swipe to reveal the live tab. */
-html body .app.chat-open::before{
-  content:""!important;
-  display:block!important;
-  position:fixed!important;
-  inset:0!important;
-  z-index:39!important;
-  background:var(--paper)!important;
+html body .app.chat-open>.screen:not(.active){
+  visibility:hidden!important;
   pointer-events:none!important;
 }
-html body .app.chat-open.lini-chat-peeking::before{
-  display:none!important;
-  content:none!important;
+html body .app.chat-open #home.active #startCard{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:none!important;
 }
-/* Chat is viewport-fixed and aligned to the same 430px app frame. Its transform is reserved for drag only. */
+/* The chat is the only moving layer, aligned to the viewport from the start. */
 html body .app.chat-open #chatScreen.chat-screen.active{
   display:flex!important;
   position:fixed!important;
@@ -8074,82 +7842,53 @@ html body .app.chat-open #chatScreen.chat-screen.active{
   overflow:hidden!important;
   background:var(--paper)!important;
   background-image:none!important;
+  opacity:1!important;
+  touch-action:pan-y!important;
   backface-visibility:hidden!important;
   -webkit-backface-visibility:hidden!important;
-  touch-action:pan-y!important;
 }
-html body .app.chat-open .bottom{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* Remove competing transform-based entrance animations. Only a tiny opacity settle remains. */
+html body .app.chat-open #chatScreen.chat-screen.active:not(.lini-chat-exit){
+  animation:liniChatFadeIn .12s ease-out both!important;
+}
+@keyframes liniChatFadeIn{from{opacity:.94}to{opacity:1}}
+html body .app.chat-open #chatScreen.chat-screen.active.lini-chat-exit{
+  animation:none!important;
+}
+/* Reveal the real tab and dock only while the chat is being dragged away. */
+html body .app.chat-open::before{
+  content:""!important;
+  display:block!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:39!important;
+  pointer-events:none!important;
+}
+html body .app.chat-open.lini-chat-peeking::before{
+  display:none!important;
+  content:none!important;
+}
+html body .app.chat-open .bottom{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
 html body .app.chat-open.lini-chat-peeking>.bottom{
-  display:flex!important;visibility:visible!important;pointer-events:none!important;
-  position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;
-  width:min(430px,100vw)!important;max-width:100vw!important;
-  height:78px!important;margin:0!important;
-  transform:translateX(-50%)!important;z-index:45!important;
-}
-</style>
-
-<style id="lini-back-swipe-compositor-v2">
-/* Keep the chat's visual edge static; the gesture animates only its transform. */
-html body .app.chat-open #chatScreen.chat-screen.active{
-  border-radius:0!important;
-  box-shadow:none!important;
-  contain:paint!important;
+  display:flex!important;
+  visibility:visible!important;
+  pointer-events:none!important;
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:0!important;
+  width:min(430px,100vw)!important;
+  max-width:100vw!important;
+  height:78px!important;
+  margin:0!important;
+  transform:translateX(-50%)!important;
+  z-index:30!important;
 }
 html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
   will-change:transform!important;
-  backface-visibility:hidden!important;
-  -webkit-backface-visibility:hidden!important;
-}
-</style>
-
-
-<style id="lini-back-swipe-underlay-geometry-lock-v1">
-/* Keep the originating tab's exact normal scroll/layout box during the entire gesture.
-   Older swipe patches alternated it between absolute, relative and fixed geometry,
-   and also switched its scrolling compositor on touch. */
-html body .app.chat-open{
-  position:relative!important;
-  inset:auto!important;
-  width:min(430px,100vw)!important;
-  min-width:0!important;
-  max-width:430px!important;
-  height:100dvh!important;
-  min-height:0!important;
-  max-height:100dvh!important;
-  margin:0 auto!important;
-  /* Preserve the same top and side insets as the ordinary app state. */
-  padding:env(safe-area-inset-top) 22px 0!important;
-  overflow:hidden!important;
-  box-sizing:border-box!important;
-  transform:none!important;
-  animation:none!important;
-}
-html body .app.chat-open>.screen.active,
-html body .app.chat-open.lini-chat-peeking>.screen.active{
-  display:block!important;
-  position:static!important;
-  inset:auto!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:none!important;
-  height:100%!important;
-  min-height:0!important;
-  max-height:100%!important;
-  margin:0!important;
-  padding-bottom:calc(112px + env(safe-area-inset-bottom))!important;
-  box-sizing:border-box!important;
-  transform:none!important;
-  z-index:1!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  -webkit-overflow-scrolling:touch!important;
-  overscroll-behavior-y:contain!important;
-  scroll-behavior:auto!important;
-  visibility:visible!important;
-  pointer-events:none!important;
-  transition:none!important;
-}
-html body .app.chat-open.lini-chat-peeking>.screen.active *{
-  scroll-behavior:auto!important;
 }
 </style>
