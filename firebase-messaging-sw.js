@@ -1,6 +1,6 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v3';
+const LINI_SHELL_CACHE = 'lini-shell-v4';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
 self.addEventListener('install', function(event) {
