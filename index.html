@@ -1946,15 +1946,13 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       document.body.classList.remove('lini-chat-underlay');
       var origin=window.liniChatOriginScroll;
       if(origin){
-        requestAnimationFrame(function(){requestAnimationFrame(function(){
-          var originScreen=document.getElementById(origin.id);
-          if(originScreen&&originScreen.classList.contains('active')){
-            originScreen.scrollTop=origin.top;
-            originScreen.scrollLeft=origin.left;
-            if(window.liniScreenScrollState)window.liniScreenScrollState[origin.id]={top:origin.top,left:origin.left};
-          }
-          window.liniChatOriginScroll=null;
-        });});
+        var originScreen=document.getElementById(origin.id);
+        if(originScreen&&originScreen.classList.contains('active')){
+          originScreen.scrollTop=origin.top;
+          originScreen.scrollLeft=origin.left;
+          if(window.liniScreenScrollState)window.liniScreenScrollState[origin.id]={top:origin.top,left:origin.left};
+        }
+        window.liniChatOriginScroll=null;
       }
       document.activeElement&&document.activeElement.blur();
     }
@@ -8119,7 +8117,8 @@ html body .app.chat-open{
   min-height:0!important;
   max-height:100dvh!important;
   margin:0 auto!important;
-  padding:0!important;
+  /* Preserve the same top and side insets as the ordinary app state. */
+  padding:env(safe-area-inset-top) 22px 0!important;
   overflow:hidden!important;
   box-sizing:border-box!important;
   transform:none!important;
