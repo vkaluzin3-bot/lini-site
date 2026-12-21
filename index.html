@@ -6464,7 +6464,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       '<button class="lini-voice-play" type="button" data-voice-action="play" aria-label="Прослушать запись">'+icon('play')+'</button>'+
       '<span class="lini-voice-timer">00:00</span><div class="lini-voice-wave" aria-hidden="true"></div><span class="lini-voice-total">00:00</span></div>'+
       '<button class="lini-voice-primary" type="button" data-voice-action="primary" aria-label="Остановить запись">'+icon('stop')+'</button>';
-    document.getElementById('chatScreen').appendChild(panel);
+    composer.appendChild(panel);
     panel.addEventListener('click',function(e){
       var action=e.target.closest('[data-voice-action]');
       if(!action||action.disabled)return;
@@ -7225,7 +7225,8 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
 }
 .video-record svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .video-record.is-recording{color:#e47f79!important;border-color:#e47f79!important;background:color-mix(in srgb,#e47f79 14%,var(--surface))!important}
-.app.chat-open #chatScreen.active .composer.video-mode{position:relative!important}\n.lini-video-panel{
+.app.chat-open #chatScreen.active .composer.video-mode{position:relative!important}
+.lini-video-panel{
   position:absolute;z-index:30;left:12px;right:12px;bottom:calc(100% + 10px);
   display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;
   border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:24px;
@@ -7338,7 +7339,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     if(previewVideo.readyState>=2&&previewVideo.videoWidth>0){
       var w=canvas.width,h=canvas.height,side=Math.min(previewVideo.videoWidth,previewVideo.videoHeight);
       var sx=(previewVideo.videoWidth-side)/2,sy=(previewVideo.videoHeight-side)/2;
-      ctx.save();ctx.clearRect(0,0,w,h);if(facing==='user'){ctx.translate(w,0);ctx.scale(-1,1);}
+      ctx.save();ctx.clearRect(0,0,w,h);
       ctx.drawImage(previewVideo,sx,sy,side,side,0,0,w,h);ctx.restore();
     }
     drawFrame=requestAnimationFrame(drawCanvasFrame);
