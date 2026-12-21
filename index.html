@@ -4422,8 +4422,8 @@ body.lini-theme-teal #chatScreen .bubble.mine .message-status.is-read{color:#104
   pointer-events:none!important;
 }
 @keyframes liniChatAppear{
-  from{opacity:0;transform:translateX(7px)}
-  to{opacity:1;transform:translateX(0)}
+  from{opacity:0}
+  to{opacity:1}
 }
 @keyframes liniChatDisappear{
   from{opacity:1;transform:translateX(0)}
@@ -6690,6 +6690,44 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
   background-color:var(--paper)!important;
   background-image:none!important;
   opacity:1!important;
+}
+</style>
+
+<style id="lini-single-viewport-back-swipe-v1">
+/* Keep both layers inside the same fixed-size app frame during back navigation. */
+.app.chat-open{
+  width:100%!important;
+  max-width:430px!important;
+  height:100dvh!important;
+  min-height:100dvh!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+}
+.app.chat-open>.screen.active{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+}
+#chatScreen.active:not(.keyboard-open){
+  position:absolute!important;
+  inset:0!important;
+  top:0!important;
+  right:0!important;
+  bottom:0!important;
+  left:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  margin:0!important;
+  box-sizing:border-box!important;
 }
 </style>
 </body></html>
