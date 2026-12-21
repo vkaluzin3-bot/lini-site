@@ -1735,9 +1735,10 @@ if(!box.querySelector('.day')){
   changes.forEach(function(change){
     var id=change.doc.id,existing=findChatMessageBubble(box,id);
     if(change.type==='removed'){if(existing)existing.remove();delete messageBubbleMap[id];return;}
+    var messageData=change.doc.data()||{};
+    if(existing&&existing.dataset.renderSignature===messageRenderSignature(messageData)){existing.dataset.createdAtMs=String(cachedMessageMillis(messageData));var oldTime=existing.querySelector(':scope > small'),nextTime=timeOf(messageData.createdAt);if(oldTime&&nextTime&&oldTime.textContent!==nextTime)oldTime.textContent=nextTime;return;}
     var fresh=buildChatMessageBubble(change.doc);
     if(!fresh){if(existing)existing.remove();delete messageBubbleMap[id];return;}
-    if(existing&&existing.dataset.renderSignature===fresh.dataset.renderSignature){existing.dataset.createdAtMs=fresh.dataset.createdAtMs;var oldTime=existing.querySelector(':scope > small'),freshTime=fresh.querySelector(':scope > small');if(oldTime&&freshTime&&oldTime.textContent!==freshTime.textContent)oldTime.textContent=freshTime.textContent;return;}
     if(existing)existing.remove();
     messageBubbleMap[id]=fresh;
     insertChatMessageBubble(box,fresh,snap.docs,change.newIndex);
