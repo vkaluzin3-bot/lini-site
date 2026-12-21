@@ -2023,7 +2023,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
 (function(){
   var chat=document.getElementById('chatScreen'),app=document.querySelector('.app');
   if(!chat||!app)return;
-  var startX=0,startY=0,tracking=false,dragging=false,samples=[];
+  var startX=0,startY=0,tracking=false,dragging=false,samples=[],gestureWidth=0,pendingX=0,moveFrame=0;
   var edgeWidth=Math.min(148,Math.max(108,(window.innerWidth||375)*.34));
   var commitMin=72,quickFlickMin=46,velocityMin=.52;
   function ignoredTarget(target){
@@ -2064,7 +2064,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
   chat.addEventListener('touchstart',function(event){
     if(!chat.classList.contains('active')||chat.dataset.closing==='1'||!event.touches||event.touches.length!==1)return;
     var touch=event.touches[0];if(ignoredTarget(event.target))return;
-    startX=touch.clientX;startY=touch.clientY;tracking=startX<=edgeWidth;dragging=false;samples=[];
+    startX=touch.clientX;startY=touch.clientY;tracking=startX<=edgeWidth;dragging=false;samples=[];gestureWidth=chat.getBoundingClientRect().width||window.innerWidth||430;pendingX=0;if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;}
     if(tracking)addSample(touch.clientX);
   },{passive:true,capture:true});
   chat.addEventListener('touchmove',function(event){
@@ -2078,24 +2078,29 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       chat.style.transition='none';chat.style.setProperty('will-change','transform');
     }
     if(dx<0)dx=0;
-    var width=chat.getBoundingClientRect().width||window.innerWidth||430;dx=Math.min(dx,width);
-    addSample(touch.clientX);var radius=Math.min(25,dx*.06);
-    chat.style.setProperty('transform','translate3d('+dx.toFixed(2)+'px,0,0)','important');
-    chat.style.setProperty('border-radius',radius.toFixed(2)+'px 0 0 '+radius.toFixed(2)+'px','important');
-    chat.style.setProperty('box-shadow','-14px 0 38px rgba(0,0,0,'+Math.min(.16,dx/1700).toFixed(3)+')','important');
+    dx=Math.min(dx,gestureWidth);pendingX=dx;
+    addSample(touch.clientX);
+    if(!moveFrame)moveFrame=requestAnimationFrame(function(){
+      moveFrame=0;
+      var x=pendingX,radius=Math.min(25,x*.06);
+      chat.style.setProperty('transform','translate3d('+x.toFixed(2)+'px,0,0)','important');
+      chat.style.setProperty('border-radius',radius.toFixed(2)+'px 0 0 '+radius.toFixed(2)+'px','important');
+      chat.style.setProperty('box-shadow','-14px 0 38px rgba(0,0,0,'+Math.min(.16,x/1700).toFixed(3)+')','important');
+    });
     if(event.cancelable)event.preventDefault();
   },{passive:false,capture:true});
   function end(event){
     if(!tracking)return;tracking=false;if(!dragging){samples=[];return;}
     var touch=event.changedTouches&&event.changedTouches[0],dx=touch?Math.max(0,touch.clientX-startX):0;
     if(touch&&(!samples.length||Math.abs(touch.clientX-samples[samples.length-1].x)>1))addSample(touch.clientX);
-    var speed=getVelocity(),width=chat.getBoundingClientRect().width||window.innerWidth||430;
+    var speed=getVelocity(),width=gestureWidth||window.innerWidth||430;
+    if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;}
     var commit=dx>=Math.max(commitMin,width*.24)||(speed>=velocityMin&&dx>=quickFlickMin);
     dragging=false;samples=[];
     if(commit)window.closeChat({fromGesture:true,velocity:speed});else animateBack();
   }
   chat.addEventListener('touchend',end,{passive:true,capture:true});
-  chat.addEventListener('touchcancel',function(){if(dragging)animateBack();else{tracking=false;samples=[];}},{passive:true,capture:true});
+  chat.addEventListener('touchcancel',function(){if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;}if(dragging)animateBack();else{tracking=false;samples=[];}},{passive:true,capture:true});
 })();
 </script>
 
@@ -7755,6 +7760,17 @@ html body .app.chat-open #chatScreen.active #messages .bubble.video-message .lin
 .app.chat-open.lini-chat-peeking::before{
   display:none!important;
   content:none!important;
+}
+/* Freeze the originating tab's scroll/compositing state while the chat is dragged. */
+.app.chat-open.lini-chat-peeking>.screen.active{
+  overflow:hidden!important;
+  -webkit-overflow-scrolling:auto!important;
+  overscroll-behavior:none!important;
+  scroll-behavior:auto!important;
+  transition:none!important;
+}
+.app.chat-open.lini-chat-peeking>.screen.active *{
+  scroll-behavior:auto!important;
 }
 </style>
 
