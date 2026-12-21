@@ -294,6 +294,21 @@ body.lini-dark-theme .message-action-divider{background:rgba(235,242,234,.12)}
 .app.chat-open #home.active #startCard{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:none!important}
 /* Keep the active originating tab mounted and visible behind the chat. */
 .app.chat-open #chatScreen.active{display:flex!important}
+
+/* LINI native confirmation sheet */
+.lini-confirm-backdrop{position:fixed;inset:0;z-index:240;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,12,9,.42);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:actionsFade .16s ease-out}
+.lini-confirm-card{width:min(100%,340px);padding:24px 20px 16px;border:1px solid var(--line);border-radius:26px;background:var(--paper);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.24);text-align:center;animation:actionsRise .2s cubic-bezier(.2,.8,.2,1)}
+.lini-confirm-mark{width:42px;height:42px;margin:0 auto 13px;border-radius:15px;display:grid;place-items:center;background:rgba(214,107,100,.13);color:#d66b64;font-size:25px;font-weight:500}
+.lini-confirm-title{font-size:18px;font-weight:750;letter-spacing:-.4px}
+.lini-confirm-copy{margin:9px 2px 20px;color:var(--muted);font-size:13px;line-height:1.5}
+.lini-confirm-buttons{display:flex;gap:9px}
+.lini-confirm-buttons button{flex:1;min-height:46px;border:0;border-radius:14px;font:inherit;font-size:14px;font-weight:700}
+.lini-confirm-cancel{background:var(--line);color:var(--ink)}
+.lini-confirm-danger{background:#d66b64;color:white}
+.lini-confirm-primary{background:var(--ink);color:var(--paper)}
+body.lini-dark-theme .lini-confirm-card{background:#1b221c;border-color:rgba(235,242,234,.12);color:#eef2ec}
+body.lini-dark-theme .lini-confirm-cancel{background:#303a31;color:#eef2ec}
+
 </style>
 
 <style id="lini-auth-v23-style">
@@ -1979,7 +1994,9 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var ref=messageCollectionFor(chatId).doc(messageId),snap=await ref.get();
     if(!snap.exists)return;
     var messageData=snap.data()||{};
-    if(messageData.senderId!==uid)throw new Error('Удалить у всех можно только своё сообщение.');
+    var currentUid=(auth&&auth.currentUser&&auth.currentUser.uid)||uid;
+    if(!currentUid)throw new Error('Сессия аккаунта не найдена. Перезайди в LINI.');
+    if(messageData.senderId!==currentUid)throw new Error('Автор сообщения не совпадает с текущим аккаунтом. Обнови чат и попробуй ещё раз.');
     if(messageData.text===LINI_DELETED_MESSAGE_MARKER)return;
     // Replace the message with a shared tombstone and clear all media references.
     // The Firestore rules permit this only for the original sender.
@@ -3166,18 +3183,38 @@ input, textarea {
     if(old) old.remove();
     activeMessage=null;
   }
-  function deleteMessage(mode){
+  function showDeleteDialog(){
+    var old=document.getElementById('liniDeleteConfirm');if(old)old.remove();
+    var overlay=document.createElement('div');overlay.id='liniDeleteConfirm';overlay.className='lini-confirm-backdrop';
+    overlay.innerHTML='<div class="lini-confirm-card" role="dialog" aria-modal="true" aria-labelledby="liniDeleteTitle"><div class="lini-confirm-mark">×</div><div class="lini-confirm-title" id="liniDeleteTitle">Удалить у всех?</div><div class="lini-confirm-copy">Сообщение исчезнет из переписки у тебя и у собеседника.</div><div class="lini-confirm-buttons"><button type="button" class="lini-confirm-cancel">Отмена</button><button type="button" class="lini-confirm-danger">Удалить</button></div></div>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click',function(e){
+      if(e.target===overlay||e.target.closest('.lini-confirm-cancel')){overlay.remove();return;}
+      if(e.target.closest('.lini-confirm-danger')){overlay.remove();deleteMessage('everyone',true);}
+    });
+  }
+  function showDeleteError(message){
+    var old=document.getElementById('liniDeleteError');if(old)old.remove();
+    var overlay=document.createElement('div');overlay.id='liniDeleteError';overlay.className='lini-confirm-backdrop';
+    overlay.innerHTML='<div class="lini-confirm-card" role="alertdialog" aria-modal="true"><div class="lini-confirm-mark">!</div><div class="lini-confirm-title">Не удалось удалить</div><div class="lini-confirm-copy"></div><div class="lini-confirm-buttons"><button type="button" class="lini-confirm-primary">Закрыть</button></div></div>';
+    overlay.querySelector('.lini-confirm-copy').textContent=message;
+    overlay.querySelector('.lini-confirm-primary').addEventListener('click',function(){overlay.remove();});
+    overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
+    document.body.appendChild(overlay);
+  }
+  function deleteMessage(mode,confirmed){
     if(!activeMessage) return;
     var bubble=activeMessage,messageId=bubble.dataset.messageId,chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId();
     if(mode==='everyone'){
-      if(!messageId||!chatId||typeof window.liniDeleteMessageForEveryone!=='function'){alert('Не удалось удалить сообщение на сервере.');return;}
+      if(!confirmed){closeMessageActions();showDeleteDialog();return;}
+      if(!messageId||!chatId||typeof window.liniDeleteMessageForEveryone!=='function'){showDeleteError('Не удалось определить сообщение или чат.');return;}
       var actionButtons=document.querySelectorAll('.message-actions [data-action]');actionButtons.forEach(function(button){button.disabled=true;});
       window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){
         bubble.classList.add('message-deleted');
         bubble.dataset.messageType='deleted';bubble.dataset.messageText='Сообщение удалено';
         bubble.innerHTML='<span class="deleted-message-label">Сообщение удалено</span>';
         closeMessageActions();
-      }).catch(function(err){alert('Не удалось удалить у всех: '+(err.message||err));closeMessageActions();});
+      }).catch(function(err){closeMessageActions();showDeleteError(err.message||'Проверь подключение и попробуй ещё раз.');});
       return;
     }
     if(!messageId||!chatId||typeof window.liniHideMessageForMe!=='function'){alert('Не удалось сохранить удаление.');return;}
