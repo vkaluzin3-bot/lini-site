@@ -4,19 +4,23 @@ service cloud.firestore {
   function signedIn(){return request.auth!=null;}
   function isChatMember(chatId){return signedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;}
   function isGroupAdmin(chatData){return signedIn() && chatData.get('isGroup',false)==true && chatData.get('createdBy','')==request.auth.uid;}
+  function isBlockedEitherWay(userA,userB){
+   return exists(/databases/$(database)/documents/users/$(userA)/blockedUsers/$(userB)) ||
+    exists(/databases/$(database)/documents/users/$(userB)/blockedUsers/$(userA));
+  }
   function canStartDirectChat(otherUid){
    let p=get(/databases/$(database)/documents/users/$(otherUid)).data;
    let mode=p.get('privacy',{}).get('sendMessages','everyone');
-   return mode=='everyone' ||
+   return !isBlockedEitherWay(request.auth.uid,otherUid) && (mode=='everyone' ||
     (mode=='contacts' && exists(/databases/$(database)/documents/users/$(otherUid)/contacts/$(request.auth.uid))) ||
-    (mode=='mutual' && exists(/databases/$(database)/documents/users/$(otherUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(otherUid)));
+    (mode=='mutual' && exists(/databases/$(database)/documents/users/$(otherUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(otherUid))));
   }
   function canReceiveGroupInvite(targetUid){
    let p=get(/databases/$(database)/documents/users/$(targetUid)).data;
    let mode=p.get('privacy',{}).get('addToGroups','everyone');
-   return mode=='everyone' ||
+   return !isBlockedEitherWay(request.auth.uid,targetUid) && (mode=='everyone' ||
     (mode=='contacts' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid))) ||
-    (mode=='mutual' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(targetUid)));
+    (mode=='mutual' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(targetUid))));
   }
   function canSendMessageInChat(chatId){
    let d=get(/databases/$(database)/documents/chats/$(chatId)).data;
@@ -59,7 +63,8 @@ service cloud.firestore {
      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt']) &&
      request.resource.data.status in ['accepted','rejected'] &&
      (request.resource.data.status=='rejected' ||
-      request.auth.uid in getAfter(/databases/$(database)/documents/chats/$(chatId)).data.participants);
+      (!isBlockedEitherWay(resource.data.from,userId) &&
+       request.auth.uid in getAfter(/databases/$(database)/documents/chats/$(chatId)).data.participants));
     allow delete: if signedIn() && request.auth.uid==userId;
    }
   }
