@@ -1669,6 +1669,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     b.dataset.messageId=doc.id;b.dataset.chatId=activeChatId||'';b.dataset.senderId=m.senderId||'';b.dataset.messageType=deletedForEveryone?'deleted':(m.type||'text');b.dataset.messageText=deletedForEveryone?'Сообщение удалено':(m.text||'');
     b.dataset.createdAtMs=m.createdAt&&m.createdAt.toMillis?String(m.createdAt.toMillis()):(m.createdAt&&typeof m.createdAt.seconds==='number'?String(m.createdAt.seconds*1000):String(m.createdAtMillis||0));
     var activeGroupRow=chatRows.find(function(r){return r.id===activeChatId;}),isGroupMessage=!!((activeChatState&&activeChatState.isGroup)||(activeGroupRow&&activeGroupRow.isGroup));
+    var messageList=el('messages');if(messageList)messageList.classList.toggle('lini-group-chat',isGroupMessage);
     if(isGroupMessage&&m.senderId!==uid){var senderProfile=profileCache[m.senderId]||contactProfileCache[m.senderId]||{},senderLabel=document.createElement('div');senderLabel.className='group-message-sender';safeText(senderLabel,senderProfile.displayName||senderProfile.username||'Участник');b.appendChild(senderLabel);}
     b.dataset.renderSignature=messageRenderSignature(m);
     b.dataset.contentSignature=messageRenderContentSignature(m);
@@ -8401,4 +8402,13 @@ html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
 .lini-privacy-row small{font-size:10px;line-height:1.35;color:var(--muted)}
 .lini-privacy-row select{max-width:145px;min-width:118px;padding:9px 26px 9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:10px;outline:none}
 @media(max-width:390px){.lini-privacy-row{align-items:flex-start;flex-direction:column}.lini-privacy-row select{max-width:none;width:100%}}
+</style>
+
+<style id="lini-group-video-bottom-clearance-v1">
+/* Group messages include a sender label. Reserve a little more room at the
+   bottom so the final video circle cannot sit underneath the fixed composer. */
+body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
+  padding-bottom:calc(138px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(138px + env(safe-area-inset-bottom))!important;
+}
 </style>
