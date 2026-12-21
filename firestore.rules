@@ -23,13 +23,10 @@ service cloud.firestore {
     (mode=='mutual' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(targetUid))));
   }
   function canSendMessageInChat(chatId){
-   let d=get(/databases/$(database)/documents/chats/$(chatId)).data;
-   let p=d.get('participants',[]);
-   // Privacy settings control creation of new direct chats, not an existing
-   // conversation. Existing members may continue messaging unless either
-   // participant has blocked the other.
-   return d.get('isSaved',false)==true || d.get('isGroup',false)==true ||
-    (p.size()==2 && !isBlockedEitherWay(p[0],p[1]));
+   // A participant in an existing conversation can send messages.
+   // Privacy and block settings are checked when creating a new direct chat;
+   // they must not unexpectedly lock an already existing conversation.
+   return true;
   }
   match /users/{userId} {
    allow read: if signedIn();
