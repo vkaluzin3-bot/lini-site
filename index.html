@@ -3177,7 +3177,7 @@ input, textarea {
 
 <script id="lini-message-actions-v21">
 (function(){
-  var activeMessage=null, holdTimer=null, startPoint=null;
+  var activeMessage=null, pendingDeleteMessage=null, holdTimer=null, startPoint=null;
   function closeMessageActions(){
     var old=document.querySelector('.message-actions-backdrop');
     if(old) old.remove();
@@ -3189,7 +3189,7 @@ input, textarea {
     overlay.innerHTML='<div class="lini-confirm-card" role="dialog" aria-modal="true" aria-labelledby="liniDeleteTitle"><div class="lini-confirm-mark">×</div><div class="lini-confirm-title" id="liniDeleteTitle">Удалить у всех?</div><div class="lini-confirm-copy">Сообщение исчезнет из переписки у тебя и у собеседника.</div><div class="lini-confirm-buttons"><button type="button" class="lini-confirm-cancel">Отмена</button><button type="button" class="lini-confirm-danger">Удалить</button></div></div>';
     document.body.appendChild(overlay);
     overlay.addEventListener('click',function(e){
-      if(e.target===overlay||e.target.closest('.lini-confirm-cancel')){overlay.remove();return;}
+      if(e.target===overlay||e.target.closest('.lini-confirm-cancel')){overlay.remove();pendingDeleteMessage=null;return;}
       if(e.target.closest('.lini-confirm-danger')){overlay.remove();deleteMessage('everyone',true);}
     });
   }
@@ -3203,18 +3203,19 @@ input, textarea {
     document.body.appendChild(overlay);
   }
   function deleteMessage(mode,confirmed){
-    if(!activeMessage) return;
-    var bubble=activeMessage,messageId=bubble.dataset.messageId,chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId();
+    var bubble=activeMessage||pendingDeleteMessage;
+    if(!bubble) return;
+    var messageId=bubble.dataset.messageId,chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId();
     if(mode==='everyone'){
-      if(!confirmed){closeMessageActions();showDeleteDialog();return;}
+      if(!confirmed){pendingDeleteMessage=bubble;closeMessageActions();showDeleteDialog();return;}
       if(!messageId||!chatId||typeof window.liniDeleteMessageForEveryone!=='function'){showDeleteError('Не удалось определить сообщение или чат.');return;}
       var actionButtons=document.querySelectorAll('.message-actions [data-action]');actionButtons.forEach(function(button){button.disabled=true;});
       window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){
         bubble.classList.add('message-deleted');
         bubble.dataset.messageType='deleted';bubble.dataset.messageText='Сообщение удалено';
         bubble.innerHTML='<span class="deleted-message-label">Сообщение удалено</span>';
-        closeMessageActions();
-      }).catch(function(err){closeMessageActions();showDeleteError(err.message||'Проверь подключение и попробуй ещё раз.');});
+        pendingDeleteMessage=null;closeMessageActions();
+      }).catch(function(err){pendingDeleteMessage=null;closeMessageActions();showDeleteError(err.message||'Проверь подключение и попробуй ещё раз.');});
       return;
     }
     if(!messageId||!chatId||typeof window.liniHideMessageForMe!=='function'){alert('Не удалось сохранить удаление.');return;}
