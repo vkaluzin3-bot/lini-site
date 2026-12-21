@@ -1981,16 +1981,25 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var messageData=snap.data()||{};
     if(messageData.senderId!==uid)throw new Error('Удалить у всех можно только своё сообщение.');
     if(messageData.text===LINI_DELETED_MESSAGE_MARKER)return;
-    // Firestore rules currently deny document deletes. Editing a message is allowed,
-    // so replace its visible content with a private tombstone using the same update path.
+    // Replace the message with a shared tombstone and clear all media references.
+    // The Firestore rules permit this only for the original sender.
     await ref.update({
       text:LINI_DELETED_MESSAGE_MARKER,
+      type:'deleted',
+      imageUrl:firebase.firestore.FieldValue.delete(),
+      images:[],
+      audioUrl:'',
+      videoUrl:'',
+      fileName:'',
+      imageWidth:firebase.firestore.FieldValue.delete(),
+      imageHeight:firebase.firestore.FieldValue.delete(),
+      duration:0,
       editedAt:firebase.firestore.FieldValue.serverTimestamp()
     });
     var rows=readChatMessageCache(chatId),merged=Object.create(null);
     rows.forEach(function(row){
       if(row.id===messageId)merged[row.id]=Object.assign({},row,{
-        text:LINI_DELETED_MESSAGE_MARKER,type:'deleted',imageUrl:'',images:[]
+        text:LINI_DELETED_MESSAGE_MARKER,type:'deleted',imageUrl:'',images:[],audioUrl:'',videoUrl:'',fileName:'',duration:0
       });
       else merged[row.id]=row;
     });
