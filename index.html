@@ -1454,6 +1454,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     b.className='bubble'+(m.senderId===uid?' mine':'')+(deletedForEveryone?' message-deleted':'');
     b.dataset.messageId=doc.id;b.dataset.senderId=m.senderId||'';b.dataset.messageType=deletedForEveryone?'deleted':(m.type||'text');b.dataset.messageText=deletedForEveryone?'Сообщение удалено':(m.text||'');
     b.dataset.createdAtMs=m.createdAt&&m.createdAt.toMillis?String(m.createdAt.toMillis()):(m.createdAt&&typeof m.createdAt.seconds==='number'?String(m.createdAt.seconds*1000):String(m.createdAtMillis||0));
+    var activeGroupRow=chatRows.find(function(r){return r.id===activeChatId;}),isGroupMessage=!!((activeChatState&&activeChatState.isGroup)||(activeGroupRow&&activeGroupRow.isGroup));
+    if(isGroupMessage&&m.senderId!==uid){var senderProfile=profileCache[m.senderId]||contactProfileCache[m.senderId]||{},senderLabel=document.createElement('div');senderLabel.className='group-message-sender';safeText(senderLabel,senderProfile.displayName||senderProfile.username||'Участник');b.appendChild(senderLabel);}
     b.dataset.renderSignature=messageRenderSignature(m);
     if(!deletedForEveryone&&m.forwardedFrom){var forwarded=document.createElement('div');forwarded.className='message-forwarded-label';var originalName=m.forwardedFrom.senderName||'';if(!originalName){var originalId=m.forwardedFrom.senderId||'',originalProfile=profileCache[originalId]||contactProfileCache[originalId]||{};originalName=originalId===uid?'Вы':(originalProfile.displayName||originalProfile.username||(originalId===activeOther?el('chatTitle').textContent:'Собеседник'));}safeText(forwarded,originalName==='Вы'?'Переслано вами':'Переслано от '+originalName);b.appendChild(forwarded);}
     if(!deletedForEveryone&&m.replyTo){
@@ -7967,4 +7969,7 @@ html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
 .lini-group-settings-member>span:last-child{display:flex;flex-direction:column;gap:3px}
 .lini-group-settings-member b{font-size:13px;color:var(--ink)}
 .lini-group-settings-member small{font-size:10px;color:var(--muted)}
+</style>
+<style id="lini-group-message-sender-style">
+#chatScreen .group-message-sender{font-size:10px;font-weight:650;letter-spacing:.01em;color:var(--muted);margin:0 0 5px;line-height:1.2}
 </style>
