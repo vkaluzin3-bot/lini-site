@@ -7270,7 +7270,8 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
 .video-record.is-recording{color:#e47f79!important;border-color:#e47f79!important;background:color-mix(in srgb,#e47f79 14%,var(--surface))!important}
 .app.chat-open #chatScreen.active .composer.video-mode{position:relative!important}
 .lini-video-panel{
-  position:absolute;z-index:30;left:12px;right:12px;bottom:calc(100% + 10px);
+  position:fixed;z-index:150;left:50%;right:auto;bottom:calc(92px + env(safe-area-inset-bottom));
+  width:min(calc(100vw - 42px),330px);transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;
   border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:24px;
   background:color-mix(in srgb,var(--surface,var(--paper)) 96%,var(--paper));
