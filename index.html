@@ -6947,7 +6947,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       else if(action==='flash')toggleTorch();
     });
     previewVideo.addEventListener('timeupdate',updatePreviewProgress);
-    previewVideo.addEventListener('play',syncControls);previewVideo.addEventListener('pause',syncControls);
+    previewVideo.addEventListener('play',function(){syncControls();showPreviewControls();});previewVideo.addEventListener('pause',function(){if(controlsTimer){clearTimeout(controlsTimer);controlsTimer=null;}if(panel)panel.classList.remove('preview-controls-hidden');syncControls();});
     previewVideo.addEventListener('ended',function(){if(previewVideo){setRing(1);syncControls();}});
     return panel;
   }
@@ -7134,9 +7134,18 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     if(!previewVideo||!panel||state!=='preview')return;var duration=previewVideo.duration||videoDuration||1,current=previewVideo.currentTime||0;
     panel.querySelector('.lini-video-timer').textContent=fmt(current*1000)+' / '+fmt(duration*1000);setRing(current/duration);
   }
+  function showPreviewControls(){
+    if(!panel||state!=='preview')return;
+    panel.classList.remove('preview-controls-hidden');
+    if(controlsTimer){clearTimeout(controlsTimer);controlsTimer=null;}
+    if(previewVideo&&!previewVideo.paused&&!previewVideo.ended){
+      controlsTimer=setTimeout(function(){if(panel&&state==='preview'&&previewVideo&&!previewVideo.paused)panel.classList.add('preview-controls-hidden');},550);
+    }
+  }
   function togglePlayback(){
     if(!previewVideo||state!=='preview')return;
-    if(previewVideo.paused){if(previewVideo.ended||previewVideo.currentTime>=previewVideo.duration)previewVideo.currentTime=0;previewVideo.play().then(syncControls).catch(function(){setStatus('Не удалось воспроизвести');});}
+    showPreviewControls();
+    if(previewVideo.paused){if(previewVideo.ended||previewVideo.currentTime>=previewVideo.duration)previewVideo.currentTime=0;previewVideo.play().then(function(){syncControls();showPreviewControls();}).catch(function(){setStatus('Не удалось воспроизвести');});}
     else previewVideo.pause();
   }
   async function start(){
@@ -7442,6 +7451,8 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
   -webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;
 }
 .lini-video-preview-toggle[hidden]{display:none!important}
+.lini-video-panel.preview-controls-hidden .lini-video-preview-toggle{opacity:0!important;pointer-events:none!important;transition:opacity .16s ease!important}
+.lini-video-preview-toggle{opacity:1!important;transition:opacity .16s ease!important}
 .lini-video-preview-toggle svg{width:28px!important;height:28px!important;fill:currentColor!important;stroke:currentColor!important;stroke-width:1.5!important}
 .lini-video-timer-row{
   width:min(86vw,350px)!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;
