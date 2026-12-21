@@ -1972,7 +1972,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       // Keep the exact originating tab stationary beneath the conversation.
       // Never animate #home here: the chat may have been opened from any tab.
       screen.getBoundingClientRect();
-      screen.style.transition='transform '+duration+'ms cubic-bezier(.16,1,.3,1), border-radius '+duration+'ms cubic-bezier(.2,.8,.2,1), box-shadow '+duration+'ms ease-out';
+      screen.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.16,1,.3,1), border-radius '+duration+'ms cubic-bezier(.2,.8,.2,1), box-shadow '+duration+'ms ease-out','important');
       if(underlay){
         underlay.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.16,1,.3,1)','important');
         underlay.style.setProperty('transform','translate3d(0,0,0)','important');
@@ -2072,7 +2072,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     tracking=false;dragging=false;samples=[];
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var duration=reduced?1:285,finished=false,timer=0;
-    chat.style.transition='transform '+duration+'ms cubic-bezier(.2,.9,.22,1), border-radius '+duration+'ms ease, box-shadow '+duration+'ms ease';
+    chat.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.2,.9,.22,1), border-radius '+duration+'ms ease, box-shadow '+duration+'ms ease','important');
     chat.style.setProperty('transform','translate3d(0,0,0)','important');
     chat.style.setProperty('border-radius','0','important');chat.style.setProperty('box-shadow','none','important');
     if(underlay){
