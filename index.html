@@ -986,11 +986,25 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.addEventListener('online',onPresenceResume);
   window.addEventListener('pagehide',function(){pausePresenceTimers();publishPresenceOffline();if(activeChatId)stopTyping(activeChatId);});
   window.addEventListener('beforeunload',publishPresenceOffline);
+  var privacyPermissionCache=Object.create(null);
+  function liniCanShowPrivateField(targetUid,key){
+    var profile=profileCache[targetUid]||contactProfileCache[targetUid]||{},privacy=profile.privacy||{},mode=privacy[key]||'everyone';
+    if(mode==='everyone')return true;
+    if(mode==='nobody')return false;
+    if(mode==='contacts'&&contactIds[targetUid])return true;
+    var cacheKey=targetUid+'|'+key,entry=privacyPermissionCache[cacheKey];
+    if(entry&&entry.expires>Date.now())return entry.allowed;
+    liniPrivacyAllowsIncoming(targetUid,key).then(function(allowed){
+      privacyPermissionCache[cacheKey]={allowed:allowed,expires:Date.now()+60000};
+      renderChatPresence();renderChatListPresence();
+    }).catch(function(){privacyPermissionCache[cacheKey]={allowed:false,expires:Date.now()+15000};});
+    return false;
+  }
   function renderChatListPresence(){
     var rows=document.querySelectorAll('#chatList .chat[data-presence-uid]');
     rows.forEach(function(row){
       var other=row.dataset.presenceUid,profile=profileCache[other]||contactProfileCache[other]||{};
-      row.classList.toggle('chat-is-online',isUserOnline(other,profile));
+      row.classList.toggle('chat-is-online',liniCanShowPrivateField(other,'onlineStatus')&&isUserOnline(other,profile));
     });
   }
   function renderChatPresence(){
@@ -1002,8 +1016,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(typing){node.textContent='печатает';node.classList.remove('is-online');node.classList.add('is-typing');return;}
     node.classList.remove('is-typing');
     var profile=profileCache[activeOther]||contactProfileCache[activeOther]||{},ms=presenceLastSeenMillis(profile);
-    var online=isUserOnline(activeOther,profile);
-    node.textContent=online?'в сети':(ms?'был(а) недавно':'не в сети');
+    var onlineAllowed=liniCanShowPrivateField(activeOther,'onlineStatus'),lastSeenAllowed=liniCanShowPrivateField(activeOther,'lastSeen');
+    var online=onlineAllowed&&isUserOnline(activeOther,profile);
+    node.textContent=online?'в сети':(lastSeenAllowed&&ms?'был(а) недавно':(onlineAllowed||lastSeenAllowed?'не в сети':'статус скрыт'));
     node.classList.toggle('is-online',online);
   }
   function writeTypingState(chatId,value){
