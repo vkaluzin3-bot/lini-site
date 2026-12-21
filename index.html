@@ -7794,6 +7794,10 @@ html body .app.chat-open{
   height:100dvh!important;
   min-height:100dvh!important;
   max-height:100dvh!important;
+  /* Preserve the normal app content width while the chat is overlaid.
+     The old padding:0 rule widened the underlay by 44px during back-swipe. */
+  padding:env(safe-area-inset-top) 22px 0!important;
+  box-sizing:border-box!important;
   overflow:hidden!important;
   transform:none!important;
   isolation:auto!important;
