@@ -2191,8 +2191,6 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       screen.style.pointerEvents='none';
       screen.style.setProperty('will-change','transform');
 
-      // Keep the exact originating tab stationary beneath the conversation.
-      // Never animate #home here: the chat may have been opened from any tab.
       if(underlay){
         underlay.style.setProperty('will-change','transform');
         if(!options.fromGesture){
@@ -2384,6 +2382,10 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(moveFrame){
       cancelAnimationFrame(moveFrame);moveFrame=0;
       chat.style.setProperty('transform','translate3d('+Math.min(dx,width).toFixed(2)+'px,0,0)','important');
+      if(underlay){
+        var finalReveal=Math.max(0,Math.min(1,dx/width));
+        underlay.style.setProperty('transform','translate3d('+(-underlayOffset*(1-finalReveal)).toFixed(2)+'px,0,0)','important');
+      }
     }
     var commit=dx>=Math.max(commitMin,width*.24)||(speed>=velocityMin&&dx>=quickFlickMin);
     dragging=false;samples=[];
