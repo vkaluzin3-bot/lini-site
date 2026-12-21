@@ -2024,14 +2024,17 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       duration:0,
       editedAt:firebase.firestore.FieldValue.serverTimestamp()
     });
-    var rows=readChatMessageCache(chatId),merged=Object.create(null);
-    rows.forEach(function(row){
-      if(row.id===messageId)merged[row.id]=Object.assign({},row,{
-        text:LINI_DELETED_MESSAGE_MARKER,type:'deleted',imageUrl:'',images:[],audioUrl:'',videoUrl:'',fileName:'',duration:0
+    // Cache maintenance is best-effort; it must not turn a successful server delete into a UI error.
+    try{
+      var rows=readChatMessageCache(chatId),merged=Object.create(null);
+      rows.forEach(function(row){
+        if(row.id===messageId)merged[row.id]=Object.assign({},row,{
+          text:LINI_DELETED_MESSAGE_MARKER,type:'deleted',imageUrl:'',images:[],audioUrl:'',videoUrl:'',fileName:'',duration:0
+        });
+        else merged[row.id]=row;
       });
-      else merged[row.id]=row;
-    });
-    writeChatMessageCache(chatId,merged);
+      writeChatMessageCache(chatId,merged);
+    }catch(cacheError){console.warn('Deleted message cache update failed:',cacheError);}
   };
   window.LINI_PUSH_GATEWAY_URL=window.LINI_PUSH_GATEWAY_URL||"https://script.google.com/macros/s/AKfycbzqd6x0N5ZVGuJlWV4_BkSkB70GbEKwUpSwtpZz0sVQisHnjJIfAkBjwn0fLIAkT66V/exec";
   window.liniNotifyPush=function(messageId,chatId){
@@ -3243,11 +3246,21 @@ input, textarea {
       if(!confirmed){pendingDeleteMessage=bubble;closeMessageActions();showDeleteDialog();return;}
       if(!messageId||!chatId||typeof window.liniDeleteMessageForEveryone!=='function'){showDeleteError('Не удалось определить сообщение или чат.');return;}
       var actionButtons=document.querySelectorAll('.message-actions [data-action]');actionButtons.forEach(function(button){button.disabled=true;});
-      var savedScroll=captureDeleteScroll(bubble);
-      window.liniDeleteMessageForEveryone(messageId,chatId).then(function(){
-        bubble.remove();
-        pendingDeleteMessage=null;closeMessageActions();restoreDeleteScroll(savedScroll);
-      }).catch(function(err){pendingDeleteMessage=null;closeMessageActions();showDeleteError(err.message||'Проверь подключение и попробуй ещё раз.');});
+      var savedScroll=captureDeleteScroll(bubble),parent=bubble.parentNode,next=bubble.nextSibling;
+      // Hide immediately so media-heavy messages do not remain on screen while Firestore updates.
+      bubble.remove();
+      pendingDeleteMessage=null;closeMessageActions();restoreDeleteScroll(savedScroll);
+      window.liniDeleteMessageForEveryone(messageId,chatId).catch(async function(err){
+        // A listener/cache error can happen after the server has already accepted the delete.
+        try{
+          var collection=window.liniMessageCollection&&window.liniMessageCollection(chatId);
+          var latest=collection?await collection.doc(messageId).get({source:'server'}):null;
+          var data=latest&&latest.exists?latest.data()||{}:{};
+          if(data.text==='__LINI_DELETED_FOR_EVERYONE__'||data.type==='deleted')return;
+        }catch(checkError){}
+        if(parent&&parent.isConnected&&!bubble.isConnected)parent.insertBefore(bubble,next&&next.parentNode===parent?next:null);
+        showDeleteError(err.message||'Проверь подключение и попробуй ещё раз.');
+      });
       return;
     }
     if(!messageId||!chatId||typeof window.liniHideMessageForMe!=='function'){alert('Не удалось сохранить удаление.');return;}
