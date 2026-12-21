@@ -101,7 +101,16 @@ service cloud.firestore {
    match /messages/{messageId} {
     allow read: if isChatMember(chatId);
     allow create: if isChatMember(chatId) && request.resource.data.senderId==request.auth.uid && canSendMessageInChat(chatId);
-    allow update,delete: if false;
+    allow update: if isChatMember(chatId) &&
+     resource.data.senderId==request.auth.uid &&
+     request.resource.data.senderId==resource.data.senderId &&
+     request.resource.data.text=='__LINI_DELETED_FOR_EVERYONE__' &&
+     request.resource.data.type=='deleted' &&
+     request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+      'text','type','imageUrl','images','audioUrl','videoUrl','fileName',
+      'imageWidth','imageHeight','duration','editedAt'
+     ]);
+    allow delete: if false;
    }
   }
  }
