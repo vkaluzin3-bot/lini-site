@@ -1834,7 +1834,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(reactionEmojis.length){
       var reactionRow=document.createElement('div');reactionRow.className='message-reaction-list'+(m.senderId===uid?' mine':'');
       reactionEmojis.forEach(function(emoji){
-        var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.setAttribute('aria-label','Реакция '+emoji+', '+reactionCounts[emoji]);chip.textContent=emoji+' '+reactionCounts[emoji];
+        var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.setAttribute('aria-label','Реакция '+emoji+(reactionCounts[emoji]>1?', '+reactionCounts[emoji]+' участников':', 1 участник'));chip.textContent=emoji+(reactionCounts[emoji]>1?' '+reactionCounts[emoji]:'');
         chip.addEventListener('click',function(e){e.stopPropagation();if(window.liniToggleReaction)window.liniToggleReaction(doc.id,emoji);});
         reactionRow.appendChild(chip);
       });
