@@ -2198,8 +2198,9 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
           underlay.style.setProperty('transform','translate3d(-16%,0,0)','important');
         }
       }
+      /* One layout flush is enough for both layers. Avoid a second forced layout
+         during the close transition, which can stall Safari on older iPhones. */
       screen.getBoundingClientRect();
-      if(underlay)underlay.getBoundingClientRect();
       screen.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.22,.72,.2,1)','important');
       if(underlay){
         underlay.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.22,.72,.2,1)','important');
@@ -8146,13 +8147,12 @@ html body .app.chat-open #chatScreen.chat-screen.active{
   backface-visibility:hidden!important;
   -webkit-backface-visibility:hidden!important;
 }
-/* Remove competing transform-based entrance animations. Only a tiny opacity settle remains. */
-html body .app.chat-open #chatScreen.chat-screen.active:not(.lini-chat-exit){
-  animation:liniChatFadeIn .12s ease-out both!important;
-}
-@keyframes liniChatFadeIn{from{opacity:.94}to{opacity:1}}
-html body .app.chat-open #chatScreen.chat-screen.active.lini-chat-exit{
+/* Keep the chat on one compositor layer. No opacity animation competing
+   with the transform-driven entrance/exit transitions. */
+html body .app.chat-open #chatScreen.chat-screen.active{
   animation:none!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
 }
 /* Reveal the real tab and dock only while the chat is being dragged away. */
 html body .app.chat-open::before{
