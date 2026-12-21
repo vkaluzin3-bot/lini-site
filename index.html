@@ -7383,7 +7383,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     if(previewVideo.readyState>=2&&previewVideo.videoWidth>0){
       var w=canvas.width,h=canvas.height,side=Math.min(previewVideo.videoWidth,previewVideo.videoHeight);
       var sx=(previewVideo.videoWidth-side)/2,sy=(previewVideo.videoHeight-side)/2;
-      ctx.save();ctx.clearRect(0,0,w,h);
+      ctx.save();ctx.clearRect(0,0,w,h);if(facing==='user'){ctx.translate(w,0);ctx.scale(-1,1);}
       ctx.drawImage(previewVideo,sx,sy,side,side,0,0,w,h);ctx.restore();
     }
     drawFrame=requestAnimationFrame(drawCanvasFrame);
