@@ -8404,14 +8404,17 @@ html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
 @media(max-width:390px){.lini-privacy-row{align-items:flex-start;flex-direction:column}.lini-privacy-row select{max-width:none;width:100%}}
 </style>
 
-<style id="lini-message-bottom-clearance-v2">
-/* Keep the final message clear of the fixed composer, even in short chats
-   where the message list initially has nothing to scroll. */
-body .app.chat-open #chatScreen.chat-screen.active #messages{
-  padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
-  scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
+<style id="lini-message-bottom-anchor-v3">
+/* Short conversations stay anchored to the bottom. Once content exceeds the
+   viewport, the auto margin collapses and normal top-to-bottom scrolling works. */
+body .app.chat-open #chatScreen.chat-screen.active #messages::before{
+  content:""!important;
+  display:block!important;
+  flex:0 0 auto!important;
+  margin-top:auto!important;
+  min-height:0!important;
 }
-/* Group messages have an extra sender label, so reserve a little more space. */
+/* Group messages have an extra sender label and need additional composer clearance. */
 body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
   padding-bottom:calc(138px + env(safe-area-inset-bottom))!important;
   scroll-padding-bottom:calc(138px + env(safe-area-inset-bottom))!important;
