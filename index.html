@@ -1658,7 +1658,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var b=document.createElement('div');
     var deletedForEveryone=m.text==='__LINI_DELETED_FOR_EVERYONE__';
     b.className='bubble'+(m.senderId===uid?' mine':'')+(deletedForEveryone?' message-deleted':'');
-    b.dataset.messageId=doc.id;b.dataset.senderId=m.senderId||'';b.dataset.messageType=deletedForEveryone?'deleted':(m.type||'text');b.dataset.messageText=deletedForEveryone?'Сообщение удалено':(m.text||'');
+    b.dataset.messageId=doc.id;b.dataset.chatId=activeChatId||'';b.dataset.senderId=m.senderId||'';b.dataset.messageType=deletedForEveryone?'deleted':(m.type||'text');b.dataset.messageText=deletedForEveryone?'Сообщение удалено':(m.text||'');
     b.dataset.createdAtMs=m.createdAt&&m.createdAt.toMillis?String(m.createdAt.toMillis()):(m.createdAt&&typeof m.createdAt.seconds==='number'?String(m.createdAt.seconds*1000):String(m.createdAtMillis||0));
     var activeGroupRow=chatRows.find(function(r){return r.id===activeChatId;}),isGroupMessage=!!((activeChatState&&activeChatState.isGroup)||(activeGroupRow&&activeGroupRow.isGroup));
     if(isGroupMessage&&m.senderId!==uid){var senderProfile=profileCache[m.senderId]||contactProfileCache[m.senderId]||{},senderLabel=document.createElement('div');senderLabel.className='group-message-sender';safeText(senderLabel,senderProfile.displayName||senderProfile.username||'Участник');b.appendChild(senderLabel);}
@@ -3205,7 +3205,7 @@ input, textarea {
   function deleteMessage(mode,confirmed){
     var bubble=activeMessage||pendingDeleteMessage;
     if(!bubble) return;
-    var messageId=bubble.dataset.messageId,chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId();
+    var messageId=bubble.dataset.messageId,chatId=bubble.dataset.chatId||(window.liniGetActiveChatId&&window.liniGetActiveChatId());
     if(mode==='everyone'){
       if(!confirmed){pendingDeleteMessage=bubble;closeMessageActions();showDeleteDialog();return;}
       if(!messageId||!chatId||typeof window.liniDeleteMessageForEveryone!=='function'){showDeleteError('Не удалось определить сообщение или чат.');return;}
