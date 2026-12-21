@@ -694,6 +694,17 @@ body.lini-theme-teal .message-actions .message-action-divider{background:rgba(15
    <div class="message-size-labels"><span>Меньше</span><span>Больше</span></div>
   </div>
 
+  <section class="settings-account lini-privacy-card" id="liniPrivacySettings">
+   <div class="settings-account-kicker">БЕЗОПАСНОСТЬ</div>
+   <div class="settings-account-title">Приватность</div>
+   <p>Выбери, кому доступны действия и информация твоего профиля.</p>
+   <label class="lini-privacy-row"><span><b>Кто может добавлять меня в группы</b><small>Кто может приглашать тебя в новые группы</small></span><select data-lini-privacy="addToGroups"><option value="everyone">Все пользователи</option><option value="contacts">Мои контакты</option><option value="mutual">Взаимные контакты</option><option value="nobody">Никто</option></select></label>
+   <label class="lini-privacy-row"><span><b>Кто может писать мне</b><small>Кто может начать новый диалог</small></span><select data-lini-privacy="sendMessages"><option value="everyone">Все пользователи</option><option value="contacts">Мои контакты</option><option value="mutual">Взаимные контакты</option></select></label>
+   <label class="lini-privacy-row"><span><b>Кто видит статус «В сети»</b><small>Показывать ли, когда ты сейчас в LINI</small></span><select data-lini-privacy="onlineStatus"><option value="everyone">Все пользователи</option><option value="contacts">Мои контакты</option><option value="mutual">Взаимные контакты</option><option value="nobody">Никто</option></select></label>
+   <label class="lini-privacy-row"><span><b>Кто видит последнее посещение</b><small>Время твоего последнего появления в сети</small></span><select data-lini-privacy="lastSeen"><option value="everyone">Все пользователи</option><option value="contacts">Мои контакты</option><option value="mutual">Взаимные контакты</option><option value="nobody">Никто</option></select></label>
+   <label class="lini-privacy-row"><span><b>Кто видит фото профиля</b><small>Доступ к твоей фотографии</small></span><select data-lini-privacy="profilePhoto"><option value="everyone">Все пользователи</option><option value="contacts">Мои контакты</option><option value="mutual">Взаимные контакты</option><option value="nobody">Никто</option></select></label>
+   <p class="profile-hint" id="liniPrivacySaveStatus" aria-live="polite">Настройки приватности сохраняются автоматически.</p>
+  </section>
   <section class="settings-account" id="liniPushSettings" style="display:block;margin-bottom:18px">
    <div class="settings-account-kicker">УВЕДОМЛЕНИЯ</div>
    <div class="settings-account-title">Сообщения вне LINI</div>
@@ -1111,7 +1122,30 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var peer=profileCache[row.other]||contactProfileCache[row.other]||{};
     openRealChat(row.id,row.other,peer.displayName||peer.username||row.name||'Пользователь');
   }
-  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot(function(snap){var d=snap.exists?snap.data():{},name=d.displayName||userEmailName(),avatarUrl=d.avatarUrl||d.avatarKey||'';window.liniCurrentProfileData=Object.assign({},d);if(document.activeElement!==el('profileNameInput'))el('profileNameInput').value=name;if(document.activeElement!==el('profileUsernameInput'))el('profileUsernameInput').value=d.username||'';paintAvatar(el('profileAvatar'),avatarUrl,name);paintAvatar(el('headerProfileAvatar'),avatarUrl,name);if((d.usernameLower==='vkaluzin3'||d.usernameLower==='vladpro')&&d.role!=='creator'){db.collection('users').doc(uid).set({role:'creator'},{merge:true}).catch(function(e){console.warn('Creator role update:',e);});}el('profileAccountHint').textContent=(d.role==='creator'?'Создатель LINI · ':'Аккаунт: ')+(d.email||auth.currentUser.email);},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;});}
+  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot(function(snap){var d=snap.exists?snap.data():{},name=d.displayName||userEmailName(),avatarUrl=d.avatarUrl||d.avatarKey||'';window.liniCurrentProfileData=Object.assign({},d);renderPrivacySettings(d);if(document.activeElement!==el('profileNameInput'))el('profileNameInput').value=name;if(document.activeElement!==el('profileUsernameInput'))el('profileUsernameInput').value=d.username||'';paintAvatar(el('profileAvatar'),avatarUrl,name);paintAvatar(el('headerProfileAvatar'),avatarUrl,name);if((d.usernameLower==='vkaluzin3'||d.usernameLower==='vladpro')&&d.role!=='creator'){db.collection('users').doc(uid).set({role:'creator'},{merge:true}).catch(function(e){console.warn('Creator role update:',e);});}el('profileAccountHint').textContent=(d.role==='creator'?'Создатель LINI · ':'Аккаунт: ')+(d.email||auth.currentUser.email);},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;});}
+  window.liniSavePrivacySettings=async function(patch){
+    if(!uid||!db)throw new Error('Аккаунт ещё загружается.');
+    var allowed={addToGroups:['everyone','contacts','mutual','nobody'],sendMessages:['everyone','contacts','mutual'],onlineStatus:['everyone','contacts','mutual','nobody'],lastSeen:['everyone','contacts','mutual','nobody'],profilePhoto:['everyone','contacts','mutual','nobody']};
+    Object.keys(patch||{}).forEach(function(key){if(!allowed[key]||allowed[key].indexOf(patch[key])<0)throw new Error('Недопустимое значение настройки: '+key);});
+    await db.collection('users').doc(uid).set({privacy:Object.assign({},(window.liniCurrentProfileData||{}).privacy||{},patch)},{merge:true});
+    window.liniCurrentProfileData=Object.assign({},window.liniCurrentProfileData||{},{privacy:Object.assign({},(window.liniCurrentProfileData||{}).privacy||{},patch)});
+    return true;
+  };
+  function bindPrivacySettings(){
+    var card=el('liniPrivacySettings');if(!card||card.dataset.bound==='1')return;card.dataset.bound='1';
+    card.addEventListener('change',async function(event){
+      var select=event.target.closest('select[data-lini-privacy]');if(!select)return;
+      var key=select.dataset.liniPrivacy,status=el('liniPrivacySaveStatus'),oldValue=(window.liniCurrentProfileData&&window.liniCurrentProfileData.privacy&&window.liniCurrentProfileData.privacy[key])||'everyone';
+      select.disabled=true;if(status)status.textContent='Сохраняем…';
+      try{await window.liniSavePrivacySettings({[key]:select.value});if(status)status.textContent='✓ Настройка сохранена';}
+      catch(error){select.value=oldValue;if(status)status.textContent='Не удалось сохранить: '+error.message;}
+      finally{select.disabled=false;}
+    });
+  }
+  function renderPrivacySettings(data){
+    bindPrivacySettings();var privacy=data&&data.privacy||{};
+    document.querySelectorAll('#liniPrivacySettings select[data-lini-privacy]').forEach(function(select){var value=privacy[select.dataset.liniPrivacy]||'everyone';if(Array.prototype.some.call(select.options,function(option){return option.value===value;}))select.value=value;});
+  }
   function userEmailName(){return (auth.currentUser.email||'Пользователь').split('@')[0];}
   window.liniSaveProfileRemote=async function(){if(!uid)return;var name=el('profileNameInput').value.trim(),username=el('profileUsernameInput').value.trim().replace(/^@/,'');var lower=username.toLowerCase();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){el('profileSaveHint').textContent='Никнейм: 3–20 символов, буквы, цифры или _. ';return;}try{var taken=await db.collection('users').where('usernameLower','==',lower).limit(2).get();if(taken.docs.some(function(d){return d.id!==uid;})){el('profileSaveHint').textContent='Этот никнейм уже занят. Выбери другой.';return;}var profilePatch={uid:uid,displayName:name,username:username,usernameLower:lower,email:auth.currentUser.email};if(lower==='vladpro'||lower==='vkaluzin3')profilePatch.role='creator';await db.collection('users').doc(uid).set(profilePatch,{merge:true});var avatarUrl=(window.liniCurrentProfileData||{}).avatarUrl||'';if(avatarUrl&&window.liniApplyAvatar){window.liniApplyAvatar(el('profileAvatar'),avatarUrl);window.liniApplyAvatar(el('headerProfileAvatar'),avatarUrl);}else{safeText(el('profileAvatar'),initials(name));safeText(el('headerProfileAvatar'),initials(name));}el('profileSaveHint').textContent='✓ Изменения сохранены';el('profileSaveHint').style.color='var(--lime)';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;el('profileSaveHint').style.color='#d98b82';}};
   function paintRows(){var rows=chatRows.filter(function(r){return !hiddenChatIds[r.id];}).map(function(r){var ud=Object.assign({},contactProfileCache[r.other]||{},profileCache[r.other]||{});return Object.assign({},r,{name:r.isGroup?(r.data.name||r.name||'Группа'):(ud.displayName||ud.username||r.name||'Пользователь'),email:ud.email||r.email||'',username:ud.username||r.username||'',avatarUrl:r.isGroup?(r.data.avatarDataUrl||''):(ud.avatarUrl||ud.avatarKey||''),role:ud.role||'',data:r.data});});rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});rows.unshift({id:SAVED_CHAT_ID,other:null,name:'Избранное',isSaved:true,data:{}});renderChats(rows);renderPeople(rows);tryOpenNotificationChat();if(activeOther){var active=rows.find(function(r){return r.other===activeOther;});if(active){safeText(el('chatTitle'),active.name);paintAvatar(el('chatAvatar'),active.avatarUrl,active.name);}}}
@@ -7972,4 +8006,13 @@ html body .app.chat-open.lini-chat-peeking #chatScreen.chat-screen.active{
 </style>
 <style id="lini-group-message-sender-style">
 #chatScreen .group-message-sender{font-size:10px;font-weight:650;letter-spacing:.01em;color:var(--muted);margin:0 0 5px;line-height:1.2}
+</style>
+<style id="lini-privacy-settings-style">
+.lini-privacy-card{margin-bottom:18px}
+.lini-privacy-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.lini-privacy-row>span{display:flex;min-width:0;flex-direction:column;gap:4px}
+.lini-privacy-row b{font-size:12px;font-weight:650;color:var(--ink)}
+.lini-privacy-row small{font-size:10px;line-height:1.35;color:var(--muted)}
+.lini-privacy-row select{max-width:145px;min-width:118px;padding:9px 26px 9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:10px;outline:none}
+@media(max-width:390px){.lini-privacy-row{align-items:flex-start;flex-direction:column}.lini-privacy-row select{max-width:none;width:100%}}
 </style>
