@@ -290,8 +290,8 @@ body.lini-dark-theme .message-action-divider{background:rgba(235,242,234,.12)}
 .bubble{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 
 
-/* Hide the welcome card immediately while a conversation is opening. */
-.app.chat-open #startCard{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* Keep the real Chats screen complete beneath the chat during interactive back-swipe. */
+.app.chat-open #home.active #startCard{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:none!important}
 /* Keep the active originating tab mounted and visible behind the chat. */
 .app.chat-open #chatScreen.active{display:flex!important}
 </style>
@@ -6678,9 +6678,8 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 
 
 <style id="lini-chat-opaque-surface-fix-v1">
-/* Keep the persistent Chats screen mounted underneath, but never let it show
-   through the active conversation. During the back-swipe the gesture layer
-   supplies its own underlay wallpaper. */
+/* Keep the persistent Chats screen mounted underneath the opaque conversation.
+   The interactive back-swipe reveals this exact live screen, not a synthetic wallpaper. */
 .app.chat-open:not(.lini-chat-peeking) #chatScreen.chat-screen.active{
   background:var(--paper)!important;
   background-color:var(--paper)!important;
