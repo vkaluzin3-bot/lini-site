@@ -1475,7 +1475,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     });
   };
 
-  function compressGroupAvatar(file){return window.liniCropAvatar(file);}return new Promise(function(resolve,reject){if(!file||!file.type||file.type.indexOf('image/')!==0){resolve('');return;}var reader=new FileReader();reader.onerror=function(){reject(new Error('Не удалось прочитать изображение.'));};reader.onload=function(){var img=new Image();img.onerror=function(){reject(new Error('Не удалось открыть изображение.'));};img.onload=function(){var canvas=document.createElement('canvas'),size=320,scale=Math.min(1,size/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));var ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',0.72));};img.src=reader.result;};reader.readAsDataURL(file);});}
+  function compressGroupAvatar(file){return window.liniCropAvatar(file);}
   var groupSelectedIds=Object.create(null),groupAvatarDataUrl='';
   var groupOverlay=el('liniGroupCreateOverlay'),groupContactList=el('liniGroupContactList'),groupSearch=el('liniGroupContactSearch'),groupNameInput=el('liniGroupNameInput'),groupCount=el('liniGroupSelectedCount'),groupSubmit=el('liniGroupCreateSubmit'),groupAvatarFile=el('liniGroupAvatarFile'),groupAvatarPreview=el('liniGroupAvatarPreview');
   function refreshGroupSelection(){var count=Object.keys(groupSelectedIds).filter(function(id){return groupSelectedIds[id];}).length;if(groupCount)safeText(groupCount,count+' выбрано');if(groupSubmit)groupSubmit.disabled=count<1||!groupNameInput||!groupNameInput.value.trim();}
