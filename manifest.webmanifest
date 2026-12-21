@@ -8,9 +8,9 @@
   "theme_color": "#111713",
   "icons": [
     {
-      "src": "./lini-icon.svg?v=9",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./lini-icon.png?v=10",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
