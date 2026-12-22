@@ -775,7 +775,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
    <div class="brand lini-brand" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div>
    <div class="top-right">
     <button class="iconbtn" aria-label="Поиск" onclick="document.getElementById('search').focus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button><button class="iconbtn lini-group-create-trigger" aria-label="Создать группу" title="Создать группу" onclick="window.liniOpenGroupCreator&&window.liniOpenGroupCreator()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    <div class="profile-dot" id="headerProfileAvatar" aria-label="Твоя аватарка"></div>
+    <button class="profile-dot" id="headerProfileAvatar" type="button" aria-label="Открыть профиль" title="Профиль" onclick="showScreen(\'profile\',document.querySelector(\'.navitem[onclick*=profile]\'))"></button>
    </div>
   </header>
   <div class="headline-row"><div><p class="eyebrow">ТВОЁ ПРОСТРАНСТВО</p><h1>Будь<br><em>на связи.</em></h1></div><button class="compose" onclick="openNewChat()"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -1465,7 +1465,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
   function userEmailName(){return (auth.currentUser.email||'Пользователь').split('@')[0];}
   window.liniSaveProfileRemote=async function(){if(!uid)return;var name=el('profileNameInput').value.trim(),username=el('profileUsernameInput').value.trim().replace(/^@/,'');var lower=username.toLowerCase();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){el('profileSaveHint').textContent='Никнейм: 3–20 символов, буквы, цифры или _. ';return;}try{var taken=await db.collection('users').where('usernameLower','==',lower).limit(2).get();if(taken.docs.some(function(d){return d.id!==uid;})){el('profileSaveHint').textContent='Этот никнейм уже занят. Выбери другой.';return;}var profilePatch={uid:uid,displayName:name,username:username,usernameLower:lower,email:auth.currentUser.email};await db.collection('users').doc(uid).set(profilePatch,{merge:true});var avatarUrl=(window.liniCurrentProfileData||{}).avatarUrl||'';if(avatarUrl&&window.liniApplyAvatar){window.liniApplyAvatar(el('profileAvatar'),avatarUrl);window.liniApplyAvatar(el('headerProfileAvatar'),avatarUrl);}else{safeText(el('profileAvatar'),initials(name));safeText(el('headerProfileAvatar'),initials(name));}el('profileSaveHint').textContent='✓ Изменения сохранены';el('profileSaveHint').style.color='var(--lime)';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;el('profileSaveHint').style.color='#d98b82';}};
-  function paintRows(){var rows=chatRows.filter(function(r){return !hiddenChatIds[r.id];}).map(function(r){var ud=Object.assign({},contactProfileCache[r.other]||{},profileCache[r.other]||{});return Object.assign({},r,{name:r.isGroup?(r.data.name||r.name||'Группа'):(ud.displayName||ud.username||r.name||'Пользователь'),email:ud.email||r.email||'',username:ud.username||r.username||'',avatarUrl:r.isGroup?(r.data.avatarDataUrl||''):(ud.avatarUrl||ud.avatarKey||''),role:ud.role||'',data:r.data});});rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});rows.unshift({id:SAVED_CHAT_ID,other:null,name:'Избранное',isSaved:true,data:{}});renderChats(rows);renderPeople(rows);tryOpenNotificationChat();if(activeOther){var active=rows.find(function(r){return r.other===activeOther;});if(active){safeText(el('chatTitle'),active.name);paintAvatar(el('chatAvatar'),active.avatarUrl,active.name);}}}
+  function paintRows(){var rows=chatRows.filter(function(r){return !hiddenChatIds[r.id];}).map(function(r){var ud=Object.assign({},contactProfileCache[r.other]||{},profileCache[r.other]||{});return Object.assign({},r,{name:r.isGroup?(r.data.name||r.name||'Группа'):(ud.displayName||ud.username||r.name||'Пользователь'),email:ud.email||r.email||'',username:ud.username||r.username||'',avatarUrl:r.isGroup?(r.data.avatarDataUrl||''):(ud.avatarUrl||ud.avatarKey||''),role:ud.role||'',mirrorFeaturedReward:ud.mirrorFeaturedReward||null,data:r.data});});rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});rows.unshift({id:SAVED_CHAT_ID,other:null,name:'Избранное',isSaved:true,data:{}});renderChats(rows);renderPeople(rows);tryOpenNotificationChat();if(activeOther){var active=rows.find(function(r){return r.other===activeOther;});if(active){safeText(el('chatTitle'),active.name);paintAvatar(el('chatAvatar'),active.avatarUrl,active.name);if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(el('chatAvatar'),active.mirrorFeaturedReward,el('chatTitle'));}}}
   function watchChats(){
     if(chatsUnsub)chatsUnsub();if(hiddenUnsub)hiddenUnsub();firstChatSnapshot=true;
     hiddenUnsub=db.collection('users').doc(uid).collection('hiddenChats').onSnapshot(function(snap){
@@ -1548,7 +1548,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var list=el('contactsList');if(!list)return;
     var rows=Object.keys(contactIds).map(function(id){
       var p=contactProfileCache[id]||{};
-      return {id:id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:p.avatarUrl||p.avatarKey||'',role:p.role||''};
+      return {id:id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:p.avatarUrl||p.avatarKey||'',role:p.role||'',mirrorFeaturedReward:p.mirrorFeaturedReward||null};
     }).sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
     var peopleCount=el('liniPeopleCount');if(peopleCount)peopleCount.textContent=rows.length+' '+(rows.length===1?'КОНТАКТ':'КОНТАКТОВ');
     if(!rows.length){
@@ -1594,6 +1594,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         paintAvatar(av,r.avatarUrl,r.name);
         av.dataset.liniAvatarSignature=avatarSignature;
       }
+      if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(av,r.mirrorFeaturedReward,name);
       safeText(name,r.name);
       safeText(note,'@'+(r.username||'участник LINI'));
       desired.push(item);
@@ -1713,6 +1714,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         }else paintAvatar(av,r.avatarUrl||r.avatarKey,r.name);
         av.dataset.liniAvatarSignature=avatarSignature;
       }
+      if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(av,r.mirrorFeaturedReward,name);
       safeText(name,r.name||'Пользователь');
       var isTyping=!r.isSaved&&!!r.other&&isChatTyping(r.data,r.other);
       var lastText=r.isSaved?'Твои сохранённые сообщения':((r.data&&r.data.lastMessage)||'Начните разговор');
@@ -8696,6 +8698,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
   if(rarity===4&&name){name.style.color='#d6ad45';name.style.textShadow='0 0 12px #d6ad4544';}
  };
  window.liniApplyPublicRewardStyle=function(dialog,data){window.liniApplyFeaturedRewardStyle(dialog,data);};
+ window.liniApplyCompactRewardStyle=function(avatar,reward,name){if(!avatar)return;avatar.style.border='';avatar.style.boxShadow='';if(name){name.style.color='';name.style.textShadow='';}if(!reward)return;var rarity=Number(reward.rarity||1);if(rarity===2&&name)name.style.color='#579bd5';if(rarity===3){avatar.style.border='2px solid #a78be2';avatar.style.boxShadow='0 0 0 3px #a78be233,0 0 13px #a78be244';}if(rarity===4){avatar.style.border='2px solid #d6ad45';avatar.style.boxShadow='0 0 0 3px #d6ad4533,0 0 16px #d6ad4566';if(name){name.style.color='#d6ad45';name.style.textShadow='0 0 10px #d6ad4544';}}};
  window.liniRenderProfileRewards=function(data){
   window.liniApplyFeaturedRewardStyle(document.getElementById('profile'),data);
   var ids=Array.isArray(data&&data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards:[];
@@ -10223,4 +10226,4 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
 </style>
 <style id="lini-mirror-reward-toast-v1">.lini-mirror-reward-toast{position:fixed;z-index:10020;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #d6ad45;border-radius:17px;background:var(--surface,#fff);color:var(--ink,#222);box-shadow:0 12px 36px #0002;opacity:0;transform:translateY(12px);transition:opacity .22s ease,transform .22s ease;pointer-events:none}.lini-mirror-reward-toast.is-visible{opacity:1;transform:translateY(0)}.lini-mirror-reward-toast b{font-size:13px}.lini-mirror-reward-toast span{font-size:11px;color:var(--muted)}</style>
 
-<style id="lini-mirror-equipped-reward-style-v1">.profile-avatar-wrap[data-lini-reward]:after{content:attr(data-lini-reward);position:absolute;right:2px;top:0;z-index:3;width:25px;height:25px;display:grid;place-items:center;border:2px solid var(--paper);border-radius:50%;background:var(--surface);color:var(--ink);font-size:12px;box-shadow:0 3px 10px #0002}.profile-avatar-wrap{position:relative}.lini-person-head .lini-person-avatar-wrap{position:relative;display:block;flex:none;gap:0;margin:0}.lini-person-head .avatar{transition:border .2s,box-shadow .2s}.lini-person-name{transition:color .2s,text-shadow .2s}</style>
+<style id="lini-mirror-equipped-reward-style-v1">.profile-avatar-wrap[data-lini-reward]:after{content:attr(data-lini-reward);position:absolute;right:2px;top:0;z-index:3;width:25px;height:25px;display:grid;place-items:center;border:2px solid var(--paper);border-radius:50%;background:var(--surface);color:var(--ink);font-size:12px;box-shadow:0 3px 10px #0002}.profile-avatar-wrap{position:relative}#headerProfileAvatar{cursor:pointer;-webkit-appearance:none;appearance:none;padding:0;outline-offset:4px}#headerProfileAvatar:focus-visible{outline:2px solid var(--lime)}.lini-person-head .lini-person-avatar-wrap{position:relative;display:block;flex:none;gap:0;margin:0}.lini-person-head .avatar{transition:border .2s,box-shadow .2s}.lini-person-name{transition:color .2s,text-shadow .2s}</style>
