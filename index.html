@@ -7618,17 +7618,35 @@ window.liniSendVideoFile=async function(file,picker,trim){
 @media(min-width:520px){.lini-media-backdrop{align-items:center;padding:18px}.lini-media-panel{border-radius:27px;height:min(82dvh,760px)}}
 @media(prefers-reduced-motion:reduce){.lini-media-backdrop,.lini-media-panel{transition:none}}
 </style>
+<style id="lini-chat-media-theme-scroll-fix-v2">
+.lini-media-panel{background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--line)!important;color-scheme:inherit}
+.lini-media-panel .lini-media-title,.lini-media-panel .lini-media-row,.lini-media-panel .lini-media-link{color:var(--ink)}
+.lini-media-panel .lini-media-subtitle,.lini-media-panel .lini-media-empty,.lini-media-panel .lini-media-row-main small{color:var(--muted)}
+.lini-media-panel .lini-media-close{background:var(--surface,var(--line));color:var(--ink)}
+.lini-media-panel .lini-media-tab{background:var(--surface,var(--paper));border-color:var(--line);color:var(--muted)}
+.lini-media-panel .lini-media-tab.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.lini-media-content{display:block!important;flex:1 1 0!important;min-height:0!important;height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;overflow-anchor:none}
+.lini-media-grid{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.lini-media-panel .lini-media-row audio{max-width:100%}
+#liniChatOptions .lini-media-panel{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+</style>
+
 <script id="lini-media-hub-script">
 (function(){
   var overlay=null,content=null,tabs=null,currentType='photos',mediaItems=[];
   var labels={photos:'Фото',videos:'Видео',circles:'Кружки',audio:'Голосовые',files:'Файлы',links:'Ссылки'};
+  function applyLiniTheme(target){
+    var root=document.querySelector('.app')||document.body,cs=getComputedStyle(root);
+    ['--paper','--ink','--muted','--line','--lime','--surface','--field','--sheet','--navbg'].forEach(function(key){var value=cs.getPropertyValue(key);if(value)target.style.setProperty(key,value.trim());});
+    target.style.colorScheme=cs.colorScheme||'light';
+  }
   function mediaUrl(m){return m.imageUrl||m.videoUrl||m.audioUrl||'';}
   function closePreview(){var p=document.querySelector('.lini-media-preview');if(p){var v=p.querySelector('video');if(v)v.pause();p.remove();}}
   function openPreview(item){
-    closePreview();var p=document.createElement('div');p.className='lini-media-preview'+(item.kind==='video'?' is-compact':'');
+    closePreview();var p=document.createElement('div');p.className='lini-media-preview'+(['video','videos','circles'].indexOf(item.kind)>=0?' is-compact':'');
     var close=document.createElement('button');close.type='button';close.className='lini-video-preview-close';close.textContent='×';close.setAttribute('aria-label','Закрыть');close.onclick=closePreview;p.appendChild(close);
     var node;
-    if(item.kind==='photo'){node=document.createElement('img');node.src=item.url;node.alt='Фотография';p.appendChild(node);}
+    if(item.kind==='photo'||item.kind==='photos'){node=document.createElement('img');node.src=item.url;node.alt='Фотография';node.addEventListener('error',function(){node.alt='Не удалось загрузить фотографию';});p.appendChild(node);}
     else if(item.kind==='audio'){node=document.createElement('audio');node.controls=true;node.autoplay=true;node.src=item.url;node.style.width='100%';p.appendChild(node);}
     else{
       var stage=document.createElement('div');stage.className='lini-video-preview-stage';
@@ -7765,6 +7783,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
   function ensureOverlay(){
     if(overlay)return;
     overlay=document.createElement('div');overlay.className='lini-media-backdrop';overlay.innerHTML='<section class="lini-media-panel" role="dialog" aria-modal="true" aria-label="Медиа и файлы"><div class="lini-media-grabber"></div><header class="lini-media-head"><div><div class="lini-media-title">Медиа и файлы</div><div class="lini-media-subtitle">Все вложения этого чата</div></div><button class="lini-media-close" type="button" aria-label="Закрыть">×</button></header><nav class="lini-media-tabs"></nav><div class="lini-media-content"></div></section>';
+    var mediaPanel=overlay.querySelector('.lini-media-panel');applyLiniTheme(mediaPanel);
     tabs=overlay.querySelector('.lini-media-tabs');content=overlay.querySelector('.lini-media-content');
     Object.keys(labels).forEach(function(type){var b=document.createElement('button');b.type='button';b.className='lini-media-tab';b.dataset.type=type;b.textContent=labels[type];b.addEventListener('click',function(){showTab(type);});tabs.appendChild(b);});
     overlay.querySelector('.lini-media-close').addEventListener('click',closeOverlay);
@@ -7803,7 +7822,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
     var old=document.getElementById('liniChatOptions');if(old)old.remove();
     var group=!!(window.liniActiveChatIsGroup&&window.liniActiveChatIsGroup());
     var back=document.createElement('div');back.id='liniChatOptions';back.className='lini-media-backdrop';back.style.zIndex='185';back.style.alignItems='flex-end';
-    var panel=document.createElement('section');panel.className='lini-media-panel';panel.style.height='auto';panel.style.maxHeight='60dvh';panel.style.paddingBottom='calc(18px + env(safe-area-inset-bottom))';
+    var panel=document.createElement('section');panel.className='lini-media-panel';applyLiniTheme(panel);panel.style.height='auto';panel.style.maxHeight='60dvh';panel.style.paddingBottom='calc(18px + env(safe-area-inset-bottom))';
     var title=document.createElement('div');title.className='lini-media-title';title.textContent='Настройки чата';panel.append(title);
     function option(label,action){var b=document.createElement('button');b.type='button';b.className='lini-media-tab';b.style.width='100%';b.style.textAlign='left';b.style.marginTop='9px';b.style.padding='14px';b.textContent=label;b.onclick=function(){back.remove();action();};panel.appendChild(b);}
     option('Медиа и файлы',function(){window.liniShowChatMedia();});
