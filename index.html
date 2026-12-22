@@ -8541,14 +8541,15 @@ window.liniSendVideoFile=async function(file,picker,trim){
  }
  function paintFavoriteWords(rows){
   var host=document.getElementById('mirrorFavoriteWords');if(!host)return;
-  var stop=('это этот эта эти тот та те тут там где когда тогда если чтобы что как так же ли бы в во на над под за из от до по о об с со к ко у для при без не ни но а и или да ну вот уже еще ещё очень просто тоже только такой такая такие который которая которые меня мне мной мной тебя тебе тобой его ее её ей им мы вы они он она оно их наш ваша мой твой свой себя кто кого чего чем где-то потому поэтому пока хотя даже ведь можно нужно надо был была были быть есть нет все всё весь вся всея мой моя мои твои твоя твои').split(/\s+/);
+  var stop=('это этот эта эти тот та те тут там где когда тогда если чтобы что как так же ли бы в во на над под за из от до по о об с со к ко у для при без не ни но а и или да ну вот уже еще ещё очень просто тоже только такой такая такие который которая которые меня мне мной тебя тебе тобой его ее её ей им мы вы они он она оно их наш наша наше наши ваша ваш ваше ваши мой моя мое моё мои твой твоя твое твоё твои свой своя свое своё свои себя кто кого чего чем потому поэтому пока хотя даже ведь можно нужно надо был была были быть есть нет все всё весь вся всея').split(/\s+/);
   var ignored=new Set(stop),counts=Object.create(null);
   (rows||[]).forEach(function(m){
    if(!m||typeof m!=='object')return;
-   var value=typeof m.text==='string'?m.text:(typeof m.message==='string'?m.message:(typeof m.content==='string'?m.content:''));
-   if(!value)return;
-   var words=value.toLocaleLowerCase('ru-RU').match(/[а-яёa-z]{3,}/gi)||[];
-   words.forEach(function(word){word=word.toLocaleLowerCase('ru-RU');if(!ignored.has(word))counts[word]=(counts[word]||0)+1;});
+   if(m.type&&m.type!=='text')return;
+   var value=typeof m.text==='string'?m.text:'';
+   if(!value||value==='__LINI_DELETED_FOR_EVERYONE__')return;
+   var words=value.toLocaleLowerCase('ru-RU').match(/[а-яё]{3,}/g)||[];
+   words.forEach(function(word){if(!ignored.has(word))counts[word]=(counts[word]||0)+1;});
   });
   var ranked=Object.keys(counts).map(function(word){return {word:word,count:counts[word]};}).sort(function(a,b){return b.count-a.count||a.word.localeCompare(b.word,'ru');}).slice(0,5);
   host.innerHTML='';
