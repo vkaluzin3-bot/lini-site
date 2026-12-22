@@ -396,6 +396,17 @@ html.lini-auth-pending body{background:#111512!important}html.lini-auth-pending 
 .lini-person-action{width:100%;min-height:49px;display:flex;align-items:center;gap:12px;border:0;border-radius:15px;background:transparent;color:var(--ink);padding:0 10px;text-align:left;font-size:13px;font-weight:600}
 .lini-person-action:active{background:#e5eae2}
 .lini-person-action .action-icon{width:32px;height:32px;border-radius:11px;background:#e5eae2;display:grid;place-items:center;color:#718365}
+/* Public-profile rewards action: keep native button styling from turning it white. */
+.lini-person-action.lini-person-rewards-trigger{
+ -webkit-appearance:none!important;appearance:none!important;
+ background:transparent!important;background-color:transparent!important;background-image:none!important;
+ color:var(--ink)!important;border:0!important;box-shadow:none!important;
+}
+.lini-person-action.lini-person-rewards-trigger .action-icon{
+ background:color-mix(in srgb,var(--muted) 12%,transparent)!important;
+ color:var(--ink)!important;
+}
+.lini-person-action.lini-person-rewards-trigger:active{background:var(--surface,transparent)!important}
 .lini-person-action.danger{color:#b65d56}
 .lini-person-action.danger .action-icon{background:#f2e5e1;color:#b65d56}
 .lini-dialog-note{font-size:10px;line-height:1.45;color:var(--muted);padding:10px 4px 0}
@@ -8673,7 +8684,8 @@ window.liniSendVideoFile=async function(file,picker,trim){
  window.liniOpenRewardsSheet=function(data,title){
   var old=document.getElementById('liniRewardsSheet');if(old)old.remove();
   data=data||{};var ids=Array.isArray(data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards:[];
-  var unlocked=awards.filter(function(a){return ids.indexOf(a.id)>=0;}).reverse();
+  var featuredId=data.mirrorFeaturedReward&&data.mirrorFeaturedReward.id;
+  var unlocked=awards.filter(function(a){return ids.indexOf(a.id)>=0&&a.id!==featuredId;}).reverse();
   var overlay=document.createElement('div');overlay.className='lini-rewards-sheet-backdrop';overlay.id='liniRewardsSheet';
   /* The sheet is mounted on body, so copy the active app theme tokens onto it. */
   var themeRoot=document.querySelector('.app');if(themeRoot){var themeStyle=getComputedStyle(themeRoot);['--paper','--ink','--muted','--line','--lime','--surface','--sheet'].forEach(function(token){var value=themeStyle.getPropertyValue(token);if(value)overlay.style.setProperty(token,value.trim());});}
