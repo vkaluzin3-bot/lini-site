@@ -8507,9 +8507,10 @@ window.liniSendVideoFile=async function(file,picker,trim){
   return wrap.outerHTML;
  };
  async function syncUnlockedRewards(stats){
-  if(!uid||!db)return;
+  var firebase=window.firebase,auth=firebase&&firebase.auth&&firebase.auth(),db=firebase&&firebase.firestore&&firebase.firestore(),user=auth&&auth.currentUser;
+  if(!user||!db)return;
   var earned=awards.filter(function(a){return Number(stats[a.metric]||0)>=a.goal;});
-  var ref=db.collection('users').doc(uid);
+  var ref=db.collection('users').doc(user.uid);
   try{
    var result=await db.runTransaction(async function(tx){
     var snap=await tx.get(ref),data=snap.exists?snap.data()||{}:{};
