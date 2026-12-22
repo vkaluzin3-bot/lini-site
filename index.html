@@ -7454,7 +7454,7 @@ window.liniOpenVideoTrim=function(file,picker){
   panel.innerHTML='<div class="lini-video-trim-grabber"></div><header class="lini-video-trim-head"><div><div class="lini-video-trim-title">Обрезка видео</div><div class="lini-video-trim-sub">Выбери фрагмент для отправки</div></div><button type="button" class="lini-video-trim-close" aria-label="Закрыть">×</button></header>';
   video.className='lini-video-trim-preview';video.src=localUrl;video.controls=true;video.playsInline=true;video.preload='metadata';video.muted=true;
   panel.appendChild(video);
-  var duration=0,start=0,end=0,range=document.createElement('div');range.className='lini-video-trim-range';
+  var duration=0,start=0,end=0,canTrim=false,range=document.createElement('div');range.className='lini-video-trim-range';
   var startLabel=document.createElement('label'),endLabel=document.createElement('label'),startInput=document.createElement('input'),endInput=document.createElement('input');
   startLabel.className=endLabel.className='lini-video-trim-label';
   startInput.type=endInput.type='range';startInput.min=endInput.min='0';startInput.step=endInput.step='0.1';startInput.className=endInput.className='lini-video-trim-slider';
@@ -7462,7 +7462,7 @@ window.liniOpenVideoTrim=function(file,picker){
   var infoStart=document.createElement('span'),infoEnd=document.createElement('span'),infoDuration=document.createElement('b');info.append(infoStart,infoDuration,infoEnd);
   startLabel.textContent='Начало';endLabel.textContent='Конец';
   range.append(startLabel,startInput,endLabel,endInput,info);panel.appendChild(range);
-  var hint=document.createElement('div');hint.className='lini-video-trim-hint';hint.textContent='Оригинал не изменится. В чат отправится выбранный отрезок.';panel.appendChild(hint);
+  var hint=document.createElement('div');hint.className='lini-video-trim-hint';hint.textContent='Сначала загрузится исходный файл, затем LINI обрежет его до выбранного фрагмента. Оригинал в галерее не меняется.';panel.appendChild(hint);
   var actions=document.createElement('div');actions.className='lini-video-trim-actions';
   var cancel=document.createElement('button');cancel.type='button';cancel.className='lini-video-trim-cancel';cancel.textContent='Отмена';
   var send=document.createElement('button');send.type='button';send.className='lini-video-trim-send';send.textContent='Отправить видео';actions.append(cancel,send);panel.appendChild(actions);back.appendChild(panel);
@@ -7476,14 +7476,14 @@ window.liniOpenVideoTrim=function(file,picker){
     if(video.currentTime<start||video.currentTime>end)try{video.currentTime=start;}catch(e){}
   }
   video.addEventListener('loadedmetadata',function(){
-    duration=Number.isFinite(video.duration)?video.duration:0;
-    if(!duration||duration>3600){hint.textContent='Не удалось определить длительность видео. Можно отправить оригинал.';duration=duration||1;}
+    duration=Number.isFinite(video.duration)?video.duration:0;canTrim=duration>0&&duration<=3600;
+    if(!canTrim){hint.textContent='Не удалось безопасно определить длительность. Видео отправится целиком.';duration=Math.max(.2,duration||1);}
     startInput.max=endInput.max=String(duration);startInput.value='0';endInput.value=String(duration);sync();
-    if(duration>0&&duration<=3600)send.textContent='Отправить · '+liniFormatVideoTime(duration);
+    if(canTrim)send.textContent='Отправить · '+liniFormatVideoTime(duration);
   },{once:true});
   startInput.addEventListener('input',sync);endInput.addEventListener('input',sync);
   video.addEventListener('timeupdate',function(){if(video.currentTime>=end&& !video.paused){video.pause();video.currentTime=start;}});
-  function submit(){var selected={start:Math.round(start*10)/10,end:Math.round(end*10)/10,duration:Math.round((end-start)*10)/10};close();window.liniSendVideoFile(file,picker,selected);}
+  function submit(){var selected=canTrim?{start:Math.round(start*10)/10,end:Math.round(end*10)/10,duration:Math.round((end-start)*10)/10}:null;close();window.liniSendVideoFile(file,picker,selected);}
   send.addEventListener('click',submit);cancel.addEventListener('click',close);panel.querySelector('.lini-video-trim-close').addEventListener('click',close);back.addEventListener('click',function(e){if(e.target===back)close();});
   document.body.appendChild(back);requestAnimationFrame(function(){back.classList.add('is-open');});
 };
@@ -7499,14 +7499,14 @@ window.liniSendVideoFile=async function(file,picker,trim){
   status.className='lini-video-upload-status';status.textContent='Подготовка видео · 0%';
   progressTrack.className='lini-video-upload-track';progressFill.className='lini-video-upload-fill';progressTrack.appendChild(progressFill);
   preview.append(video,status,progressTrack);document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
-  var duration=trim&&trim.duration?trim.duration:0;
+  var duration=trim&&trim.duration?trim.duration:0,uploadStarted=Date.now();
   if(!duration)try{duration=await new Promise(function(resolve){video.onloadedmetadata=function(){resolve(Number.isFinite(video.duration)?video.duration:0);};video.onerror=function(){resolve(0);};setTimeout(function(){resolve(0);},3500);});}catch(e){}
   try{
     if(typeof window.liniUploadCloudinaryMedia!=='function')throw new Error('Сервис отправки медиа пока недоступен.');
     status.textContent='Загружаем видео · 0%';
     var uploadedUrl=await window.liniUploadCloudinaryMedia(file,file.name||'lini-video.mp4','video',function(loaded,total){
-      var pct=Math.max(0,Math.min(100,Math.round(loaded/total*100))),mb=(loaded/1048576).toFixed(1),totalMb=(total/1048576).toFixed(1);
-      status.textContent='Загрузка · '+pct+'% · '+mb+' из '+totalMb+' МБ';progressFill.style.width=pct+'%';
+      var pct=Math.max(0,Math.min(100,Math.round(loaded/total*100))),mb=(loaded/1048576).toFixed(1),totalMb=(total/1048576).toFixed(1),elapsed=Math.max(.25,(Date.now()-uploadStarted)/1000),speed=loaded/1048576/elapsed,remaining=speed>0?(total-loaded)/1048576/speed:0;
+      status.textContent='Загрузка · '+pct+'% · '+mb+' из '+totalMb+' МБ · '+speed.toFixed(1)+' МБ/с'+(remaining>1?' · ~'+Math.ceil(remaining)+' с':'');progressFill.style.width=pct+'%';
     },600000);
     var url=trim&&trim.end>trim.start?liniTrimVideoUrl(uploadedUrl,trim.start,trim.end):uploadedUrl;
     var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
