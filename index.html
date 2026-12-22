@@ -2727,7 +2727,20 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     }, {passive:false});
   }
   if(box){
-    var observer = new MutationObserver(scrollLatest);
+    /* Newer messages appended at the bottom may follow the conversation.
+       Older history is prepended at the top and must never force a jump
+       back to the latest message (especially during search navigation). */
+    var observer = new MutationObserver(function(records){
+      if(box.dataset.liniNavigatingSearch==='1')return;
+      var appendedAtBottom=false;
+      records.forEach(function(record){
+        if(record.target!==box)return;
+        Array.prototype.forEach.call(record.addedNodes,function(node){
+          if(node&&node.nodeType===1&&node.classList&&node.classList.contains('bubble')&&!node.nextSibling)appendedAtBottom=true;
+        });
+      });
+      if(appendedAtBottom)scrollLatest();
+    });
     observer.observe(box, {childList:true});
   }
 })();
@@ -4766,7 +4779,7 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
         var button=document.createElement('button');button.type='button';button.className='lini-message-search-result';
         var meta=document.createElement('small');meta.textContent=(b.classList.contains('mine')?'Вы':'Собеседник')+' · '+(b.querySelector('small')?.textContent||'');
         var body=document.createElement('span');body.textContent=(b.innerText||'').replace(/\s*(сейчас|\d{1,2}:\d{2})\s*$/,'').trim();
-        button.append(meta,body);button.onclick=function(){var box=document.getElementById('messages');input.blur();ui.wrap.remove();if(!box||!box.contains(b))return;function jumpToResult(){if(!box.contains(b))return;var boxRect=box.getBoundingClientRect(),bubbleRect=b.getBoundingClientRect();var targetTop=box.scrollTop+(bubbleRect.top-boxRect.top)-(box.clientHeight-b.offsetHeight)/2;var maxTop=Math.max(0,box.scrollHeight-box.clientHeight);box.scrollTo({top:Math.min(maxTop,Math.max(0,targetTop)),behavior:'smooth'});b.classList.remove('reply-target-flash');void b.offsetWidth;b.classList.add('reply-target-flash');setTimeout(function(){b.classList.remove('reply-target-flash');},1400);}setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(jumpToResult);});},260);};results.appendChild(button);
+        button.append(meta,body);button.onclick=function(){var box=document.getElementById('messages');input.blur();ui.wrap.remove();if(!box||!box.contains(b))return;box.dataset.liniNavigatingSearch='1';function jumpToResult(){if(!box.contains(b)){delete box.dataset.liniNavigatingSearch;return;}var boxRect=box.getBoundingClientRect(),bubbleRect=b.getBoundingClientRect();var targetTop=box.scrollTop+(bubbleRect.top-boxRect.top)-(box.clientHeight-b.offsetHeight)/2;var maxTop=Math.max(0,box.scrollHeight-box.clientHeight);box.scrollTo({top:Math.min(maxTop,Math.max(0,targetTop)),behavior:'smooth'});b.classList.remove('reply-target-flash');void b.offsetWidth;b.classList.add('reply-target-flash');setTimeout(function(){b.classList.remove('reply-target-flash');},1400);setTimeout(function(){delete box.dataset.liniNavigatingSearch;},1100);}setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(jumpToResult);});},180);};results.appendChild(button);
       });
     }
     input.addEventListener('input',run);run();setTimeout(function(){input.focus();},80);
