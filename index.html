@@ -4798,12 +4798,16 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
     var grabber=document.createElement('div');grabber.className='lini-wallpaper-grabber';grabber.setAttribute('aria-hidden','true');
     ui.panel.insertBefore(grabber,ui.panel.firstChild);
     var startY=0,lastY=0,dragging=false;
-    grabber.addEventListener('touchstart',function(e){
+    /* The whole sheet header is a drag area; the visible grabber stays the same size. */
+    ui.panel.addEventListener('touchstart',function(e){
       if(!e.touches||e.touches.length!==1)return;
-      startY=e.touches[0].clientY;lastY=startY;dragging=true;
+      var touch=e.touches[0],rect=ui.panel.getBoundingClientRect();
+      if(touch.clientY>rect.top+64)return;
+      if(e.target&&e.target.closest&&e.target.closest('.lini-tool-close'))return;
+      startY=touch.clientY;lastY=startY;dragging=true;
       ui.panel.style.transition='none';
     },{passive:true});
-    grabber.addEventListener('touchmove',function(e){
+    ui.panel.addEventListener('touchmove',function(e){
       if(!dragging||!e.touches||e.touches.length!==1)return;
       lastY=e.touches[0].clientY;
       var dy=Math.max(0,lastY-startY);
@@ -4825,8 +4829,8 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
         setTimeout(function(){ui.panel.style.transition='';},280);
       }
     }
-    grabber.addEventListener('touchend',function(){finishWallpaperSwipe(false);},{passive:true});
-    grabber.addEventListener('touchcancel',function(){finishWallpaperSwipe(true);},{passive:true});
+    ui.panel.addEventListener('touchend',function(){finishWallpaperSwipe(false);},{passive:true});
+    ui.panel.addEventListener('touchcancel',function(){finishWallpaperSwipe(true);},{passive:true});
     var current='default';try{current=localStorage.getItem('lini-wallpaper-'+window.liniActiveChatId)||'default';}catch(e){}
     choices.forEach(function(item){
       var b=document.createElement('button');b.type='button';b.className='lini-wallpaper-choice';b.dataset.wallpaper=item[0];b.setAttribute('aria-pressed',String(current===item[0]));if(current===item[0])b.classList.add('is-selected');
