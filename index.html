@@ -1597,7 +1597,19 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     panel.append(info);
     var memberCard=document.createElement('section');memberCard.className='lini-group-settings-card';
     var memberHead=document.createElement('div');memberHead.className='lini-group-settings-card-head';var memberStrong=document.createElement('b');safeText(memberStrong,'УЧАСТНИКИ');var memberCount=document.createElement('span');safeText(memberCount,String(members.length));memberHead.append(memberStrong,memberCount);memberCard.append(memberHead);
-    var list=document.createElement('div');list.className='lini-group-settings-members';safeText(list,'Загружаем участников…');memberCard.append(list);panel.append(memberCard);
+    var list=document.createElement('div');list.className='lini-group-settings-members';safeText(list,'Загружаем участников…');memberCard.append(list);
+    var addMembersButton=null,addMembersPanel=null;
+    if(isAdmin){
+      addMembersButton=document.createElement('button');addMembersButton.type='button';addMembersButton.className='lini-group-submit';addMembersButton.style.cssText='width:100%;margin-top:12px;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;';safeText(addMembersButton,'＋ Добавить участников');
+      addMembersPanel=document.createElement('div');addMembersPanel.className='lini-group-settings-members';addMembersPanel.hidden=true;addMembersPanel.style.marginTop='10px';
+      addMembersButton.addEventListener('click',function(){
+        addMembersPanel.hidden=!addMembersPanel.hidden;
+        if(!addMembersPanel.hidden)renderAvailableGroupContacts();
+        safeText(addMembersButton,addMembersPanel.hidden?'＋ Добавить участников':'Скрыть список');
+      });
+      memberCard.append(addMembersButton,addMembersPanel);
+    }
+    panel.append(memberCard);
     var footer=document.createElement('div');footer.className='lini-group-settings-footer';footer.style.display='flex';footer.style.flexDirection='column';footer.style.gap='9px';
     var exitGroup=document.createElement('button');exitGroup.type='button';exitGroup.className='lini-group-submit lini-group-settings-danger';exitGroup.style.cssText='width:100%;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;';safeText(exitGroup,'Выйти из группы');
     var deleteGroup=null;
@@ -1686,15 +1698,54 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(!overlay.isConnected)return;
     list.innerHTML='';
     members.forEach(function(id,index){var person=profiles[index]&&profiles[index].exists?profiles[index].data()||{}:(id===uid?(window.liniCurrentProfileData||{}):{}),personName=person.displayName||person.username||(id===uid?'Вы':'Участник'),row=document.createElement('div');row.className='lini-group-settings-member';var avatar=document.createElement('span');avatar.className='avatar a1';paintAvatar(avatar,person.avatarUrl||person.avatarKey,personName);var copy=document.createElement('span');var nm=document.createElement('b');safeText(nm,personName);var sub=document.createElement('small');safeText(sub,id===data.createdBy?'Создатель группы':(id===uid?'Ваш аккаунт':'Участник'));copy.append(nm,sub);row.append(avatar,copy);list.appendChild(row);});
+    function renderAvailableGroupContacts(){
+      if(!addMembersPanel)return;
+      addMembersPanel.innerHTML='';
+      var available=Object.keys(contactIds).filter(function(id){return !!contactIds[id]&&members.indexOf(id)===-1;});
+      available.sort(function(a,b){var pa=contactProfileCache[a]||profileCache[a]||{},pb=contactProfileCache[b]||profileCache[b]||{};return String(pa.displayName||pa.username||'').localeCompare(String(pb.displayName||pb.username||''),'ru');});
+      if(!available.length){var empty=document.createElement('div');empty.className='lini-group-settings-readonly';safeText(empty,'Нет контактов, которых ещё нет в этой группе.');addMembersPanel.appendChild(empty);return;}
+      available.forEach(function(targetUid){
+        var person=contactProfileCache[targetUid]||profileCache[targetUid]||{},personName=person.displayName||person.username||'Участник';
+        var row=document.createElement('div');row.className='lini-group-settings-member';
+        var avatar=document.createElement('span');avatar.className='avatar a1';paintAvatar(avatar,person.avatarUrl||person.avatarKey,personName);
+        var copy=document.createElement('span');var nm=document.createElement('b');safeText(nm,personName);var sub=document.createElement('small');safeText(sub,person.username?'@'+person.username:'Контакт');copy.append(nm,sub);
+        var inviteButton=document.createElement('button');inviteButton.type='button';inviteButton.className='lini-group-submit';inviteButton.style.cssText='margin-left:auto;padding:8px 11px;white-space:nowrap;';safeText(inviteButton,'Пригласить');
+        inviteButton.addEventListener('click',async function(){
+          inviteButton.disabled=true;safeText(inviteButton,'Отправляем…');
+          try{
+            var fresh=await db.collection('chats').doc(chatId).get();
+            if(!fresh.exists||((fresh.data()||{}).createdBy!==uid))throw new Error('Только создатель группы может приглашать участников.');
+            var latest=fresh.data()||{};
+            if((latest.participants||[]).indexOf(targetUid)!==-1)throw new Error('Этот пользователь уже состоит в группе.');
+            var profile=window.liniCurrentProfileData||{};
+            await db.collection('users').doc(targetUid).collection('groupInvites').doc(chatId).set({
+              from:uid,to:targetUid,fromName:profile.displayName||profile.username||'Пользователь',
+              groupName:latest.name||data.name||'Группа',status:'pending',
+              createdAt:firebase.firestore.FieldValue.serverTimestamp()
+            });
+            members=latest.participants||members;
+            safeText(inviteButton,'Приглашено');
+            inviteButton.disabled=true;
+          }catch(err){
+            inviteButton.disabled=false;safeText(inviteButton,'Повторить');
+            liniShowGroupNotice('Не удалось пригласить участника',err.message||'Проверь настройки приватности и попробуй снова.',true);
+          }
+        });
+        row.append(avatar,copy,inviteButton);addMembersPanel.appendChild(row);
+      });
+    }
   };
   function updateMessageReceipts(force){
-    if(!activeOther)return;
-    /* Always refresh live receipt nodes. A bubble can be rebuilt while the
-       receipt cache stays unchanged; skipping by signature left the new node empty. */
+    /* Recreate the receipt element if another render path replaced the bubble
+       metadata but left the outgoing message in the DOM. */
     lastMessageReceiptSignature=String(activeChatId||'')+'|'+(activeReceiptCache.deliveredMs||0)+'|'+(activeReceiptCache.readMs||0);
     document.querySelectorAll('#messages .bubble.mine[data-created-at-ms]').forEach(function(b){
-      var status=b.querySelector('.message-status');
-      if(status)applyReceiptStatus(status,Number(b.dataset.createdAtMs||0),activeReceiptCache);
+      if(b.dataset.chatId&&activeChatId&&b.dataset.chatId!==activeChatId)return;
+      var small=b.querySelector(':scope > small');
+      if(!small)return;
+      var status=small.querySelector('.message-status');
+      if(!status){status=document.createElement('span');status.className='message-status';small.appendChild(status);}
+      applyReceiptStatus(status,Number(b.dataset.createdAtMs||0),activeReceiptCache);
     });
   }
   function pinnedMessageCacheKey(chatId){return 'lini-pinned-message-v1:'+uid+':'+chatId;}
