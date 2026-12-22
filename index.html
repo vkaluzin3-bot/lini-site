@@ -1118,7 +1118,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var age=Date.now()-ms;
     return age>=-60000&&age<TYPING_LEASE_MS;
   }
-  function isUserOnline(userId,profile){
+  function getPeerPresenceProfile(userId){var primary=profileCache[userId]||{},contact=contactProfileCache[userId]||{};return presenceLastSeenMillis(contact)>presenceLastSeenMillis(primary)?contact:primary;}
+    function isUserOnline(userId,profile){
     if(!userId||profileServerConfirmed[userId]!==true||!profile)return false;
     var sessions=profile.presenceSessions||{},now=Date.now(),online=false;
     Object.keys(sessions).some(function(id){
@@ -1229,7 +1230,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function renderChatListPresence(){
     var rows=document.querySelectorAll('#chatList .chat[data-presence-uid]');
     rows.forEach(function(row){
-      var other=row.dataset.presenceUid,profile=profileCache[other]||contactProfileCache[other]||{};
+      var other=row.dataset.presenceUid,profile=getPeerPresenceProfile(other);
       row.classList.toggle('chat-is-online',isUserOnline(other,profile));
     });
   }
@@ -1241,7 +1242,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var typing=isChatTyping(activeChatState,activeOther);
     if(typing){node.textContent='печатает';node.classList.remove('is-online');node.classList.add('is-typing');return;}
     node.classList.remove('is-typing');
-    var profile=profileCache[activeOther]||contactProfileCache[activeOther]||{},ms=presenceLastSeenMillis(profile);
+    var profile=getPeerPresenceProfile(activeOther),ms=presenceLastSeenMillis(profile);
     var online=isUserOnline(activeOther,profile);
     node.textContent=online?'в сети':(ms?'был(а) недавно':'не в сети');
     node.classList.toggle('is-online',online);
