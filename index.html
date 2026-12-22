@@ -8412,7 +8412,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
  function typeOf(m){
   var t=String(m&&m.type||'').toLowerCase();
   if(['voice','audio','voicemessage','voice_message'].indexOf(t)>=0||m.audioUrl||m.voiceUrl)return 'voice';
-  if(['videonote','circle','video_note'].indexOf(t)>=0||m.videoNoteUrl)return 'circle';
+  if(['videonote','circle','video_note'].indexOf(t)>=0||m.videoNoteUrl||m.isVideoNote===true||m.videoNote===true||m.kind==='circle')return 'circle';
   if(t==='video'||m.videoUrl)return 'video';
   if(t==='image'||m.imageUrl||Array.isArray(m.images)&&m.images.length)return 'photo';
   return 'other';
@@ -8431,28 +8431,28 @@ window.liniSendVideoFile=async function(file,picker,trim){
  }
  var awards=[
   {id:'first',cat:'Общение',icon:'✉',name:'Первое слово',desc:'Отправь своё первое сообщение.',metric:'sent',goal:1,rarity:1},
-  {id:'100',cat:'Общение',icon:'💬',name:'Есть о чём сказать',desc:'Отправь 500 сообщений.',metric:'sent',goal:500,rarity:1},
-  {id:'500',cat:'Общение',icon:'✧',name:'Разговор разогнался',desc:'Отправь 2 500 сообщений.',metric:'sent',goal:2500,rarity:2},
-  {id:'1000',cat:'Общение',icon:'✦',name:'Говорун',desc:'Отправь 7 500 сообщений.',metric:'sent',goal:7500,rarity:3},
-  {id:'10000',cat:'Общение',icon:'♛',name:'Легенда переписки',desc:'Отправь 50 000 сообщений.',metric:'sent',goal:50000,rarity:4},
-  {id:'days7',cat:'Активность',icon:'☀',name:'Вошло в привычку',desc:'Будь активен в 14 разных дней.',metric:'activeDays',goal:14,rarity:1},
-  {id:'days30',cat:'Активность',icon:'◷',name:'Постоянство',desc:'Будь активен в 60 разных дней.',metric:'activeDays',goal:60,rarity:2},
-  {id:'days100',cat:'Активность',icon:'✧',name:'Своя атмосфера',desc:'Будь активен в 180 разных дней.',metric:'activeDays',goal:180,rarity:3},
-  {id:'streak3',cat:'Активность',icon:'🔥',name:'На связи',desc:'Будь активен 7 дней подряд.',metric:'bestStreak',goal:7,rarity:1},
-  {id:'streak7',cat:'Активность',icon:'🔥',name:'Неделя вместе',desc:'Будь активен 21 день подряд.',metric:'bestStreak',goal:21,rarity:3},
-  {id:'streak30',cat:'Активность',icon:'♨',name:'Железная привычка',desc:'Будь активен 60 дней подряд.',metric:'bestStreak',goal:60,rarity:4},
-  {id:'early',cat:'Активность',icon:'🌅',name:'Ранняя пташка',desc:'Отправь 100 сообщений с 05:00 до 08:00.',metric:'early',goal:100,rarity:2},
-  {id:'night',cat:'Активность',icon:'☾',name:'Ночная сова',desc:'Отправь 100 сообщений с 00:00 до 05:00.',metric:'night',goal:100,rarity:2},
-  {id:'photo1',cat:'Медиа',icon:'▧',name:'Первый кадр',desc:'Отправь 5 фотографий.',metric:'photos',goal:5,rarity:1},
-  {id:'photo10',cat:'Медиа',icon:'▤',name:'Своя фотоколлекция',desc:'Отправь 50 фотографий.',metric:'photos',goal:50,rarity:2},
-  {id:'photo100',cat:'Медиа',icon:'▣',name:'Фотограф',desc:'Отправь 500 фотографий.',metric:'photos',goal:500,rarity:3},
-  {id:'video1',cat:'Медиа',icon:'▶',name:'Мотор, снято!',desc:'Отправь 5 видео.',metric:'videos',goal:5,rarity:1},
-  {id:'video25',cat:'Медиа',icon:'▣',name:'Кинооператор',desc:'Отправь 150 видео.',metric:'videos',goal:150,rarity:3},
-  {id:'circle1',cat:'Медиа',icon:'◉',name:'Кружочек',desc:'Отправь 5 видеосообщений.',metric:'circles',goal:5,rarity:1},
-  {id:'circle25',cat:'Медиа',icon:'◎',name:'Видеодневник',desc:'Отправь 100 видеосообщений.',metric:'circles',goal:100,rarity:3},
-  {id:'voice1',cat:'Голос',icon:'♫',name:'Первый голос',desc:'Отправь 5 голосовых сообщений.',metric:'voices',goal:5,rarity:1},
-  {id:'voice50',cat:'Голос',icon:'〰',name:'Радиоведущий',desc:'Отправь 200 голосовых сообщений.',metric:'voices',goal:200,rarity:3},
-  {id:'media1000',cat:'Медиа',icon:'✺',name:'Архивариус',desc:'Отправь 5 000 фото, видео и голосовых.',metric:'media',goal:5000,rarity:4}
+  {id:'100',cat:'Общение',icon:'💬',name:'Есть о чём сказать',desc:'Отправь 1 000 сообщений.',metric:'sent',goal:1000,rarity:1},
+  {id:'500',cat:'Общение',icon:'✧',name:'Разговор разогнался',desc:'Отправь 10 000 сообщений.',metric:'sent',goal:10000,rarity:2},
+  {id:'1000',cat:'Общение',icon:'✦',name:'Говорун',desc:'Отправь 25 000 сообщений.',metric:'sent',goal:25000,rarity:3},
+  {id:'10000',cat:'Общение',icon:'♛',name:'Легенда переписки',desc:'Отправь 100 000 сообщений.',metric:'sent',goal:100000,rarity:4},
+  {id:'days7',cat:'Активность',icon:'☀',name:'Вошло в привычку',desc:'Будь активен в 30 разных дней.',metric:'activeDays',goal:30,rarity:1},
+  {id:'days30',cat:'Активность',icon:'◷',name:'Постоянство',desc:'Будь активен в 120 разных дней.',metric:'activeDays',goal:120,rarity:2},
+  {id:'days100',cat:'Активность',icon:'✧',name:'Своя атмосфера',desc:'Будь активен в 365 разных дней.',metric:'activeDays',goal:365,rarity:3},
+  {id:'streak3',cat:'Активность',icon:'🔥',name:'На связи',desc:'Будь активен 14 дней подряд.',metric:'bestStreak',goal:14,rarity:1},
+  {id:'streak7',cat:'Активность',icon:'🔥',name:'Проверено временем',desc:'Будь активен 45 дней подряд.',metric:'bestStreak',goal:45,rarity:3},
+  {id:'streak30',cat:'Активность',icon:'♨',name:'Железная привычка',desc:'Будь активен 120 дней подряд.',metric:'bestStreak',goal:120,rarity:4},
+  {id:'early',cat:'Активность',icon:'🌅',name:'Ранняя пташка',desc:'Отправь 300 сообщений с 05:00 до 08:00.',metric:'early',goal:300,rarity:2},
+  {id:'night',cat:'Активность',icon:'☾',name:'Ночная сова',desc:'Отправь 300 сообщений с 00:00 до 05:00.',metric:'night',goal:300,rarity:2},
+  {id:'photo1',cat:'Медиа',icon:'▧',name:'Первый кадр',desc:'Отправь 20 фотографий.',metric:'photos',goal:20,rarity:1},
+  {id:'photo10',cat:'Медиа',icon:'▤',name:'Своя фотоколлекция',desc:'Отправь 150 фотографий.',metric:'photos',goal:150,rarity:2},
+  {id:'photo100',cat:'Медиа',icon:'▣',name:'Фотограф',desc:'Отправь 1 500 фотографий.',metric:'photos',goal:1500,rarity:3},
+  {id:'video1',cat:'Медиа',icon:'▶',name:'Мотор, снято!',desc:'Отправь 20 видео.',metric:'videos',goal:20,rarity:1},
+  {id:'video25',cat:'Медиа',icon:'▣',name:'Кинооператор',desc:'Отправь 500 видео.',metric:'videos',goal:500,rarity:3},
+  {id:'circle1',cat:'Медиа',icon:'◉',name:'Кружочек',desc:'Отправь 20 видеосообщений.',metric:'circles',goal:20,rarity:1},
+  {id:'circle25',cat:'Медиа',icon:'◎',name:'Видеодневник',desc:'Отправь 300 видеосообщений.',metric:'circles',goal:300,rarity:3},
+  {id:'voice1',cat:'Голос',icon:'♫',name:'Первый голос',desc:'Отправь 20 голосовых сообщений.',metric:'voices',goal:20,rarity:1},
+  {id:'voice50',cat:'Голос',icon:'〰',name:'Радиоведущий',desc:'Отправь 500 голосовых сообщений.',metric:'voices',goal:500,rarity:3},
+  {id:'media1000',cat:'Медиа',icon:'✺',name:'Архивариус',desc:'Отправь 10 000 фото, видео и голосовых.',metric:'media',goal:10000,rarity:4}
  ];
  var rarityNames=['','Обычная','Редкая','Эпическая','Легендарная'];
  function paintAwards(stats){
@@ -8927,13 +8927,13 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
-      batch.set(ref,{senderId:senderId,type:'video',videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/webm',createdAt:now});
+      batch.set(ref,{senderId:senderId,type:'circle',isVideoNote:true,videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/webm',createdAt:now});
       if(!isSaved){
         var chatRef=db.collection('chats').doc(chatId),snap=await chatRef.get(),chatData=snap.data()||{};
         var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
         Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});batch.update(chatRef,patch);
       }
-      await batch.commit();var messageId=ref.id;cleanup();if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageId,chatId);
+      await batch.commit();var messageId=ref.id;cleanup();if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageId,chatId);if(window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
     }catch(e){
       busy=false;if(state!=='idle')state='preview';setStatus('НЕ УДАЛОСЬ ОТПРАВИТЬ');syncControls();if(finish)finish.disabled=false;
       alert('Не удалось отправить кружок: '+e.message);
