@@ -7651,10 +7651,34 @@ window.liniSendVideoFile=async function(file,picker,trim){
       seek.addEventListener('pointercancel',function(){finishSeek(false);});
       seek.addEventListener('lostpointercapture',function(){finishSeek(true);});
       play.onclick=togglePlay;centerPlay.onclick=togglePlay;node.addEventListener('click',togglePlay);
-      node.addEventListener('play',syncPlay);node.addEventListener('pause',syncPlay);node.addEventListener('ended',syncPlay);
-      node.addEventListener('loadedmetadata',function(){total.textContent=stamp(node.duration);});
-      node.addEventListener('timeupdate',function(){if(seeking)return;current.textContent=stamp(node.currentTime);if(Number.isFinite(node.duration)&&node.duration>0){var progress=node.currentTime/node.duration;seekFill.style.width=(progress*100)+'%';seek.setAttribute('aria-valuenow',String(Math.round(progress*100)));}});
-      node.addEventListener('seeked',function(){if(seeking)return;current.textContent=stamp(node.currentTime);if(Number.isFinite(node.duration)&&node.duration>0)seekFill.style.width=(node.currentTime/node.duration*100)+'%';});
+      var progressFrame=0,lastDisplayedTime=-1;
+      function paintProgress(){
+        if(seeking||!Number.isFinite(node.duration)||node.duration<=0)return;
+        var progress=Math.max(0,Math.min(1,node.currentTime/node.duration));
+        seekFill.style.width=(progress*100)+'%';
+        seek.setAttribute('aria-valuenow',String(Math.round(progress*100)));
+        var shownTime=Math.floor(node.currentTime);
+        if(shownTime!==lastDisplayedTime){current.textContent=stamp(shownTime);lastDisplayedTime=shownTime;}
+      }
+      function animateProgress(){
+        if(node.paused||node.ended){progressFrame=0;return;}
+        paintProgress();
+        progressFrame=requestAnimationFrame(animateProgress);
+      }
+      function startProgressAnimation(){
+        if(progressFrame)return;
+        progressFrame=requestAnimationFrame(animateProgress);
+      }
+      function stopProgressAnimation(){
+        if(progressFrame){cancelAnimationFrame(progressFrame);progressFrame=0;}
+        paintProgress();
+      }
+      node.addEventListener('play',function(){syncPlay();startProgressAnimation();});
+      node.addEventListener('pause',function(){syncPlay();stopProgressAnimation();});
+      node.addEventListener('ended',function(){syncPlay();stopProgressAnimation();});
+      node.addEventListener('loadedmetadata',function(){total.textContent=stamp(node.duration);paintProgress();});
+      node.addEventListener('timeupdate',function(){if(!seeking&&!progressFrame)paintProgress();});
+      node.addEventListener('seeked',function(){if(!seeking){lastDisplayedTime=-1;paintProgress();}});
       expand.onclick=function(e){e.stopPropagation();p.classList.toggle('is-fullscreen');expand.setAttribute('aria-label',p.classList.contains('is-fullscreen')?'Обычный размер':'На весь экран');};
       controls.append(play,current,seek,total);
       videoFrame.append(node,centerPlay);stage.append(videoFrame,top,controls);p.appendChild(stage);syncPlay();
