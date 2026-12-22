@@ -647,6 +647,10 @@ body.lini-dark-theme .lini-crop-close,body.lini-dark-theme .lini-crop-cancel{bac
 body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
 </style>
 
+
+<style id="lini-global-people-ui">
+.lini-people-tabs{display:flex;gap:7px;padding:5px;border-radius:16px;background:var(--surface);margin-top:25px}.lini-people-tab{flex:1;min-height:42px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:12px;font-weight:650}.lini-people-tab.active{background:var(--ink);color:var(--paper);box-shadow:0 3px 10px #00000012}.lini-people-search{height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;margin-top:13px;border:1px solid var(--line);border-radius:15px;background:var(--field);color:var(--muted)}.lini-people-search span{font-size:22px}.lini-people-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px}.lini-people-more{width:100%;height:44px;margin:12px 0 20px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:650}.lini-people-more:disabled{opacity:.55}.app.dark-theme .lini-people-tab.active{background:var(--lime);color:#172018}.app.dark-theme .lini-people-search{background:var(--field)}
+</style>
 </head>
 <body>
 <div id="liniBootLogo" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div>
@@ -693,7 +697,7 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
   <div class="filters"><button class="filter active" onclick="setFilter(this,'all')">Все</button><button class="filter" onclick="setFilter(this,'unread')">Непрочитанные</button><button class="filter" onclick="setFilter(this,'personal')">Личные</button></div>
   <div class="list" id="chatList"><div class="empty">Загружаем твои диалоги…</div></div>
  </div>
- <div class="screen" id="contacts"><header class="top"><div class="brand lini-brand" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div><div class="eyebrow">ЛЮДИ</div></header><p class="eyebrow">ТВОЙ КРУГ</p><h1>Те, кто<br><em>рядом.</em></h1><div class="section-head" style="margin-top:28px"><div class="section-title"><span class="section-mark"></span>Твои контакты</div><div class="section-count">ЛЮДИ</div></div><div class="list" id="contactsList"><div class="empty">Загружаем контакты…</div></div></div>
+ <div class="screen" id="contacts"><header class="top"><div class="brand lini-brand" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div><div class="eyebrow">ЛЮДИ</div></header><p class="eyebrow">ТВОЁ СООБЩЕСТВО</p><h1>Люди<br><em>LINI.</em></h1><div class="lini-people-tabs" role="tablist" aria-label="Список людей"><button type="button" class="lini-people-tab active" data-people-mode="contacts" onclick="liniSetPeopleMode('contacts',this)">Контакты</button><button type="button" class="lini-people-tab" data-people-mode="global" onclick="liniSetPeopleMode('global',this)">Все люди</button></div><div class="lini-people-search" id="liniGlobalPeopleSearch" style="display:none"><span>⌕</span><input id="liniPeopleSearchInput" type="search" autocomplete="off" placeholder="Поиск по имени или никнейму" oninput="liniSearchGlobalPeople(this.value)"></div><div class="section-head" style="margin-top:20px"><div class="section-title"><span class="section-mark"></span><span id="liniPeopleHeading">Твои контакты</span></div><div class="section-count" id="liniPeopleCount">ЛЮДИ</div></div><div class="list" id="contactsList"><div class="empty">Загружаем контакты…</div></div><button type="button" class="lini-people-more" id="liniPeopleMore" onclick="liniLoadMoreGlobalPeople()" style="display:none">Показать ещё</button></div>
  <div class="screen" id="profile"><header class="top"><div class="brand lini-brand" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div><div class="eyebrow">ПРОФИЛЬ</div></header><p class="eyebrow">ТВОЁ ПРОСТРАНСТВО</p><h1>Это<br><em>ты.</em></h1><div class="profile-editor">
    <div class="profile-avatar-wrap">
     <div class="profile-avatar" id="profileAvatar">В</div>
@@ -1334,12 +1338,64 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       liniSaveLocalData();paintRows();
     },function(err){console.error('chats',err);el('chatList').innerHTML='<div class="empty">Не удалось загрузить диалоги: '+err.message+'</div>';});
   }
+  var liniPeopleMode='contacts',liniGlobalPeopleCursor=null,liniGlobalPeopleLoading=false,liniGlobalPeopleDone=false,liniGlobalPeopleTerm='',liniGlobalPeopleRequest=0,liniGlobalPeopleRows=Object.create(null);
+  window.liniSetPeopleMode=function(mode){
+    liniPeopleMode=mode==='global'?'global':'contacts';
+    document.querySelectorAll('.lini-people-tab').forEach(function(tab){tab.classList.toggle('active',tab.dataset.peopleMode===liniPeopleMode);});
+    var search=el('liniGlobalPeopleSearch'),heading=el('liniPeopleHeading'),more=el('liniPeopleMore');
+    if(search)search.style.display=liniPeopleMode==='global'?'flex':'none';
+    if(heading)heading.textContent=liniPeopleMode==='global'?'Все пользователи':'Твои контакты';
+    if(more)more.style.display=liniPeopleMode==='global'&&!liniGlobalPeopleDone?'block':'none';
+    if(liniPeopleMode==='global')liniResetGlobalPeople();else renderPeople();
+  };
+  function liniResetGlobalPeople(){
+    liniGlobalPeopleRequest++;liniGlobalPeopleCursor=null;liniGlobalPeopleDone=false;liniGlobalPeopleRows=Object.create(null);
+    var list=el('contactsList');if(list)list.innerHTML='<div class="empty">Загружаем пользователей LINI…</div>';
+    var more=el('liniPeopleMore');if(more){more.style.display='block';more.disabled=true;more.textContent='Загружаем…';}
+    liniLoadMoreGlobalPeople();
+  }
+  window.liniSearchGlobalPeople=function(value){
+    liniGlobalPeopleTerm=(value||'').trim().replace(/^@/,'').toLowerCase();
+    clearTimeout(window.liniGlobalPeopleSearchTimer);
+    window.liniGlobalPeopleSearchTimer=setTimeout(liniResetGlobalPeople,260);
+  };
+  window.liniLoadMoreGlobalPeople=async function(){
+    if(liniPeopleMode!=='global'||liniGlobalPeopleLoading||liniGlobalPeopleDone||!db||!uid)return;
+    liniGlobalPeopleLoading=true;var request=liniGlobalPeopleRequest,more=el('liniPeopleMore'),list=el('contactsList');
+    if(more){more.disabled=true;more.textContent='Загружаем…';more.style.display='block';}
+    try{
+      var query=db.collection('users').orderBy('usernameLower');
+      if(liniGlobalPeopleTerm)query=query.startAt(liniGlobalPeopleTerm).endAt(liniGlobalPeopleTerm+'\\uf8ff');
+      if(liniGlobalPeopleCursor)query=query.startAfter(liniGlobalPeopleCursor);
+      var snap=await query.limit(31).get();if(request!==liniGlobalPeopleRequest)return;
+      snap.docs.forEach(function(d){if(d.id===uid)return;var p=d.data()||{};if(!p.usernameLower)return;liniGlobalPeopleRows[d.id]={id:d.id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:p.avatarUrl||p.avatarKey||'',role:p.role||''};});
+      if(snap.docs.length)liniGlobalPeopleCursor=snap.docs[snap.docs.length-1];
+      liniGlobalPeopleDone=snap.docs.length<31;
+      var rows=Object.keys(liniGlobalPeopleRows).map(function(id){return liniGlobalPeopleRows[id];}).sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
+      list.innerHTML='';
+      if(!rows.length)list.innerHTML='<div class="empty">'+(liniGlobalPeopleTerm?'Никого не нашли. Проверь имя или никнейм.':'Пока нет пользователей с заполненным никнеймом.')+'</div>';
+      rows.forEach(function(person){
+        var item=document.createElement('button');item.type='button';item.className='modal-contact';
+        var av=document.createElement('span');av.className='avatar a1';paintAvatar(av,person.avatarUrl,person.name);
+        var label=document.createElement('span');label.style.cssText='display:flex;flex-direction:column;gap:4px;min-width:0;';
+        var name=document.createElement('b');name.textContent=person.name;var nick=document.createElement('small');nick.style.cssText='font-size:10px;color:var(--muted);font-weight:500';nick.textContent='@'+person.username;label.append(name,nick);
+        var arrow=document.createElement('b');arrow.textContent='›';item.append(av,label,arrow);
+        item.addEventListener('click',function(){window.liniOpenPersonProfile({id:person.id,name:person.name,username:person.username,avatarUrl:person.avatarUrl,role:person.role,isContact:!!contactIds[person.id]});});
+        list.appendChild(item);
+      });
+      var count=el('liniPeopleCount');if(count)count.textContent=rows.length+' '+(rows.length===1?'ЧЕЛОВЕК':'ЛЮДЕЙ');
+      if(more){more.style.display=liniGlobalPeopleDone?'none':'block';more.disabled=liniGlobalPeopleDone;more.textContent='Показать ещё';}
+    }catch(error){if(request===liniGlobalPeopleRequest){list.innerHTML='<div class="empty">Не удалось загрузить пользователей. '+(error.code==='permission-denied'?'Проверь правила доступа Firestore.':error.message)+'</div>';if(more){more.disabled=false;more.textContent='Повторить';}}}
+    finally{if(request===liniGlobalPeopleRequest)liniGlobalPeopleLoading=false;}
+  };
   function renderPeople(){
+    if(liniPeopleMode!=='contacts')return;
     var list=el('contactsList');if(!list)return;
     var rows=Object.keys(contactIds).map(function(id){
       var p=contactProfileCache[id]||{};
       return {id:id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:p.avatarUrl||p.avatarKey||'',role:p.role||''};
     }).sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
+    var peopleCount=el('liniPeopleCount');if(peopleCount)peopleCount.textContent=rows.length+' '+(rows.length===1?'КОНТАКТ':'КОНТАКТОВ');
     if(!rows.length){
       if(list.children.length!==1||!list.firstElementChild.classList.contains('empty')){
         list.innerHTML='<div class="empty">Здесь пока пусто. Найди человека по никнейму и добавь его в контакты.</div>';
@@ -1541,7 +1597,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(rule==='mutual')return !!contactIds[targetUid];
     return false;
   }
-  async function createOrOpenChat(other,name){try{var cached=chatRows.find(function(c){return c.other===other&&(c.data.participants||[]).length===2;});if(cached){closeNewChat();openRealChat(cached.id,other,name);return;}var allowed=await liniPrivacyAllowsIncoming(other,'sendMessages');if(!allowed){alert('Этот пользователь ограничил круг людей, которые могут начинать с ним переписку.');return;}var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var data=d.data(),p=data.participants||[];return !data.isGroup&&p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){alert('Не удалось открыть диалог: '+e.message);}}
+  async function createOrOpenChat(other,name){try{var cached=chatRows.find(function(c){return c.other===other&&(c.data.participants||[]).length===2;});if(cached){closeNewChat();openRealChat(cached.id,other,name);return;}var allowed=await liniPrivacyAllowsIncoming(other,'sendMessages');if(!allowed){var target=(await db.collection('users').doc(other).get()).data()||{},mode=((target.privacy||{}).sendMessages)||'everyone';liniShowGroupNotice('Нельзя начать переписку',mode==='mutual'?'Этому человеку могут писать только взаимные контакты. Сначала добавьте друг друга в контакты.':mode==='contacts'?'Этому человеку могут писать только пользователи из его контактов.':'Этот человек ограничил входящие сообщения.',false);return;}var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var data=d.data(),p=data.participants||[];return !data.isGroup&&p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){if(e&&e.code==='permission-denied'){liniShowGroupNotice('Нельзя начать переписку','Этому человеку могут писать только взаимные контакты. Сначала добавьте друг друга в контакты.',false);}else{liniShowGroupNotice('Не удалось открыть диалог',e.message||'Проверь подключение и повтори попытку.',true);}}}
   window.liniBuildUnreadCountsPatch=function(participants,senderId){var patch={};(participants||[]).forEach(function(id){if(id&&id!==senderId)patch['unreadCounts.'+id]=firebase.firestore.FieldValue.increment(1);});return patch;};
   window.liniActiveChatIsGroup=function(){var row=chatRows.find(function(r){return r.id===activeChatId;});return !!((activeChatState&&activeChatState.isGroup)||(row&&row.isGroup));};
   window.liniOpenChatHeaderMenu=function(event){if(event){event.preventDefault();event.stopPropagation();}if(!activeChatId)return;window.liniShowChatOptions&&window.liniShowChatOptions();};
