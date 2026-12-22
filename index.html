@@ -749,7 +749,7 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОИ РЕКОРДЫ</span><h2>Маленькие достижения</h2></div></div><div class="mirror-records"><article><span>🔥 Текущая серия</span><strong id="mirrorStreak">—</strong><small>дней подряд с сообщениями</small></article><article><span>🏆 Самый активный день</span><strong id="mirrorBestDay">—</strong><small id="mirrorBestDayCount">пока нет данных</small></article></div></section>
   <section class="mirror-section mirror-awards-section">
    <div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Награды LINI</h2></div><span id="mirrorAwardsCount">0 / 23 открыто</span></div>
-   <div class="mirror-award-filters"><button type="button" class="active" data-mirror-award-filter="Все">Все</button><button type="button" data-mirror-award-filter="Общение">Общение</button><button type="button" data-mirror-award-filter="Активность">Активность</button><button type="button" data-mirror-award-filter="Медиа">Медиа</button><button type="button" data-mirror-award-filter="Голос">Голос</button></div>
+   <div class="mirror-award-filters"><button type="button" class="active" data-mirror-award-filter="Все">Все</button><button type="button" data-mirror-award-filter="Полученные">Полученные</button><button type="button" data-mirror-award-filter="Общение">Общение</button><button type="button" data-mirror-award-filter="Активность">Активность</button><button type="button" data-mirror-award-filter="Медиа">Медиа</button><button type="button" data-mirror-award-filter="Голос">Голос</button></div>
    <div class="mirror-awards" id="mirrorAwards"><div class="mirror-loading">Загружаем достижения…</div></div>
   </section>
   <section class="mirror-section mirror-top-chat"><span class="mirror-kicker">ЧАЩЕ ВСЕГО ОБЩАЛСЯ</span><div class="mirror-top-row"><div class="mirror-top-avatar" id="mirrorTopAvatar">✦</div><div><strong id="mirrorTopName">Пока нет данных</strong><small id="mirrorTopCount">Здесь появится твой самый активный диалог</small></div></div></section>
@@ -8374,7 +8374,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-photo-stage>.lini-media-viewer-image{transform-origin:center center;touch-action:none!important;will-change:transform}
 </style>
 <style id="lini-mirror-achievements-style">
-.mirror-award-filters{display:flex;gap:7px;overflow-x:auto;padding:1px 0 11px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mirror-award-filters{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:1px 2px 13px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;white-space:nowrap;}
 .mirror-award-filters::-webkit-scrollbar{display:none}
 .mirror-award-filters button{flex:0 0 auto;border:1px solid var(--line);border-radius:18px;background:transparent;color:var(--muted);padding:8px 12px;font:inherit;font-size:10px}
 .mirror-award-filters button.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
@@ -8460,7 +8460,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
   stats=stats||{};
   var host=document.getElementById('mirrorAwards');if(!host)return;
   var filter=document.querySelector('[data-mirror-award-filter].active'),category=filter?filter.getAttribute('data-mirror-award-filter'):'Все';
-  var list=awards.filter(function(a){return category==='Все'||a.cat===category;});host.innerHTML='';
+  var list=awards.filter(function(a){var unlocked=Number(stats[a.metric]||0)>=a.goal;return category==='Все'||(category==='Полученные'?unlocked:a.cat===category);});host.innerHTML='';
   list.forEach(function(a){
    var value=Number(stats[a.metric]||0),unlocked=value>=a.goal,progress=Math.min(100,Math.round(value/a.goal*100));
    var card=document.createElement('article');card.className='mirror-award'+(unlocked?' is-unlocked':' is-locked')+' rarity-'+a.rarity;
