@@ -83,7 +83,7 @@ h1 em{font-style:normal;color:#a3a39c}
 .more{margin-left:auto;border:0;background:none;font-size:22px}
 .messages{flex:1;overflow:auto;padding:25px 0;display:flex;flex-direction:column;gap:11px}
 .day{text-align:center;color:#a1a29b;font-size:9px;letter-spacing:1.5px;margin-bottom:10px}
-.bubble{max-width:78%;padding:12px 14px;border-radius:17px;font-size:12px;line-height:1.45;background:#e8e7e1;align-self:flex-start;border-bottom-left-radius:5px}
+.bubble{max-width:78%;padding:12px 14px;border-radius:17px;font-size:12px;line-height:1.45;background:#e8e7e1;align-self:flex-start;border-bottom-left-radius:5px;overflow-wrap:anywhere;word-break:normal;white-space:pre-wrap;box-sizing:border-box;min-width:0}
 .bubble.mine{background:var(--ink);color:white;align-self:flex-end;border-bottom-left-radius:17px;border-bottom-right-radius:5px}
 .bubble small{display:block;text-align:right;font-size:8px;opacity:.55;margin-top:5px}
 .composer{display:flex;gap:9px;align-items:center}
@@ -1094,6 +1094,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   var PRESENCE_FRESH_MS=35000,TYPING_LEASE_MS=10000,TYPING_HEARTBEAT_MS=2800;
   function timestampMillis(value){
     if(!value)return 0;
+    if(typeof value==='number')return value;
     if(typeof value.toMillis==='function')return value.toMillis();
     if(typeof value.seconds==='number')return value.seconds*1000+(value.nanoseconds||0)/1000000;
     if(value instanceof Date)return value.getTime();
@@ -1103,7 +1104,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     return 's_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12);
   }
   function presenceLastSeenMillis(profile){
-    var latest=timestampMillis(profile&&profile.lastSeenAt);
+    var latest=Math.max(timestampMillis(profile&&profile.lastSeenAt),timestampMillis(profile&&profile.lastSeenAtMs));
     var sessions=profile&&profile.presenceSessions||{};
     Object.keys(sessions).forEach(function(id){
       var ms=timestampMillis(sessions[id]&&sessions[id].lastSeenAt);
@@ -1131,6 +1132,11 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       if(age>=-60000&&age<PRESENCE_FRESH_MS){online=true;return true;}
       return false;
     });
+    if(!online&&profile.presenceState==='online'){
+      var legacyMs=Math.max(timestampMillis(profile.lastSeenAt),timestampMillis(profile.lastSeenAtMs));
+      var legacyAge=now-legacyMs;
+      if(legacyMs&&legacyAge>=-60000&&legacyAge<PRESENCE_FRESH_MS)online=true;
+    }
     return online;
   }
   function queuePresenceWrite(state,targetUid,targetSessionId){
@@ -1558,9 +1564,12 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       return;
     }
     if(list.firstElementChild&&!list.firstElementChild.dataset.contactId)list.firstElementChild.remove();
-    var existing=Object.create(null);
+    var existing=Object.create(null),duplicateNodes=[];
     Array.prototype.forEach.call(list.children,function(node){
-      if(node.dataset.contactId)existing[node.dataset.contactId]=node;
+      var id=node.dataset.contactId;
+      if(!id){duplicateNodes.push(node);return;}
+      if(existing[id])duplicateNodes.push(node);
+      else existing[id]=node;
     });
     var desired=[];
     rows.forEach(function(r){
@@ -1607,6 +1616,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     Object.keys(existing).forEach(function(id){
       if(existing[id].parentNode===list)list.removeChild(existing[id]);
     });
+    duplicateNodes.forEach(function(node){if(node.parentNode===list)list.removeChild(node);});
   }
   function watchContacts(){
     if(contactsUnsub)contactsUnsub();
