@@ -3618,7 +3618,7 @@ input, textarea {
     messagingSenderId:"332555890216",
     appId:"1:332555890216:web:a2fb9d3705cd1c45444f1d"
   };
-  function load(src){return new Promise(function(resolve,reject){var x=document.createElement('script'),done=false,timer=setTimeout(function(){if(done)return;done=true;x.onload=x.onerror=null;if(x.parentNode)x.parentNode.removeChild(x);reject(new Error('Firebase load timeout'));},12000);x.onload=function(){if(done)return;done=true;clearTimeout(timer);resolve();};x.onerror=function(){if(done)return;done=true;clearTimeout(timer);reject(new Error('Firebase network error'));};x.src=src;document.head.appendChild(x);});}
+  function load(src){return new Promise(function(resolve,reject){var x=document.createElement('script'),done=false,timer=setTimeout(function(){if(done)return;done=true;x.onload=x.onerror=null;if(x.parentNode)x.parentNode.removeChild(x);reject(new Error('Firebase load timeout'));},25000);x.onload=function(){if(done)return;done=true;clearTimeout(timer);resolve();};x.onerror=function(){if(done)return;done=true;clearTimeout(timer);reject(new Error('Firebase network error'));};x.src=src;document.head.appendChild(x);});}
   var messagingSdkPromise=null;
   function ensureMessagingSdk(){
     if(firebase.messaging)return Promise.resolve();
@@ -3659,7 +3659,7 @@ input, textarea {
       if(!firebase.apps.length)firebase.initializeApp(config);
       window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
       // Keep the signed-in session across Safari/PWA launches and page reloads.
-      await window.liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      try{await window.liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(persistenceError){console.warn('Auth persistence setup unavailable; continuing with current session:',persistenceError);}
       // Enable IndexedDB persistence before any chat/profile listeners are created.
       // If Safari blocks persistence (for example, private browsing), continue online normally.
       try{window.liniFirestoreReady=window.liniDb.enablePersistence({synchronizeTabs:true}).then(function(){return true;}).catch(function(err){console.warn('Firestore offline cache unavailable; using live network:',err);return false;});}
