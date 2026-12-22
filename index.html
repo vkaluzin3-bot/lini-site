@@ -1154,6 +1154,26 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function start(user){if(!window.liniDb||!user)return;var nextUid=user.uid;if(uid&&uid!==nextUid){if(myProfileUnsub){myProfileUnsub();myProfileUnsub=null;}if(chatsUnsub){chatsUnsub();chatsUnsub=null;}if(hiddenUnsub){hiddenUnsub();hiddenUnsub=null;}if(contactsUnsub){contactsUnsub();contactsUnsub=null;}if(groupInvitesUnsub){groupInvitesUnsub();groupInvitesUnsub=null;}seenGroupInvitePrompts=Object.create(null);Object.keys(profileUnsubs).forEach(function(id){profileUnsubs[id]();delete profileUnsubs[id];});Object.keys(contactProfileUnsubs).forEach(function(id){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];});profileCache=Object.create(null);contactProfileCache=Object.create(null);profileServerConfirmed=Object.create(null);chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);activeChatId=null;activeOther=null;window.liniActiveChatId=null;}db=window.liniDb;auth=window.liniAuth;uid=nextUid;SAVED_CHAT_ID='__lini_saved__'+uid;savedChatEnsurePromise=null;var begin=function(){if(uid!==nextUid)return;if(chatsUnsub&&hiddenUnsub&&contactsUnsub&&myProfileUnsub&&groupInvitesUnsub)return;loadProfile();watchChats();watchContacts();watchGroupInvites();ensureSavedChatDocument().catch(function(e){console.warn('Saved chat initialization:',e);});};if(window.liniFirestoreReady&&typeof window.liniFirestoreReady.then==='function'){window.liniFirestoreReady.then(function(){begin();startPresence();});}else{begin();startPresence();}}
   window.liniStartBackend=start;
   var groupInvitesUnsub=null,seenGroupInvitePrompts=Object.create(null);
+  function showGroupInvitePrompt(invite){
+    return new Promise(function(resolve){
+      var old=document.getElementById('liniGroupInvitePrompt');if(old)old.remove();
+      var overlay=document.createElement('div');overlay.id='liniGroupInvitePrompt';overlay.className='lini-dialog-backdrop lini-group-notice-backdrop';
+      var appRoot=document.querySelector('.app'),themeSource=appRoot?getComputedStyle(appRoot):getComputedStyle(document.documentElement);
+      ['--paper','--ink','--muted','--line','--surface','--field','--lime'].forEach(function(v){var value=themeSource.getPropertyValue(v);if(value)overlay.style.setProperty(v,value);});
+      var panel=document.createElement('section');panel.className='lini-dialog lini-group-notice';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+      var grip=document.createElement('div');grip.className='lini-dialog-grabber';
+      var kicker=document.createElement('div');kicker.className='lini-dialog-kicker';safeText(kicker,'LINI / ПРИГЛАШЕНИЕ');
+      var title=document.createElement('h2');title.className='lini-dialog-title';safeText(title,'Тебя пригласили в группу');
+      var copy=document.createElement('p');copy.className='lini-dialog-note';copy.style.cssText='font-size:13px;line-height:1.55;margin:0 4px 18px;';safeText(copy,(invite.fromName||'Пользователь')+' приглашает тебя в группу «'+(invite.groupName||'Без названия')+'».');
+      var row=document.createElement('div');row.style.cssText='display:flex;gap:9px;';
+      var decline=document.createElement('button');decline.type='button';decline.className='lini-group-submit';decline.style.cssText='flex:1;background:var(--surface)!important;color:var(--ink)!important;';safeText(decline,'Не сейчас');
+      var accept=document.createElement('button');accept.type='button';accept.className='auth-primary';accept.style.cssText='flex:1;';safeText(accept,'Вступить');
+      function finish(value){overlay.remove();resolve(value);}
+      decline.addEventListener('click',function(){finish(false);});accept.addEventListener('click',function(){finish(true);});
+      overlay.addEventListener('click',function(e){if(e.target===overlay)finish(null);});
+      row.append(decline,accept);panel.append(grip,kicker,title,copy,row);overlay.appendChild(panel);document.body.appendChild(overlay);
+    });
+  }
   function watchGroupInvites(){
     if(groupInvitesUnsub)groupInvitesUnsub();
     groupInvitesUnsub=db.collection('users').doc(uid).collection('groupInvites').where('status','==','pending').onSnapshot(function(snapshot){
@@ -1164,18 +1184,15 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         seenGroupInvitePrompts[inviteId]=true;
         setTimeout(async function(){
           if(!uid||!inviteId)return;
-          var accept=window.confirm((invite.fromName||'Пользователь')+' приглашает тебя в группу «'+(invite.groupName||'Без названия')+'». Вступить?');
+          var accept=await showGroupInvitePrompt(invite);
+          if(accept===null){seenGroupInvitePrompts[inviteId]=false;return;}
           try{
             var batch=db.batch(),inviteRef=db.collection('users').doc(uid).collection('groupInvites').doc(inviteId),chatRef=db.collection('chats').doc(inviteId);
-            if(accept){
-              batch.update(chatRef,{participants:firebase.firestore.FieldValue.arrayUnion(uid)});
-              batch.update(inviteRef,{status:'accepted',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
-            }else{
-              batch.update(inviteRef,{status:'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
-            }
+            if(accept)batch.update(chatRef,{participants:firebase.firestore.FieldValue.arrayUnion(uid)});
+            batch.update(inviteRef,{status:accept?'accepted':'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
             await batch.commit();
             if(accept){var chatSnap=await chatRef.get();if(chatSnap.exists)openRealChat(inviteId,null,chatSnap.data().name||invite.groupName||'Группа');}
-          }catch(error){seenGroupInvitePrompts[inviteId]=false;console.warn('Group invite response:',error);alert('Не удалось обработать приглашение: '+error.message);}
+          }catch(error){seenGroupInvitePrompts[inviteId]=false;console.warn('Group invite response:',error);liniShowGroupNotice('Не удалось обработать приглашение',error.message||'Проверь подключение и повтори попытку.',true);}
         },250);
       });
     },function(error){console.warn('Group invites listener:',error);});
