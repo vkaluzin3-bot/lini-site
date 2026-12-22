@@ -7629,7 +7629,14 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-media-content{display:block!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;overflow-anchor:none;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .lini-media-grid{min-height:min-content;padding-bottom:24px}
 .lini-media-panel .lini-media-row audio{max-width:100%}
-#liniChatOptions .lini-media-panel{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#liniChatOptions .lini-media-panel{height:auto!important;min-height:0!important;max-height:60dvh!important;overflow-y:auto!important;display:flex!important;flex-direction:column!important;gap:0!important;padding:14px 16px calc(14px + env(safe-area-inset-bottom))!important}
+#liniChatOptions .lini-media-title{margin:0 0 5px!important;font-size:18px!important;line-height:1.2!important}
+#liniChatOptions .lini-media-tab{margin-top:7px!important;padding:11px 13px!important;min-height:42px!important}
+#liniChatOptions .lini-media-tab:last-child{margin-top:9px!important}
+.lini-media-panel:not(#liniChatOptions .lini-media-panel){display:flex!important;flex-direction:column!important}
+.lini-media-content{display:block!important;flex:1 1 0%!important;height:0!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;overflow-anchor:none;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}
+.lini-media-grid{display:grid!important;min-height:max-content!important;padding-bottom:32px!important}
+#liniChatOptions .lini-media-panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 </style>
 
 <script id="lini-media-hub-script">
@@ -7650,21 +7657,30 @@ window.liniSendVideoFile=async function(file,picker,trim){
     if(item.kind==='photo'||item.kind==='photos'){
       var photoList=mediaItems.filter(function(x){return x.kind==='photos'||x.kind==='photo';});
       var photoPos=typeof photoIndex==='number'?photoIndex:Math.max(0,photoList.indexOf(item));
-      node=document.createElement('img');node.className='lini-media-viewer-image';node.src=item.url;node.alt='Фотография';node.draggable=false;
-      node.addEventListener('error',function(){node.alt='Не удалось загрузить фотографию';});p.appendChild(node);
+      var photoStage=document.createElement('div');photoStage.className='lini-photo-stage';p.appendChild(photoStage);
+      node=document.createElement('img');node.className='lini-media-viewer-image is-current';node.src=item.url;node.alt='Фотография';node.draggable=false;photoStage.appendChild(node);
+      node.addEventListener('error',function(){node.alt='Не удалось загрузить фотографию';});
       var photoCounter=document.createElement('div');photoCounter.className='lini-media-photo-counter';p.appendChild(photoCounter);
       function updatePhotoCounter(){photoCounter.textContent=(photoPos+1)+' / '+photoList.length;}
+      var photoChanging=false;
       function changePhoto(next,direction){
-        if(next<0||next>=photoList.length)return;
-        photoPos=next;var nextItem=photoList[photoPos],incoming=document.createElement('img');incoming.className='lini-media-viewer-image';incoming.draggable=false;incoming.src=nextItem.url;incoming.alt='Фотография';
-        incoming.style.opacity='0';incoming.style.transform='translate3d('+(direction>0?'34px':'-34px')+',0,0) scale(.985)';
-        p.insertBefore(incoming,photoCounter);node.style.opacity='0';node.style.transform='translate3d('+(direction>0?'-24px':'24px')+',0,0) scale(.985)';
-        requestAnimationFrame(function(){incoming.style.opacity='1';incoming.style.transform='translate3d(0,0,0) scale(1)';});
-        var previous=node;node=incoming;setTimeout(function(){if(previous.parentNode)previous.remove();},260);updatePhotoCounter();
+        if(photoChanging||next<0||next>=photoList.length)return;
+        var nextItem=photoList[next],incoming=document.createElement('img');photoChanging=true;
+        incoming.className='lini-media-viewer-image is-entering';incoming.draggable=false;incoming.alt='Фотография';incoming.src=nextItem.url;
+        photoStage.appendChild(incoming);
+        requestAnimationFrame(function(){requestAnimationFrame(function(){
+          incoming.classList.remove('is-entering');incoming.classList.add('is-current');
+          node.classList.remove('is-current');node.classList.add('is-leaving');node.style.setProperty('--photo-out',direction>0?'-100%':'100%');
+          incoming.style.setProperty('--photo-in',direction>0?'100%':'-100%');
+          incoming.classList.add('is-moving');
+          node.classList.add('is-moving');
+        });});
+        var previous=node;node=incoming;photoPos=next;updatePhotoCounter();
+        setTimeout(function(){if(previous.parentNode)previous.remove();incoming.classList.remove('is-moving');previous.classList.remove('is-moving');photoChanging=false;},430);
       }
-      var photoTouchX=0,photoTouchY=0;
-      p.addEventListener('touchstart',function(e){if(e.touches.length!==1)return;photoTouchX=e.touches[0].clientX;photoTouchY=e.touches[0].clientY;},{passive:true});
-      p.addEventListener('touchend',function(e){if(!photoTouchX||e.changedTouches.length!==1)return;var dx=e.changedTouches[0].clientX-photoTouchX,dy=e.changedTouches[0].clientY-photoTouchY;photoTouchX=0;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)changePhoto(photoPos+(dx<0?1:-1),dx<0?1:-1);},{passive:true});
+      var photoTouchX=null,photoTouchY=null;
+      photoStage.addEventListener('touchstart',function(e){if(e.touches.length!==1||photoChanging)return;photoTouchX=e.touches[0].clientX;photoTouchY=e.touches[0].clientY;},{passive:true});
+      photoStage.addEventListener('touchend',function(e){if(photoTouchX===null||e.changedTouches.length!==1)return;var dx=e.changedTouches[0].clientX-photoTouchX,dy=e.changedTouches[0].clientY-photoTouchY;photoTouchX=null;photoTouchY=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15)changePhoto(photoPos+(dx<0?1:-1),dx<0?1:-1);},{passive:true});
       updatePhotoCounter();
     }
     else if(item.kind==='audio'){node=document.createElement('audio');node.controls=true;node.autoplay=true;node.src=item.url;node.style.width='100%';p.appendChild(node);}
@@ -8008,8 +8024,13 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-media-preview.is-fullscreen .lini-video-preview-controls{display:flex!important;position:relative!important;z-index:7!important}
 </style>
 </style>
-<style id="lini-media-photo-swipe-v1">
-.lini-media-viewer-image{transition:opacity .24s ease,transform .28s cubic-bezier(.22,.75,.25,1);will-change:opacity,transform;user-select:none;-webkit-user-drag:none;touch-action:pan-y}
+<style id="lini-media-photo-swipe-v2">
+.lini-media-preview:has(.lini-photo-stage){overflow:hidden;touch-action:pan-y}
+.lini-photo-stage{position:relative;width:100%;height:100%;min-width:0;min-height:0;display:block;overflow:hidden;touch-action:pan-y}
+.lini-media-viewer-image{position:absolute;inset:0;width:100%;height:100%;max-width:100%!important;max-height:100%!important;object-fit:contain;border-radius:0!important;user-select:none;-webkit-user-drag:none;touch-action:pan-y;will-change:transform;transform:translate3d(0,0,0)}
+.lini-media-viewer-image.is-entering{transform:translate3d(var(--photo-in,100%),0,0)}
+.lini-media-viewer-image.is-leaving{transform:translate3d(var(--photo-out,-100%),0,0)}
+.lini-media-viewer-image.is-moving{transition:transform .42s cubic-bezier(.22,.72,.18,1)}
 .lini-media-photo-counter{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:7px 12px;border-radius:20px;background:rgba(0,0,0,.42);color:#fff;font-size:12px;letter-spacing:.2px;pointer-events:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 </style>
 </body></html>
