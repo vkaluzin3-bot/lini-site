@@ -1,6 +1,7 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v9';
+const LINI_SHELL_CACHE = 'lini-shell-v10';
+const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v1';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
 self.addEventListener('install', function(event) {
@@ -25,8 +26,33 @@ self.addEventListener('activate', function(event) {
 
 self.addEventListener('fetch', function(event) {
   var request = event.request;
-  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+  if (request.method !== 'GET') return;
   var url = new URL(request.url);
+
+  /* Firebase's versioned SDK files are immutable. Keep a local copy so a
+     weak or missing mobile connection does not block the next app launch. */
+  if (url.origin === 'https://www.gstatic.com' &&
+      url.pathname.indexOf('/firebasejs/10.14.1/') !== -1 &&
+      request.destination === 'script') {
+    event.respondWith((async function() {
+      var cache = await caches.open(LINI_FIREBASE_CACHE);
+      var cached = await cache.match(request);
+      if (cached) {
+        event.waitUntil(fetch(request).then(function(response) {
+          if (response && response.ok) cache.put(request, response.clone()).catch(function() {});
+        }).catch(function() {}));
+        return cached;
+      }
+      var response = await fetch(request);
+      if (response && (response.ok || response.type === 'opaque')) {
+        cache.put(request, response.clone()).catch(function() {});
+      }
+      return response;
+    })());
+    return;
+  }
+
+  if (request.mode !== 'navigate') return;
   var scopeUrl = new URL(self.registration.scope);
   if (url.origin !== scopeUrl.origin || url.pathname.indexOf(scopeUrl.pathname) !== 0) return;
 
@@ -34,9 +60,7 @@ self.addEventListener('fetch', function(event) {
     var cache = await caches.open(LINI_SHELL_CACHE);
     var cached = await cache.match(LINI_SHELL_URL);
     var refresh = fetch(request).then(function(response) {
-      if (response && response.ok) {
-        cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
-      }
+      if (response && response.ok) cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
       return response;
     });
     if (cached) {
