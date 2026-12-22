@@ -1949,10 +1949,12 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     }
     else if(m.type==='video_file'&&m.videoUrl){
       b.classList.add('video-file-message');
-      var fileVideo=document.createElement('video');fileVideo.className='lini-video-file-player';fileVideo.src=m.videoUrl;fileVideo.controls=false;fileVideo.playsInline=true;fileVideo.preload='metadata';fileVideo.setAttribute('webkit-playsinline','true');fileVideo.setAttribute('aria-label','Открыть видео');
+      var videoThumb=document.createElement('div');videoThumb.className='lini-video-inline-thumb';
+      var fileVideo=document.createElement('video');fileVideo.className='lini-video-file-player';fileVideo.src=m.videoUrl;fileVideo.controls=false;fileVideo.playsInline=true;fileVideo.preload='metadata';fileVideo.muted=true;fileVideo.setAttribute('webkit-playsinline','true');fileVideo.setAttribute('aria-label','Открыть видео');
       if(m.posterUrl)fileVideo.poster=m.posterUrl;
-      fileVideo.addEventListener('click',function(e){e.stopPropagation();if(window.liniOpenVideoPreview)window.liniOpenVideoPreview(m.videoUrl,m.fileName||'Видео');});
-      b.appendChild(fileVideo);
+      var videoPlay=document.createElement('span');videoPlay.className='lini-video-inline-play';videoPlay.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+      videoThumb.append(fileVideo,videoPlay);videoThumb.addEventListener('click',function(e){e.stopPropagation();if(window.liniOpenVideoPreview)window.liniOpenVideoPreview(m.videoUrl,m.fileName||'Видео');});
+      b.appendChild(videoThumb);
       if(m.fileName){var fileCaption=document.createElement('div');fileCaption.className='lini-video-file-name';safeText(fileCaption,m.fileName);b.appendChild(fileCaption);}
     }
     else if(m.type==='audio'&&m.audioUrl){
@@ -7601,27 +7603,36 @@ window.liniSendVideoFile=async function(file,picker,trim){
   function mediaUrl(m){return m.imageUrl||m.videoUrl||m.audioUrl||'';}
   function closePreview(){var p=document.querySelector('.lini-media-preview');if(p){var v=p.querySelector('video');if(v)v.pause();p.remove();}}
   function openPreview(item){
-    closePreview();var p=document.createElement('div');p.className='lini-media-preview';
+    closePreview();var p=document.createElement('div');p.className='lini-media-preview'+(item.kind==='video'?' is-compact':'');
     var close=document.createElement('button');close.type='button';close.className='lini-video-preview-close';close.textContent='×';close.setAttribute('aria-label','Закрыть');close.onclick=closePreview;p.appendChild(close);
     var node;
     if(item.kind==='photo'){node=document.createElement('img');node.src=item.url;node.alt='Фотография';p.appendChild(node);}
     else if(item.kind==='audio'){node=document.createElement('audio');node.controls=true;node.autoplay=true;node.src=item.url;node.style.width='100%';p.appendChild(node);}
     else{
       var stage=document.createElement('div');stage.className='lini-video-preview-stage';
-      node=document.createElement('video');node.className='lini-video-preview-player';node.src=item.url;node.autoplay=true;node.playsInline=true;node.setAttribute('webkit-playsinline','true');node.preload='metadata';
+      node=document.createElement('video');node.className='lini-video-preview-player';node.src=item.url;node.playsInline=true;node.setAttribute('webkit-playsinline','true');node.preload='metadata';
+      var centerPlay=document.createElement('button');centerPlay.type='button';centerPlay.className='lini-video-preview-center-play';centerPlay.setAttribute('aria-label','Воспроизвести видео');centerPlay.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+      var top=document.createElement('div');top.className='lini-video-preview-topline';var title=document.createElement('span');title.textContent=item.name||'Видео';
+      var expand=document.createElement('button');expand.type='button';expand.className='lini-video-preview-expand';expand.setAttribute('aria-label','На весь экран');expand.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/></svg>';top.append(title,expand);
       var controls=document.createElement('div');controls.className='lini-video-preview-controls';
-      var play=document.createElement('button');play.type='button';play.className='lini-video-preview-play';play.setAttribute('aria-label','Пауза');play.innerHTML='Ⅱ';
+      var play=document.createElement('button');play.type='button';play.className='lini-video-preview-play';play.setAttribute('aria-label','Воспроизвести');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
       var current=document.createElement('span');current.className='lini-video-preview-time';current.textContent='0:00';
       var seek=document.createElement('input');seek.type='range';seek.min='0';seek.max='1000';seek.value='0';seek.className='lini-video-preview-seek';seek.setAttribute('aria-label','Перемотка видео');
       var total=document.createElement('span');total.className='lini-video-preview-time';total.textContent='0:00';
       function stamp(v){v=Math.max(0,Math.floor(Number(v)||0));return Math.floor(v/60)+':'+String(v%60).padStart(2,'0');}
-      play.onclick=function(){if(node.paused){node.play().catch(function(){});}else node.pause();};
-      node.addEventListener('play',function(){play.innerHTML='Ⅱ';play.setAttribute('aria-label','Пауза');});node.addEventListener('pause',function(){play.innerHTML='▶';play.setAttribute('aria-label','Воспроизвести');});
+      function syncPlay(){var paused=node.paused;play.innerHTML=paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>';play.setAttribute('aria-label',paused?'Воспроизвести':'Пауза');centerPlay.classList.toggle('is-hidden',!paused);}
+      function togglePlay(){if(node.paused)node.play().catch(function(){});else node.pause();}
+      play.onclick=togglePlay;centerPlay.onclick=togglePlay;node.addEventListener('click',togglePlay);
+      node.addEventListener('play',syncPlay);node.addEventListener('pause',syncPlay);node.addEventListener('ended',syncPlay);
       node.addEventListener('loadedmetadata',function(){total.textContent=stamp(node.duration);});
       node.addEventListener('timeupdate',function(){current.textContent=stamp(node.currentTime);if(Number.isFinite(node.duration)&&node.duration>0)seek.value=String(Math.round(node.currentTime/node.duration*1000));});
       seek.addEventListener('input',function(){if(Number.isFinite(node.duration)&&node.duration>0)node.currentTime=node.duration*(Number(seek.value)/1000);});
-      node.addEventListener('click',function(){if(node.paused)node.play().catch(function(){});else node.pause();});
-      controls.append(play,current,seek,total);stage.append(node,controls);p.appendChild(stage);node.play().catch(function(){});
+      expand.onclick=function(e){e.stopPropagation();p.classList.toggle('is-fullscreen');expand.setAttribute('aria-label',p.classList.contains('is-fullscreen')?'Обычный размер':'На весь экран');};
+      var startX=0,startY=0,tracking=false;
+      stage.addEventListener('pointerdown',function(e){if(!p.classList.contains('is-fullscreen')||e.target.closest('button,input'))return;startX=e.clientX;startY=e.clientY;tracking=true;});
+      stage.addEventListener('pointerup',function(e){if(!tracking)return;tracking=false;var dy=e.clientY-startY,dx=e.clientX-startX;if(dy>95&&Math.abs(dy)>Math.abs(dx)*1.2)closePreview();});
+      stage.addEventListener('pointercancel',function(){tracking=false;});
+      stage.append(node,centerPlay,top,controls);p.appendChild(stage);syncPlay();
     }
     p.addEventListener('click',function(e){if(e.target===p)closePreview();});document.body.appendChild(p);
   }
@@ -7749,6 +7760,39 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-video-preview-time{font-size:10px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86);white-space:nowrap}
 .lini-video-preview-seek{flex:1;min-width:0;height:22px;accent-color:#fff;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.lini-video-preview-controls{backdrop-filter:none}}
+</style>
+
+<style id="lini-video-viewer-v2">
+#chatScreen .lini-video-inline-thumb{position:relative;width:min(100%,290px);max-height:360px;aspect-ratio:9/16;overflow:hidden;border-radius:16px;background:#080808;cursor:pointer}
+#chatScreen .lini-video-inline-thumb .lini-video-file-player{width:100%;height:100%;max-height:360px;aspect-ratio:auto;object-fit:contain;border-radius:0;pointer-events:none}
+.lini-video-inline-play{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.12))}
+.lini-video-inline-play:before{content:"";position:absolute;width:54px;height:54px;border-radius:50%;background:rgba(15,17,20,.58);border:1px solid rgba(255,255,255,.62);backdrop-filter:blur(8px)}
+.lini-video-inline-play svg{position:relative;width:24px;height:24px;fill:#fff;margin-left:3px}
+.lini-media-tile.video:after{content:"";width:44px;height:44px;inset:0;margin:auto;border-radius:50%;background:rgba(15,17,20,.58);border:1px solid rgba(255,255,255,.7);font-size:0;text-shadow:none}
+.lini-media-tile.video:before{content:"";position:absolute;z-index:2;left:50%;top:50%;transform:translate(-35%,-50%);border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:12px solid #fff;pointer-events:none}
+.lini-media-preview.is-compact{background:rgba(7,9,12,.76)!important;padding:24px!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.lini-media-preview.is-compact .lini-video-preview-stage{width:min(88vw,430px);max-height:82dvh;padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:24px;background:rgba(28,30,34,.94);box-shadow:0 20px 70px rgba(0,0,0,.4);gap:9px;overflow:hidden}
+.lini-media-preview.is-compact .lini-video-preview-player{width:100%;max-height:62dvh;border-radius:15px;object-fit:contain;background:#050505}
+.lini-video-preview-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff;padding:1px 2px 3px;font-size:12px;font-weight:600}
+.lini-video-preview-topline span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lini-video-preview-expand{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.09);color:#fff;display:grid;place-items:center}
+.lini-video-preview-expand svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lini-video-preview-controls{display:flex;align-items:center;gap:9px;min-height:34px;padding:2px 3px;background:transparent!important;border:0!important;border-radius:0!important;backdrop-filter:none!important}
+.lini-video-preview-play{width:30px;height:30px;flex:0 0 30px;border:0;border-radius:50%;background:rgba(255,255,255,.13);color:#fff;display:grid;place-items:center}
+.lini-video-preview-play svg{width:15px;height:15px;fill:currentColor}
+.lini-video-preview-time{font-size:10px;color:rgba(255,255,255,.78)}
+.lini-video-preview-seek{height:3px;accent-color:#fff}
+.lini-video-preview-center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:62px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(12,14,18,.58);backdrop-filter:blur(9px);color:#fff;z-index:3}
+.lini-video-preview-center-play svg{width:25px;height:25px;fill:currentColor;margin-left:3px}
+.lini-video-preview-center-play.is-hidden{display:none}
+.lini-media-preview.is-fullscreen{padding:0!important;background:rgba(0,0,0,.97)!important;align-items:center}
+.lini-media-preview.is-fullscreen .lini-video-preview-stage{position:absolute;inset:0;width:100%;height:100%;max-height:none;padding:calc(58px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));border:0;border-radius:0;background:transparent;box-shadow:none;display:flex;justify-content:center;gap:12px}
+.lini-media-preview.is-fullscreen .lini-video-preview-player{width:100%;height:100%;max-height:100%;flex:1;min-height:0;object-fit:contain}
+.lini-media-preview.is-fullscreen .lini-video-preview-topline{position:absolute;top:calc(9px + env(safe-area-inset-top));left:64px;right:12px}
+.lini-media-preview.is-fullscreen .lini-video-preview-controls{width:100%;max-width:560px;align-self:center;flex:none;padding:5px 12px}
+.lini-media-preview.is-fullscreen .lini-video-preview-center-play{top:50%}
+.lini-media-preview.is-fullscreen .lini-video-preview-expand{background:rgba(255,255,255,.14)}
+@media(prefers-reduced-motion:reduce){.lini-video-preview-stage{transition:none!important}}
 </style>
 </body></html>
 
