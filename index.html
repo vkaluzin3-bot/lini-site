@@ -747,6 +747,11 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
   </div>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЙ РИТМ</span><h2>Неделя в цифрах</h2></div><span id="mirrorWeekLabel">7 дней</span></div><div class="mirror-week" id="mirrorWeek"><div class="mirror-loading">Загружаем статистику…</div></div></section>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОИ РЕКОРДЫ</span><h2>Маленькие достижения</h2></div></div><div class="mirror-records"><article><span>🔥 Текущая серия</span><strong id="mirrorStreak">—</strong><small>дней подряд с сообщениями</small></article><article><span>🏆 Самый активный день</span><strong id="mirrorBestDay">—</strong><small id="mirrorBestDayCount">пока нет данных</small></article></div></section>
+  <section class="mirror-section mirror-awards-section">
+   <div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Награды LINI</h2></div><span id="mirrorAwardsCount">0 / 21 открыто</span></div>
+   <div class="mirror-award-filters"><button type="button" class="active" data-mirror-award-filter="Все">Все</button><button type="button" data-mirror-award-filter="Общение">Общение</button><button type="button" data-mirror-award-filter="Активность">Активность</button><button type="button" data-mirror-award-filter="Медиа">Медиа</button><button type="button" data-mirror-award-filter="Голос">Голос</button></div>
+   <div class="mirror-awards" id="mirrorAwards"><div class="mirror-loading">Загружаем достижения…</div></div>
+  </section>
   <section class="mirror-section mirror-top-chat"><span class="mirror-kicker">ЧАЩЕ ВСЕГО ОБЩАЛСЯ</span><div class="mirror-top-row"><div class="mirror-top-avatar" id="mirrorTopAvatar">✦</div><div><strong id="mirrorTopName">Пока нет данных</strong><small id="mirrorTopCount">Здесь появится твой самый активный диалог</small></div></div></section>
   <p class="mirror-private">🔒 Статистика видна только тебе. Никакие сообщения и личные тексты не публикуются.</p>
  </div>
@@ -8368,15 +8373,45 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-photo-stage{touch-action:none!important}
 .lini-photo-stage>.lini-media-viewer-image{transform-origin:center center;touch-action:none!important;will-change:transform}
 </style>
-<script id="lini-mirror-v1">
+<style id="lini-mirror-achievements-style">
+.mirror-award-filters{display:flex;gap:7px;overflow-x:auto;padding:1px 0 11px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mirror-award-filters::-webkit-scrollbar{display:none}
+.mirror-award-filters button{flex:0 0 auto;border:1px solid var(--line);border-radius:18px;background:transparent;color:var(--muted);padding:8px 12px;font:inherit;font-size:10px}
+.mirror-award-filters button.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.mirror-awards{display:grid;grid-template-columns:1fr;gap:8px}
+.mirror-award{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:17px;background:var(--surface,var(--paper));transition:transform .2s,border-color .2s}
+.mirror-award.is-unlocked{border-color:color-mix(in srgb,var(--lime) 48%,var(--line))}
+.mirror-award-icon{width:43px;height:43px;flex:0 0 43px;border-radius:14px;display:grid;place-items:center;background:var(--ink);color:var(--paper);font-size:19px;filter:grayscale(1);opacity:.48}
+.mirror-award.is-unlocked .mirror-award-icon{background:var(--lime);color:#20251d;filter:none;opacity:1;box-shadow:0 5px 15px color-mix(in srgb,var(--lime) 28%,transparent)}
+.mirror-award-body{flex:1;min-width:0}
+.mirror-award-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mirror-award-top strong{font-size:12px;font-weight:700;color:var(--ink);min-width:0}
+.mirror-award-top span{font-size:8px;color:var(--muted);white-space:nowrap}
+.mirror-award-body>small{display:block;margin-top:4px;font-size:9px;line-height:1.35;color:var(--muted)}
+.mirror-award-track{height:4px;margin-top:8px;border-radius:5px;background:var(--line);overflow:hidden}
+.mirror-award-track i{display:block;height:100%;border-radius:5px;background:var(--lime);transition:width .35s ease}
+.mirror-award-progress{margin-top:4px;text-align:right;font-size:8px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mirror-award.rarity-3 .mirror-award-icon{border:1px solid #a99ad8}
+.mirror-award.rarity-4 .mirror-award-icon{border:1px solid #c9a84d}
+@media(min-width:390px){.mirror-awards{grid-template-columns:1fr 1fr}.mirror-award{align-items:flex-start}.mirror-award-icon{width:38px;height:38px;flex-basis:38px}.mirror-award-top{align-items:flex-start;flex-direction:column;gap:3px}}
+</style>
+<script id="lini-mirror-v2">
 (function(){
- var running=false,lastLoaded=0;
+ var running=false,lastLoaded=0,allRows=[];
  function setText(id,value){var node=document.getElementById(id);if(node)node.textContent=value;}
  function format(n){return Number(n||0).toLocaleString('ru-RU');}
+ function getDate(m){var v=m&&m.createdAt;return v&&v.toDate?v.toDate():v instanceof Date?v:null;}
+ function typeOf(m){
+  var t=String(m&&m.type||'').toLowerCase();
+  if(['voice','audio','voicemessage','voice_message'].indexOf(t)>=0||m.audioUrl||m.voiceUrl)return 'voice';
+  if(['videonote','circle','video_note'].indexOf(t)>=0||m.videoNoteUrl)return 'circle';
+  if(t==='video'||m.videoUrl)return 'video';
+  if(t==='image'||m.imageUrl||Array.isArray(m.images)&&m.images.length)return 'photo';
+  return 'other';
+ }
  function paintWeek(days){
   var host=document.getElementById('mirrorWeek');if(!host)return;
-  var max=Math.max(1,...days.map(function(x){return x.count;}));
-  host.innerHTML='';
+  var max=Math.max(1,...days.map(function(x){return x.count;}));host.innerHTML='';
   days.forEach(function(day){
    var item=document.createElement('div');item.className='mirror-day';
    var bar=document.createElement('div');bar.className='mirror-day-bar';
@@ -8386,61 +8421,115 @@ window.liniSendVideoFile=async function(file,picker,trim){
    item.append(bar,label,count);host.appendChild(item);
   });
  }
+ var awards=[
+  {id:'first',cat:'Общение',icon:'✉',name:'Первое слово',desc:'Отправь своё первое сообщение.',metric:'sent',goal:1,rarity:1},
+  {id:'100',cat:'Общение',icon:'💬',name:'Есть о чём сказать',desc:'Отправь 100 сообщений.',metric:'sent',goal:100,rarity:1},
+  {id:'1000',cat:'Общение',icon:'✦',name:'Говорун',desc:'Отправь 1 000 сообщений.',metric:'sent',goal:1000,rarity:2},
+  {id:'10000',cat:'Общение',icon:'♛',name:'Легенда переписки',desc:'Отправь 10 000 сообщений.',metric:'sent',goal:10000,rarity:4},
+  {id:'days7',cat:'Активность',icon:'☀',name:'Вошло в привычку',desc:'Будь активен в 7 разных дней.',metric:'activeDays',goal:7,rarity:1},
+  {id:'days30',cat:'Активность',icon:'◷',name:'Постоянство',desc:'Будь активен в 30 разных дней.',metric:'activeDays',goal:30,rarity:2},
+  {id:'days100',cat:'Активность',icon:'✧',name:'Своя атмосфера',desc:'Будь активен в 100 разных дней.',metric:'activeDays',goal:100,rarity:3},
+  {id:'streak3',cat:'Активность',icon:'🔥',name:'На связи',desc:'Не пропускай 3 дня подряд.',metric:'bestStreak',goal:3,rarity:1},
+  {id:'streak7',cat:'Активность',icon:'🔥',name:'Неделя вместе',desc:'Будь активен 7 дней подряд.',metric:'bestStreak',goal:7,rarity:2},
+  {id:'streak30',cat:'Активность',icon:'♨',name:'Железная привычка',desc:'Будь активен 30 дней подряд.',metric:'bestStreak',goal:30,rarity:4},
+  {id:'early',cat:'Активность',icon:'🌅',name:'Ранняя пташка',desc:'Отправь 10 сообщений с 05:00 до 08:00.',metric:'early',goal:10,rarity:2},
+  {id:'night',cat:'Активность',icon:'☾',name:'Ночная сова',desc:'Отправь 10 сообщений с 00:00 до 05:00.',metric:'night',goal:10,rarity:2},
+  {id:'photo1',cat:'Медиа',icon:'▧',name:'Первый кадр',desc:'Отправь первую фотографию.',metric:'photos',goal:1,rarity:1},
+  {id:'photo100',cat:'Медиа',icon:'▣',name:'Фотограф',desc:'Отправь 100 фотографий.',metric:'photos',goal:100,rarity:3},
+  {id:'video1',cat:'Медиа',icon:'▶',name:'Мотор, снято!',desc:'Отправь первое видео.',metric:'videos',goal:1,rarity:1},
+  {id:'video25',cat:'Медиа',icon:'▣',name:'Кинооператор',desc:'Отправь 25 видео.',metric:'videos',goal:25,rarity:3},
+  {id:'circle1',cat:'Медиа',icon:'◉',name:'Кружочек',desc:'Отправь первое видеосообщение.',metric:'circles',goal:1,rarity:1},
+  {id:'circle25',cat:'Медиа',icon:'◎',name:'Видеодневник',desc:'Отправь 25 видеосообщений.',metric:'circles',goal:25,rarity:3},
+  {id:'voice1',cat:'Голос',icon:'♫',name:'Первый голос',desc:'Отправь первое голосовое сообщение.',metric:'voices',goal:1,rarity:1},
+  {id:'voice50',cat:'Голос',icon:'〰',name:'Радиоведущий',desc:'Отправь 50 голосовых сообщений.',metric:'voices',goal:50,rarity:3},
+  {id:'media1000',cat:'Медиа',icon:'✺',name:'Архивариус',desc:'Отправь 1 000 фото, видео и голосовых.',metric:'media',goal:1000,rarity:4}
+ ];
+ var rarityNames=['','Обычная','Редкая','Эпическая','Легендарная'];
+ function paintAwards(stats){
+  var host=document.getElementById('mirrorAwards');if(!host)return;
+  var filter=document.querySelector('[data-mirror-award-filter].active'),category=filter?filter.getAttribute('data-mirror-award-filter'):'Все';
+  var list=awards.filter(function(a){return category==='Все'||a.cat===category;});host.innerHTML='';
+  list.forEach(function(a){
+   var value=Number(stats[a.metric]||0),unlocked=value>=a.goal,progress=Math.min(100,Math.round(value/a.goal*100));
+   var card=document.createElement('article');card.className='mirror-award'+(unlocked?' is-unlocked':' is-locked')+' rarity-'+a.rarity;
+   var icon=document.createElement('div');icon.className='mirror-award-icon';icon.textContent=unlocked?a.icon:'?';
+   var body=document.createElement('div');body.className='mirror-award-body';
+   var top=document.createElement('div');top.className='mirror-award-top';
+   var name=document.createElement('strong');name.textContent=a.name;
+   var rarity=document.createElement('span');rarity.textContent=rarityNames[a.rarity];
+   top.append(name,rarity);
+   var desc=document.createElement('small');desc.textContent=unlocked?'Получено · '+(stats.dates[a.id]||'Условие выполнено'):a.desc;
+   var track=document.createElement('div');track.className='mirror-award-track';
+   var fill=document.createElement('i');fill.style.width=progress+'%';track.appendChild(fill);
+   var count=document.createElement('div');count.className='mirror-award-progress';count.textContent=format(Math.min(value,a.goal))+' / '+format(a.goal);
+   body.append(top,desc,track,count);card.append(icon,body);host.appendChild(card);
+  });
+  setText('mirrorAwardsCount',format(awards.filter(function(a){return Number(stats[a.metric]||0)>=a.goal;}).length)+' / '+format(awards.length)+' открыто');
+ }
  window.liniLoadMirrorStats=async function(force){
   if(running||(!force&&Date.now()-lastLoaded<60000))return;
   var firebase=window.firebase,auth=firebase&&firebase.auth&&firebase.auth(),db=firebase&&firebase.firestore&&firebase.firestore(),user=auth&&auth.currentUser;
   if(!user||!db){setText('mirrorMessages','—');setText('mirrorMessagesSub','Войди в аккаунт, чтобы увидеть статистику');return;}
   running=true;setText('mirrorMessagesSub','Собираем итоги…');
   try{
-   var now=new Date(),monthStart=new Date(now.getTime()-30*86400000),weekStart=new Date(now.getTime()-6*86400000);
+   var now=new Date(),monthStart=new Date(now.getTime()-30*86400000),weekStart=new Date(now);weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-6);
    var chatsSnap=await db.collection('chats').where('participants','array-contains',user.uid).get();
    var chatStats=await Promise.all(chatsSnap.docs.map(async function(chatDoc){
-    try{
-     var snap=await chatDoc.ref.collection('messages').where('createdAt','>=',firebase.firestore.Timestamp.fromDate(monthStart)).get();
-     var rows=snap.docs.map(function(d){return d.data()||{};});
-     return {id:chatDoc.id,chat:chatDoc.data()||{},rows:rows};
-    }catch(e){console.warn('Mirror chat stats skipped:',chatDoc.id,e);return {id:chatDoc.id,chat:chatDoc.data()||{},rows:[],error:true};}
+    try{var snap=await chatDoc.ref.collection('messages').get();return {id:chatDoc.id,chat:chatDoc.data()||{},rows:snap.docs.map(function(d){return d.data()||{};})};}
+    catch(e){console.warn('Mirror chat stats skipped:',chatDoc.id,e);return {id:chatDoc.id,chat:chatDoc.data()||{},rows:[],error:true};}
    }));
-   var all=[],top=null,errors=false;
+   var all=[],recent=[],top=null,errors=false;
    chatStats.forEach(function(c){
     if(c.error)errors=true;
-    if(!top||c.rows.length>top.rows.length)top=c;
-    c.rows.forEach(function(m){all.push({m:m,chat:c});});
+    var recentRows=[];
+    c.rows.forEach(function(m){var row={m:m,chat:c};all.push(row);var ts=getDate(m);if(ts&&ts>=monthStart){recent.push(row);recentRows.push(row);}});
+    if(!top||recentRows.length>top.rows.length)top={id:c.id,chat:c.chat,rows:recentRows};
    });
-   var sent=0,received=0,media=0,active=Object.create(null),daily=Object.create(null),week=Array.from({length:7},function(_,i){var d=new Date(weekStart);d.setDate(d.getDate()+i);d.setHours(0,0,0,0);return {date:d,count:0,label:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][d.getDay()]};});
+   var sent=0,received=0,media=0,photos=0,videos=0,voices=0,circles=0,early=0,night=0,active=Object.create(null),daily=Object.create(null),week=Array.from({length:7},function(_,i){var d=new Date(weekStart);d.setDate(d.getDate()+i);return {date:d,count:0,label:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][d.getDay()]};});
    all.forEach(function(row){
-    var m=row.m,ts=m.createdAt&&m.createdAt.toDate?m.createdAt.toDate():m.createdAt instanceof Date?m.createdAt:null;
-    if(m.senderId===user.uid)sent++;else received++;
-    if(['image','video','audio','file','voice','videoNote','circle'].indexOf(String(m.type||''))>=0||m.imageUrl||m.videoUrl||m.audioUrl||m.fileUrl||Array.isArray(m.images)&&m.images.length)media++;
-    if(ts){var key=ts.getFullYear()+'-'+ts.getMonth()+'-'+ts.getDate();active[key]=true;daily[key]=(daily[key]||0)+1;if(ts>=weekStart){var dayIndex=Math.floor((new Date(ts.getFullYear(),ts.getMonth(),ts.getDate())-new Date(weekStart.getFullYear(),weekStart.getMonth(),weekStart.getDate()))/86400000);if(week[dayIndex])week[dayIndex].count++;}}
+    var m=row.m,ts=getDate(m),mine=m.senderId===user.uid,kind=typeOf(m);
+    if(mine)sent++;else received++;
+    if(mine){
+     if(kind==='photo')photos++;
+     if(kind==='video')videos++;
+     if(kind==='voice')voices++;
+     if(kind==='circle')circles++;
+     if(['photo','video','voice','circle'].indexOf(kind)>=0)media++;
+     if(ts){var hour=ts.getHours();if(hour>=5&&hour<8)early++;if(hour<5)night++;}
+    }
+    if(ts){var key=ts.getFullYear()+'-'+ts.getMonth()+'-'+ts.getDate();active[key]=true;daily[key]=(daily[key]||0)+1;
+     if(ts>=weekStart){var dayIndex=Math.floor((new Date(ts.getFullYear(),ts.getMonth(),ts.getDate())-weekStart)/86400000);if(week[dayIndex])week[dayIndex].count++;}
+    }
    });
-    var bestCount=0,bestDate=null,streak=0,checkDate=new Date(now);checkDate.setHours(0,0,0,0);
-    for(var back=0;back<30;back++){var ck=checkDate.getFullYear()+'-'+checkDate.getMonth()+'-'+checkDate.getDate();if(daily[ck])streak++;else if(back===0){}else break;checkDate.setDate(checkDate.getDate()-1);}
-    Object.keys(daily).forEach(function(key){var parts=key.split('-').map(Number),d=new Date(parts[0],parts[1],parts[2]),count=daily[key];if(count>bestCount){bestCount=count;bestDate=d;}});
-   var leading=calendarStart.getDay();for(var pad=0;pad<leading;pad++)calendar.push({empty:true});
-   var bestCount=0,bestDate=null,streak=0,checkDate=new Date(now);checkDate.setHours(0,0,0,0);
-   for(var back=0;back<30;back++){var ck=checkDate.getFullYear()+'-'+checkDate.getMonth()+'-'+checkDate.getDate();if(daily[ck])streak++;else if(back===0){}else break;checkDate.setDate(checkDate.getDate()-1);}
-   for(var dayOffset=0;dayOffset<30;dayOffset++){var d=new Date(calendarStart);d.setDate(d.getDate()+dayOffset);var dk=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),count=daily[dk]||0;if(count>bestCount){bestCount=count;bestDate=new Date(d);}calendar.push({date:d.getDate(),level:count?Math.min(4,Math.ceil(count/Math.max(1,Math.max.apply(null,Object.keys(daily).map(function(k){return daily[k];}))/4))):0,title:d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+': '+count+' сообщ.'});}
-   setText('mirrorMessages',format(all.length));setText('mirrorSent',format(sent));setText('mirrorReceived',format(received));setText('mirrorMedia',format(media));
-   setText('mirrorDays',format(Object.keys(active).length));setText('mirrorMessagesSub',errors?'Часть диалогов недоступна для подсчёта':'За последние 30 дней');
-   setText('mirrorPeriodLabel',now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}));
-   paintWeek(week);
-   setText('mirrorStreak',format(streak));
-   setText('mirrorBestDay',bestDate?bestDate.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—');
-   setText('mirrorBestDayCount',bestDate?format(bestCount)+' сообщений':'За этот период данных нет');
+   var dates=Object.keys(daily).sort(),bestCount=0,bestDate=null,bestStreak=0,run=0,prev=null;
+   dates.forEach(function(key){var parts=key.split('-').map(Number),d=new Date(parts[0],parts[1],parts[2]);if(daily[key]>bestCount){bestCount=daily[key];bestDate=d;}if(prev){var gap=(d-prev)/86400000;if(gap===1)run++;else run=1;}else run=1;if(run>bestStreak)bestStreak=run;prev=d;});
+   var streak=0,checkDate=new Date(now);checkDate.setHours(0,0,0,0);
+   for(var back=0;back<3650;back++){var ck=checkDate.getFullYear()+'-'+checkDate.getMonth()+'-'+checkDate.getDate();if(daily[ck])streak++;else if(back===0){}else break;checkDate.setDate(checkDate.getDate()-1);}
+   var stats={sent:sent,activeDays:dates.length,bestStreak:bestStreak,early:early,night:night,photos:photos,videos:videos,voices:voices,circles:circles,media:media,dates:{}};
+   awards.forEach(function(a){if(stats[a.metric]>=a.goal)stats.dates[a.id]=now.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});});
+   setText('mirrorMessages',format(recent.length));setText('mirrorSent',format(recent.filter(function(x){return x.m.senderId===user.uid;}).length));setText('mirrorReceived',format(recent.filter(function(x){return x.m.senderId!==user.uid;}).length));
+   setText('mirrorMedia',format(recent.filter(function(x){return ['photo','video','voice','circle'].indexOf(typeOf(x.m))>=0;}).length));
+   setText('mirrorDays',format(Object.keys((function(){var o={};recent.forEach(function(x){var d=getDate(x.m);if(d)o[d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()]=1;});return o;})()).length));
+   setText('mirrorMessagesSub',errors?'Часть диалогов недоступна для подсчёта':'За последние 30 дней');
+   setText('mirrorPeriodLabel',now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}));paintWeek(week);
+   setText('mirrorStreak',format(streak));setText('mirrorBestDay',bestDate?bestDate.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—');setText('mirrorBestDayCount',bestDate?format(bestCount)+' сообщений':'За всё время данных нет');
+   paintAwards(stats);
    if(top&&top.rows.length){
     var participants=top.chat.participants||[],other=participants.find(function(id){return id!==user.uid;});
     if(top.chat.isGroup){setText('mirrorTopName',top.chat.name||'Группа');setText('mirrorTopAvatar','✦');}
-    else if(other){
-     try{var p=await db.collection('users').doc(other).get(),d=p.exists?p.data()||{}:{};setText('mirrorTopName',d.displayName||d.username||'Пользователь');var av=document.getElementById('mirrorTopAvatar');if(av&&d.avatarUrl){av.textContent='';av.style.backgroundImage='url("'+String(d.avatarUrl).replace(/"/g,'%22')+'")';av.style.backgroundSize='cover';}}
-     catch(e){setText('mirrorTopName','Личный диалог');}
-    }
+    else if(other){try{var p=await db.collection('users').doc(other).get(),d=p.exists?p.data()||{}:{};setText('mirrorTopName',d.displayName||d.username||'Пользователь');var av=document.getElementById('mirrorTopAvatar');if(av&&d.avatarUrl){av.textContent='';av.style.backgroundImage='url("'+String(d.avatarUrl).replace(/"/g,'%22')+'")';av.style.backgroundSize='cover';}}catch(e){setText('mirrorTopName','Личный диалог');}}
     setText('mirrorTopCount',format(top.rows.length)+' сообщений за месяц');
    }else{setText('mirrorTopName','Пока нет данных');setText('mirrorTopCount','Здесь появится твой самый активный диалог');}
    lastLoaded=Date.now();
   }catch(e){console.error('LINI MIRROR stats:',e);setText('mirrorMessagesSub','Не удалось загрузить статистику. Попробуй обновить.');}
   finally{running=false;}
  };
+ document.querySelectorAll('[data-mirror-award-filter]').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('[data-mirror-award-filter]').forEach(function(x){x.classList.toggle('active',x===btn);});paintAwards(window.liniMirrorAwardStats||{});});});
+ window.liniMirrorAwardStats={};
+ var originalPaint=paintAwards;
+ window.liniPaintMirrorAwards=function(stats){window.liniMirrorAwardStats=stats;originalPaint(stats);};
+ var oldLoad=window.liniLoadMirrorStats;
+ var observer=new MutationObserver(function(){});
  document.querySelectorAll('.navitem').forEach(function(btn){if(btn.getAttribute('onclick')&&btn.getAttribute('onclick').indexOf("showScreen('mirror'")>=0)btn.addEventListener('click',function(){setTimeout(function(){window.liniLoadMirrorStats(false);},80);});});
 })();
 </script>
