@@ -114,7 +114,7 @@ service cloud.firestore {
       request.resource.data.participants is list &&
       request.resource.data.participants.size()==resource.data.participants.size()-1 &&
       resource.data.participants.hasAll(request.resource.data.participants) &&
-      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants','createdBy','admins']) &&
+      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants','createdBy','admins','updatedAt']) &&
       ((resource.data.get('createdBy','')!=request.auth.uid &&
         request.resource.data.get('createdBy','')==resource.data.get('createdBy','') &&
         request.resource.data.get('admins',[])==resource.data.get('admins',[])) ||
