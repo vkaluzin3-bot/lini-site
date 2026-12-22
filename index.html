@@ -748,7 +748,7 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЙ РИТМ</span><h2>Неделя в цифрах</h2></div><span id="mirrorWeekLabel">7 дней</span></div><div class="mirror-week" id="mirrorWeek"><div class="mirror-loading">Загружаем статистику…</div></div></section>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОИ РЕКОРДЫ</span><h2>Маленькие достижения</h2></div></div><div class="mirror-records"><article><span>🔥 Текущая серия</span><strong id="mirrorStreak">—</strong><small>дней подряд с сообщениями</small></article><article><span>🏆 Самый активный день</span><strong id="mirrorBestDay">—</strong><small id="mirrorBestDayCount">пока нет данных</small></article></div></section>
   <section class="mirror-section mirror-awards-section">
-   <div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Награды LINI</h2></div><span id="mirrorAwardsCount">0 / 21 открыто</span></div>
+   <div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Награды LINI</h2></div><span id="mirrorAwardsCount">0 / 23 открыто</span></div>
    <div class="mirror-award-filters"><button type="button" class="active" data-mirror-award-filter="Все">Все</button><button type="button" data-mirror-award-filter="Общение">Общение</button><button type="button" data-mirror-award-filter="Активность">Активность</button><button type="button" data-mirror-award-filter="Медиа">Медиа</button><button type="button" data-mirror-award-filter="Голос">Голос</button></div>
    <div class="mirror-awards" id="mirrorAwards"><div class="mirror-loading">Загружаем достижения…</div></div>
   </section>
@@ -8379,8 +8379,15 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .mirror-award-filters button{flex:0 0 auto;border:1px solid var(--line);border-radius:18px;background:transparent;color:var(--muted);padding:8px 12px;font:inherit;font-size:10px}
 .mirror-award-filters button.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .mirror-awards{display:grid;grid-template-columns:1fr;gap:8px}
-.mirror-award{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:17px;background:var(--surface,var(--paper));transition:transform .2s,border-color .2s}
-.mirror-award.is-unlocked{border-color:color-mix(in srgb,var(--lime) 48%,var(--line))}
+.mirror-award{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1.5px solid var(--line);border-radius:17px;background:var(--surface,var(--paper));transition:transform .2s,border-color .2s,box-shadow .2s}
+.mirror-award.rarity-1{border-color:#a4a9a2}
+.mirror-award.rarity-2{border-color:#579bd5}
+.mirror-award.rarity-3{border-color:#a78be2}
+.mirror-award.rarity-4{border-color:#d6ad45}
+.mirror-award.is-unlocked.rarity-1{box-shadow:0 0 0 1px color-mix(in srgb,#a4a9a2 18%,transparent)}
+.mirror-award.is-unlocked.rarity-2{box-shadow:0 0 0 1px color-mix(in srgb,#579bd5 22%,transparent),0 4px 14px color-mix(in srgb,#579bd5 10%,transparent)}
+.mirror-award.is-unlocked.rarity-3{box-shadow:0 0 0 1px color-mix(in srgb,#a78be2 25%,transparent),0 4px 16px color-mix(in srgb,#a78be2 13%,transparent)}
+.mirror-award.is-unlocked.rarity-4{box-shadow:0 0 0 1px color-mix(in srgb,#d6ad45 30%,transparent),0 4px 18px color-mix(in srgb,#d6ad45 16%,transparent)}
 .mirror-award-icon{width:43px;height:43px;flex:0 0 43px;border-radius:14px;display:grid;place-items:center;background:var(--ink);color:var(--paper);font-size:19px;filter:grayscale(1);opacity:.48}
 .mirror-award.is-unlocked .mirror-award-icon{background:var(--lime);color:#20251d;filter:none;opacity:1;box-shadow:0 5px 15px color-mix(in srgb,var(--lime) 28%,transparent)}
 .mirror-award-body{flex:1;min-width:0}
@@ -8391,8 +8398,9 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .mirror-award-track{height:4px;margin-top:8px;border-radius:5px;background:var(--line);overflow:hidden}
 .mirror-award-track i{display:block;height:100%;border-radius:5px;background:var(--lime);transition:width .35s ease}
 .mirror-award-progress{margin-top:4px;text-align:right;font-size:8px;color:var(--muted);font-variant-numeric:tabular-nums}
-.mirror-award.rarity-3 .mirror-award-icon{border:1px solid #a99ad8}
-.mirror-award.rarity-4 .mirror-award-icon{border:1px solid #c9a84d}
+.mirror-award.rarity-2 .mirror-award-icon{border:1px solid #579bd5}
+.mirror-award.rarity-3 .mirror-award-icon{border:1px solid #a78be2}
+.mirror-award.rarity-4 .mirror-award-icon{border:1px solid #d6ad45}
 @media(min-width:390px){.mirror-awards{grid-template-columns:1fr 1fr}.mirror-award{align-items:flex-start}.mirror-award-icon{width:38px;height:38px;flex-basis:38px}.mirror-award-top{align-items:flex-start;flex-direction:column;gap:3px}}
 </style>
 <script id="lini-mirror-v2">
@@ -8424,6 +8432,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
  var awards=[
   {id:'first',cat:'Общение',icon:'✉',name:'Первое слово',desc:'Отправь своё первое сообщение.',metric:'sent',goal:1,rarity:1},
   {id:'100',cat:'Общение',icon:'💬',name:'Есть о чём сказать',desc:'Отправь 100 сообщений.',metric:'sent',goal:100,rarity:1},
+  {id:'500',cat:'Общение',icon:'✧',name:'Разговор разогнался',desc:'Отправь 500 сообщений.',metric:'sent',goal:500,rarity:2},
   {id:'1000',cat:'Общение',icon:'✦',name:'Говорун',desc:'Отправь 1 000 сообщений.',metric:'sent',goal:1000,rarity:2},
   {id:'10000',cat:'Общение',icon:'♛',name:'Легенда переписки',desc:'Отправь 10 000 сообщений.',metric:'sent',goal:10000,rarity:4},
   {id:'days7',cat:'Активность',icon:'☀',name:'Вошло в привычку',desc:'Будь активен в 7 разных дней.',metric:'activeDays',goal:7,rarity:1},
@@ -8435,6 +8444,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
   {id:'early',cat:'Активность',icon:'🌅',name:'Ранняя пташка',desc:'Отправь 10 сообщений с 05:00 до 08:00.',metric:'early',goal:10,rarity:2},
   {id:'night',cat:'Активность',icon:'☾',name:'Ночная сова',desc:'Отправь 10 сообщений с 00:00 до 05:00.',metric:'night',goal:10,rarity:2},
   {id:'photo1',cat:'Медиа',icon:'▧',name:'Первый кадр',desc:'Отправь первую фотографию.',metric:'photos',goal:1,rarity:1},
+  {id:'photo10',cat:'Медиа',icon:'▤',name:'Своя фотоколлекция',desc:'Отправь 10 фотографий.',metric:'photos',goal:10,rarity:2},
   {id:'photo100',cat:'Медиа',icon:'▣',name:'Фотограф',desc:'Отправь 100 фотографий.',metric:'photos',goal:100,rarity:3},
   {id:'video1',cat:'Медиа',icon:'▶',name:'Мотор, снято!',desc:'Отправь первое видео.',metric:'videos',goal:1,rarity:1},
   {id:'video25',cat:'Медиа',icon:'▣',name:'Кинооператор',desc:'Отправь 25 видео.',metric:'videos',goal:25,rarity:3},
