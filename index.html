@@ -1557,66 +1557,30 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       return {id:id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:p.avatarUrl||p.avatarKey||'',role:p.role||'',mirrorFeaturedReward:p.mirrorFeaturedReward||null};
     }).sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
     var peopleCount=el('liniPeopleCount');if(peopleCount)peopleCount.textContent=rows.length+' '+(rows.length===1?'КОНТАКТ':'КОНТАКТОВ');
+    /* Rebuild this list from the Firestore contact IDs only. This also clears
+       stale global-directory rows that share the same list container. */
+    list.innerHTML='';
     if(!rows.length){
-      if(list.children.length!==1||!list.firstElementChild.classList.contains('empty')){
-        list.innerHTML='<div class="empty">Здесь пока пусто. Найди человека по никнейму и добавь его в контакты.</div>';
-      }
-      return;
+      var empty=document.createElement('div');empty.className='empty';
+      safeText(empty,'Здесь пока пусто. Найди человека по никнейму и добавь его в контакты.');
+      list.appendChild(empty);return;
     }
-    if(list.firstElementChild&&!list.firstElementChild.dataset.contactId)list.firstElementChild.remove();
-    var existing=Object.create(null),duplicateNodes=[];
-    Array.prototype.forEach.call(list.children,function(node){
-      var id=node.dataset.contactId;
-      if(!id){duplicateNodes.push(node);return;}
-      if(existing[id])duplicateNodes.push(node);
-      else existing[id]=node;
-    });
-    var desired=[];
     rows.forEach(function(r){
-      var item=existing[r.id],av,main,name,note;
-      if(!item){
-        item=document.createElement('div');item.className='chat';
-        av=document.createElement('div');av.className='avatar a1';
-        main=document.createElement('div');main.className='chat-main';
-        name=document.createElement('div');name.className='chat-name';
-        note=document.createElement('div');note.className='chat-preview';
-        main.append(name,note);item.append(av,main);
-        item._liniContactNodes={avatar:av,name:name,note:note};
-        item.addEventListener('click',function(){
-          var current=item._liniContactData;
-          if(!current)return;
-          var chat=chatRows.find(function(c){return c.other===current.id;});
-          window.liniOpenPersonProfile({
-            chatId:chat?chat.id:null,id:current.id,name:current.name,
-            username:current.username,avatarUrl:current.avatarUrl,role:current.role,isContact:true
-          });
-        });
-      }
-      item._liniContactData=r;
-      var nodes=item._liniContactNodes;
-      av=nodes.avatar;name=nodes.name;note=nodes.note;
-      item.className='chat';
-      item.dataset.contactId=r.id;
+      var item=document.createElement('div');item.className='chat';item.dataset.contactId=r.id;
       item.dataset.name=(r.name||'').toLowerCase();
-      var avatarSignature=(r.avatarUrl?'url:'+r.avatarUrl:'name:'+r.name);
-      if(av.dataset.liniAvatarSignature!==avatarSignature){
-        paintAvatar(av,r.avatarUrl,r.name);
-        av.dataset.liniAvatarSignature=avatarSignature;
-      }
+      var av=document.createElement('div');av.className='avatar a1';
+      var main=document.createElement('div');main.className='chat-main';
+      var name=document.createElement('div');name.className='chat-name';
+      var note=document.createElement('div');note.className='chat-preview';
+      main.append(name,note);item.append(av,main);
+      paintAvatar(av,r.avatarUrl,r.name);
       if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(av,r.mirrorFeaturedReward,name);
-      safeText(name,r.name);
-      safeText(note,'@'+(r.username||'участник LINI'));
-      desired.push(item);
-      delete existing[r.id];
+      safeText(name,r.name);safeText(note,'@'+(r.username||'участник LINI'));
+      item.addEventListener('click',function(){
+        window.liniOpenPersonProfile({id:r.id,name:r.name,username:r.username,avatarUrl:r.avatarUrl,role:r.role,isContact:true});
+      });
+      list.appendChild(item);
     });
-    for(var i=0;i<desired.length;i++){
-      var at=list.children[i]||null;
-      if(at!==desired[i])list.insertBefore(desired[i],at);
-    }
-    Object.keys(existing).forEach(function(id){
-      if(existing[id].parentNode===list)list.removeChild(existing[id]);
-    });
-    duplicateNodes.forEach(function(node){if(node.parentNode===list)list.removeChild(node);});
   }
   function watchContacts(){
     if(contactsUnsub)contactsUnsub();
