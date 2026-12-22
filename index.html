@@ -8558,6 +8558,8 @@ window.liniSendVideoFile=async function(file,picker,trim){
   data=data||{};var ids=Array.isArray(data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards:[];
   var unlocked=awards.filter(function(a){return ids.indexOf(a.id)>=0;}).reverse();
   var overlay=document.createElement('div');overlay.className='lini-rewards-sheet-backdrop';overlay.id='liniRewardsSheet';
+  /* The sheet is mounted on body, so copy the active app theme tokens onto it. */
+  var themeRoot=document.querySelector('.app');if(themeRoot){var themeStyle=getComputedStyle(themeRoot);['--paper','--ink','--muted','--line','--lime','--surface','--sheet'].forEach(function(token){var value=themeStyle.getPropertyValue(token);if(value)overlay.style.setProperty(token,value.trim());});}
   var panel=document.createElement('section');panel.className='lini-rewards-sheet';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title||'Награды');
   var handle=document.createElement('div');handle.className='lini-rewards-sheet-handle';handle.setAttribute('aria-label','Потяните вниз, чтобы закрыть');
   var top=document.createElement('div');top.className='lini-rewards-sheet-top';var heading=document.createElement('div');var kicker=document.createElement('div');kicker.className='lini-rewards-kicker';kicker.textContent='LINI MIRROR';var h=document.createElement('h2');h.textContent=title||'Награды';var sub=document.createElement('p');sub.textContent=ids.length+' открыто · '+awards.length+' всего';heading.append(kicker,h,sub);var close=document.createElement('button');close.type='button';close.className='lini-rewards-sheet-close';close.textContent='×';close.setAttribute('aria-label','Закрыть');top.append(heading,close);
