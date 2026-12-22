@@ -7423,6 +7423,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 }
 </style>
 
+<script id="lini-video-file-and-trim-script">
 window.sendMedia=function(picker){
   var files=Array.from(picker.files||[]);
   if(!files.length)return;
@@ -7538,6 +7539,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
   }
 };
 
+</script>
 <style id="lini-media-hub-and-video-file-v1">
 #chatScreen .lini-video-file-player{display:block;width:min(100%,290px);max-height:360px;aspect-ratio:9/16;object-fit:contain;background:#080808;border-radius:17px}
 #chatScreen .bubble.video-file-message{width:min(78%,310px);padding:7px;overflow:visible}
