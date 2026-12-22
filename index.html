@@ -4782,10 +4782,29 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
     if(!window.liniActiveChatId)return;
     var ui=overlay('Обои этого чата'),choices=[['default','Стандартные'],['soft','Мягкий свет'],['night','Ночной графит'],['aurora','Северное сияние'],['sunset','Тёплый закат'],['ocean','Глубокий океан']];
     ui.wrap.classList.add('lini-wallpaper-overlay');ui.panel.classList.add('lini-wallpaper-panel');
-    var startX=0,startY=0,tracking=false;
-    ui.panel.addEventListener('touchstart',function(e){if(!e.touches||e.touches.length!==1)return;startX=e.touches[0].clientX;startY=e.touches[0].clientY;tracking=true;},{passive:true});
-    ui.panel.addEventListener('touchend',function(e){if(!tracking||!e.changedTouches||!e.changedTouches.length)return;tracking=false;var dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(dy>85&&Math.abs(dy)>Math.abs(dx)*1.25)ui.wrap.remove();},{passive:true});
-    ui.panel.addEventListener('touchcancel',function(){tracking=false;},{passive:true});
+    var startX=0,startY=0,dragY=0,tracking=false;
+    ui.panel.addEventListener('touchstart',function(e){
+      if(!e.touches||e.touches.length!==1)return;
+      var t=e.touches[0];startY=t.clientY;startX=t.clientX;dragY=0;tracking=ui.panel.scrollTop<=0;
+      ui.panel.style.transition='none';
+    },{passive:true});
+    ui.panel.addEventListener('touchmove',function(e){
+      if(!tracking||!e.touches||e.touches.length!==1)return;
+      var t=e.touches[0],dy=t.clientY-startY,dx=t.clientX-startX;
+      if(dy<=0||Math.abs(dx)>Math.abs(dy))return;
+      dragY=Math.min(180,dy);
+      ui.panel.style.transform='translate3d(0,'+dragY+'px,0)';
+      ui.panel.style.opacity=String(Math.max(.45,1-dragY/260));
+      if(e.cancelable)e.preventDefault();
+    },{passive:false});
+    function endWallpaperSwipe(){
+      if(!tracking)return;tracking=false;
+      if(dragY>85){ui.wrap.remove();return;}
+      ui.panel.style.transition='transform .22s ease, opacity .22s ease';
+      ui.panel.style.transform='translate3d(0,0,0)';ui.panel.style.opacity='1';dragY=0;
+    }
+    ui.panel.addEventListener('touchend',endWallpaperSwipe,{passive:true});
+    ui.panel.addEventListener('touchcancel',endWallpaperSwipe,{passive:true});
     var current='default';try{current=localStorage.getItem('lini-wallpaper-'+window.liniActiveChatId)||'default';}catch(e){}
     choices.forEach(function(item){
       var b=document.createElement('button');b.type='button';b.className='lini-wallpaper-choice';b.dataset.wallpaper=item[0];b.setAttribute('aria-pressed',String(current===item[0]));if(current===item[0])b.classList.add('is-selected');
