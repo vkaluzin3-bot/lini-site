@@ -856,7 +856,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       if(!saved||saved.version!==1)return;
       function revive(value){
         if(!value||typeof value!=='object')return value;
-        if(value.__liniTimestamp===true){var ms=Number(value.ms)||0;return {toMillis:function(){return ms;},toDate:function(){return new Date(ms);}};}
+        if(value.__liniTimestamp===true||value.type==='firestore/timestamp/1.0'){var ms=value.__liniTimestamp===true?(Number(value.ms)||0):((Number(value.seconds)||0)*1000+(Number(value.nanoseconds)||0)/1000000);return {toMillis:function(){return ms;},toDate:function(){return new Date(ms);}};}
         if(Array.isArray(value))return value.map(revive);
         Object.keys(value).forEach(function(key){value[key]=revive(value[key]);});
         return value;
