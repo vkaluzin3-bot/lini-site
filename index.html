@@ -8475,6 +8475,34 @@ window.liniSendVideoFile=async function(file,picker,trim){
   {id:'voice50',cat:'Голос',icon:'〰',name:'Радиоведущий',desc:'Отправь 500 голосовых сообщений.',metric:'voices',goal:500,rarity:3},
   {id:'media1000',cat:'Медиа',icon:'✺',name:'Архивариус',desc:'Отправь 10 000 фото, видео и голосовых.',metric:'media',goal:10000,rarity:4}
  ];
+ function awardIconSvg(id){
+  var shapes={
+   first:'<path d="M5 7.5h14v9H11l-4 3v-3H5z"/><path d="M8 11h8"/>',
+   '100':'<path d="M4.5 6.5h15v10h-8l-4.5 3v-3h-2.5z"/><path d="M8 10h8m-8 3h5"/>',
+   '500':'<path d="M3.5 7h12v8h-7l-3.5 2.5V15h-1.5z"/><path d="M9 10h3"/><path d="M14 11h6v7h-3l-2 2v-2"/>',
+   '1000':'<path d="M12 3.5l2.4 5 5.5.8-4 3.9.9 5.5-4.8-2.6-4.8 2.6.9-5.5-4-3.9 5.5-.8z"/>',
+   '10000':'<path d="M4 8l4 3 4-6 4 6 4-3-2 10H6z"/><path d="M7 21h10"/>',
+   days7:'<circle cx="12" cy="12" r="7"/><path d="M12 5V2m0 20v-3M5 12H2m20 0h-3"/>',
+   days30:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+   days100:'<circle cx="12" cy="12" r="8"/><path d="M7 13l3 3 7-8"/>',
+   streak3:'<path d="M13 3c1 4-2 5-1 8 1-1 2-2 2-3 4 3 5 7 2 11-3 4-10 2-10-3 0-3 2-5 4-7 0 3 1 4 2 4 2-3 0-6 1-10z"/>',
+   streak7:'<path d="M12 3c3 4-1 5 2 8 1-1 2-2 2-3 4 4 4 9 0 12-4 3-10 0-10-5 0-3 2-5 4-7 0 3 1 4 2 4"/>',
+   streak30:'<path d="M12 3c2 3 0 5 2 7 1-1 2-2 2-3 4 4 4 9 0 12-4 3-10 0-10-5 0-3 2-5 4-7"/><path d="M12 13c2 2 2 5 0 6-2-1-2-4 0-6z"/>',
+   early:'<path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 3v3m-8 1 2 2m12-2-2 2M3 19h18"/>',
+   night:'<path d="M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z"/><path d="M17 4v3m-1.5-1.5h3"/>',
+   photo1:'<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m5 17 5-5 3 3 2-2 4 4"/>',
+   photo10:'<rect x="6" y="4" width="14" height="15" rx="2"/><path d="M4 8v12h12"/><circle cx="11" cy="9" r="1.5"/><path d="m7 16 4-4 3 3 2-2"/>',
+   photo100:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m5 17 5-5 3 3 2-2 4 4"/><circle cx="9" cy="9" r="1.4"/>',
+   video1:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+   video25:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="m10 9 5 3-5 3zM2 8v8m20-8v8"/>',
+   circle1:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2m10 8h-2"/>',
+   circle25:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8M12 8a4 4 0 0 1 4 4"/>',
+   voice1:'<path d="M4 12h2l2-5 3 10 3-13 3 16 2-8h1"/>',
+   voice50:'<path d="M3 12h3l2-4 3 8 3-12 3 16 2-8h2"/>',
+   media1000:'<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="M3 7V2h5m8 0h5v5"/>'
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+(shapes[id]||'<path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/>')+'</svg>';
+ }
  var rarityNames=['','Обычная','Редкая','Эпическая','Легендарная'];
  function rewardFor(a){
   var kind=a.rarity===1?'Значок профиля':a.rarity===2?'Цвет имени':a.rarity===3?'Рамка аватара':'Эффект профиля';
@@ -8483,7 +8511,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
  }
  function rewardCard(reward){
   var card=document.createElement('div');card.className='lini-reward-chip rarity-'+Number(reward.rarity||1);
-  var icon=document.createElement('span');icon.className='lini-reward-icon';icon.textContent=reward.icon||'✦';
+  var icon=document.createElement('span');icon.className='lini-reward-icon';icon.innerHTML=awardIconSvg(reward.id);
   var copy=document.createElement('span');copy.className='lini-reward-copy';
   var title=document.createElement('b');title.textContent=reward.title||reward.name||'Награда';
   var kind=document.createElement('small');kind.textContent=reward.kind||'Предмет профиля';
@@ -8510,10 +8538,10 @@ window.liniSendVideoFile=async function(file,picker,trim){
   var wrap=root.querySelector('.profile-avatar-wrap');
   if(avatar){avatar.style.border='';avatar.style.boxShadow='';avatar.removeAttribute('data-lini-reward');}
   if(name){name.style.color='';name.style.textShadow='';}
-  if(wrap){wrap.removeAttribute('data-lini-reward');}
+  if(wrap){wrap.removeAttribute('data-lini-reward');var oldMark=wrap.querySelector('.lini-profile-reward-mark');if(oldMark)oldMark.remove();}
   if(!reward)return;
-  var rarity=Number(reward.rarity||1),icon=reward.icon||'✦';
-  if(rarity===1&&wrap)wrap.setAttribute('data-lini-reward',icon);
+  var rarity=Number(reward.rarity||1);
+  if(rarity===1&&wrap){var mark=document.createElement('span');mark.className='lini-profile-reward-mark';mark.innerHTML=awardIconSvg(reward.id);wrap.appendChild(mark);}
   if(rarity===2&&name)name.style.color='#579bd5';
   if(rarity===3&&avatar){avatar.style.border='3px solid #a78be2';avatar.style.boxShadow='0 0 0 4px #a78be233,0 0 18px #a78be244';}
   if(rarity===4&&avatar){avatar.style.border='3px solid #d6ad45';avatar.style.boxShadow='0 0 0 4px #d6ad4533,0 0 24px #d6ad4566';}
@@ -8593,7 +8621,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
   list.forEach(function(a){
    var value=Number(stats[a.metric]||0),unlocked=value>=a.goal,progress=Math.min(100,Math.round(value/a.goal*100));
    var card=document.createElement('article');card.className='mirror-award'+(unlocked?' is-unlocked':' is-locked')+' rarity-'+a.rarity;
-   var icon=document.createElement('div');icon.className='mirror-award-icon';icon.textContent=unlocked?a.icon:'?';
+   var icon=document.createElement('div');icon.className='mirror-award-icon';icon.innerHTML=unlocked?awardIconSvg(a.id):'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3m-12 0h14v11H5z"/></svg>'; 
    var body=document.createElement('div');body.className='mirror-award-body';
    var top=document.createElement('div');top.className='mirror-award-top';
    var name=document.createElement('strong');name.textContent=a.name;
@@ -10011,6 +10039,13 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
 @media(max-width:360px){.lini-rewards-grid{grid-template-columns:1fr}}
 </style>
 
+<style id="lini-profile-reward-icon-redesign-v2">
+.lini-profile-reward-mark{position:absolute!important;right:-5px!important;top:-5px!important;z-index:4!important;width:25px!important;height:25px!important;display:grid!important;place-items:center!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;pointer-events:none!important}
+.lini-profile-reward-mark svg{display:block;width:23px!important;height:23px!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+.lini-reward-icon svg,.mirror-award-icon svg{width:21px;height:21px;display:block}
+.lini-reward-icon{border-radius:11px!important}
+.mirror-award-icon{display:grid;place-items:center}
+</style>
 <style id="lini-mirror-reward-toast-v1">.lini-mirror-reward-toast{position:fixed;z-index:10020;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #d6ad45;border-radius:17px;background:var(--surface,#fff);color:var(--ink,#222);box-shadow:0 12px 36px #0002;opacity:0;transform:translateY(12px);transition:opacity .22s ease,transform .22s ease;pointer-events:none}.lini-mirror-reward-toast.is-visible{opacity:1;transform:translateY(0)}.lini-mirror-reward-toast b{font-size:13px}.lini-mirror-reward-toast span{font-size:11px;color:var(--muted)}</style>
 
 <style id="lini-mirror-equipped-reward-style-v1">.profile-avatar-wrap[data-lini-reward]:after{content:attr(data-lini-reward);position:absolute;right:2px;top:0;z-index:3;width:25px;height:25px;display:grid;place-items:center;border:2px solid var(--paper);border-radius:50%;background:var(--surface);color:var(--ink);font-size:12px;box-shadow:0 3px 10px #0002}.profile-avatar-wrap{position:relative}.lini-person-head .avatar{transition:border .2s,box-shadow .2s}.lini-person-name{transition:color .2s,text-shadow .2s}</style>
