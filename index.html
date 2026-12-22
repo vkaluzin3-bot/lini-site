@@ -1586,14 +1586,25 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     }
     async function eraseGroupPermanently(ref){
       await ref.update({deleting:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-      while(true){
-        var page=await ref.collection('messages').limit(400).get();
-        if(page.empty)break;
-        var batch=db.batch();page.docs.forEach(function(doc){batch.delete(doc.ref);});
-        await batch.commit();
-        if(page.size<400)break;
+      try{
+        while(true){
+          var page=await ref.collection('messages').limit(400).get();
+          if(page.empty)break;
+          var batch=db.batch();page.docs.forEach(function(doc){batch.delete(doc.ref);});
+          await batch.commit();
+          if(page.size<400)break;
+        }
+        await ref.delete();
+      }catch(err){
+        // If deletion is interrupted, unlock the group so it is not left frozen.
+        try{
+          var latest=await ref.get();
+          if(latest.exists&&(latest.data()||{}).createdBy===uid){
+            await ref.update({deleting:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+          }
+        }catch(unlockError){}
+        throw err;
       }
-      await ref.delete();
     }
     exitGroup.addEventListener('click',async function(){
       var confirmed=await confirmGroupAction('Выйти из группы?','Ты больше не будешь видеть группу и получать новые сообщения. История останется у остальных участников.','Выйти');
