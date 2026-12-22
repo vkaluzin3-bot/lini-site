@@ -709,6 +709,24 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
 .app.dark-theme #profile .lini-profile-rewards-count{background:var(--sheet)!important;color:var(--muted)!important;}
 body.lini-theme-teal .app.dark-theme #profile .lini-profile-rewards-trigger{background:#192d32!important;border-color:rgba(101,228,212,.18)!important;color:#e8f5f4!important;}
 body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{background:#302333!important;border-color:rgba(255,139,197,.18)!important;color:#f5eaf2!important;}
+
+/* Match the rewards trigger to the profile surface in every theme. */
+.app #profile .profile-editor + .lini-profile-rewards-trigger,
+.app #profile button.lini-profile-rewards-trigger{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  background:var(--surface)!important;
+  background-color:var(--surface)!important;
+  background-image:none!important;
+  color:var(--ink)!important;
+  border:1px solid var(--line)!important;
+  box-shadow:none!important;
+}
+.app #profile button.lini-profile-rewards-trigger .lini-profile-rewards-icon{
+  background:color-mix(in srgb,var(--muted) 12%,transparent)!important;
+  color:var(--ink)!important;
+}
+
 </style>
 
 </head>
