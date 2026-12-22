@@ -8575,7 +8575,9 @@ window.liniSendVideoFile=async function(file,picker,trim){
  };
  window.liniApplyPublicRewardStyle=function(dialog,data){window.liniApplyFeaturedRewardStyle(dialog,data);};
  window.liniRenderProfileRewards=function(data){
-  window.liniApplyFeaturedRewardStyle(document.getElementById('profile'),data);
+  /* TEMP VISUAL TEST: rare profile reward, local display only. Does not write to Firestore or unlock an award. */
+  var visualData=Object.assign({},data||{},{mirrorFeaturedReward:{id:'test-rare',rarity:2,name:'Тестовая редкая награда'}});
+  window.liniApplyFeaturedRewardStyle(document.getElementById('profile'),visualData);
   var ids=Array.isArray(data&&data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards:[];
   var count=document.getElementById('liniProfileRewardsCount');if(count)count.textContent=ids.length;
  };
