@@ -1407,10 +1407,19 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
             if(accept)batch.update(chatRef,{participants:firebase.firestore.FieldValue.arrayUnion(uid)});
             batch.update(inviteRef,{status:accept?'accepted':'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
             await batch.commit();
-            if(accept){var chatSnap=await chatRef.get();if(chatSnap.exists)openRealChat(inviteId,null,chatSnap.data().name||invite.groupName||'Группа');}
+            if(accept){
+              try{
+                var chatSnap=await chatRef.get();
+                if(chatSnap.exists)openRealChat(inviteId,null,chatSnap.data().name||invite.groupName||'Группа');
+                else liniShowGroupNotice('Вы вступили в группу','Приглашение принято, но группа не найдена. Обнови список чатов.',true);
+              }catch(openError){
+                console.warn('Group invite accepted, chat opening failed:',openError);
+                liniShowGroupNotice('Вы вступили в группу','Приглашение принято, но чат не удалось открыть. Обнови список чатов и выбери группу.',true);
+              }
+            }
           }catch(error){
             console.warn('Group invite response:',error);
-            liniShowGroupNotice('Не удалось обработать приглашение',(error.code?error.code+': ':'')+(error.message||'Проверь подключение и повтори попытку.')+'\n\nПриглашение оставлено без изменений. Чтобы не показывать окно по кругу, повторный показ будет после перезагрузки приложения.',true);
+            liniShowGroupNotice('Не удалось обработать приглашение',(error.code?error.code+': ':'')+(error.message||'Проверь подключение и повтори попытку.')+'\n\nПриглашение не принято. После перезагрузки приложения можно попробовать снова.',true);
           }
         },250);
       });
