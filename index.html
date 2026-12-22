@@ -8607,7 +8607,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
   if(!unlocked.length)return '<div class="lini-rewards-empty">Пока нет открытых наград.</div>';
   var featured=data.mirrorFeaturedReward,wrap=document.createElement('div');wrap.className='lini-public-rewards';
   if(featured)wrap.appendChild(rewardCard(featured));
-  unlocked.slice(-4).reverse().forEach(function(a){wrap.appendChild(rewardCard(rewardFor(a)));});
+  unlocked.filter(function(a){return !featured||a.id!==featured.id;}).slice(-4).reverse().forEach(function(a){wrap.appendChild(rewardCard(rewardFor(a)));});
   return wrap.outerHTML;
  };
  async function syncUnlockedRewards(stats){
