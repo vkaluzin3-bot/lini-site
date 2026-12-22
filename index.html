@@ -1161,6 +1161,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var appRoot=document.querySelector('.app'),themeSource=appRoot?getComputedStyle(appRoot):getComputedStyle(document.documentElement);
       ['--paper','--ink','--muted','--line','--surface','--field','--lime'].forEach(function(v){var value=themeSource.getPropertyValue(v);if(value)overlay.style.setProperty(v,value);});
       var panel=document.createElement('section');panel.className='lini-dialog lini-group-notice';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+      panel.style.touchAction='pan-y';
       var grip=document.createElement('div');grip.className='lini-dialog-grabber';
       var kicker=document.createElement('div');kicker.className='lini-dialog-kicker';safeText(kicker,'LINI / ПРИГЛАШЕНИЕ');
       var title=document.createElement('h2');title.className='lini-dialog-title';safeText(title,'Тебя пригласили в группу');
@@ -1168,9 +1169,28 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var row=document.createElement('div');row.style.cssText='display:flex;gap:9px;';
       var decline=document.createElement('button');decline.type='button';decline.className='lini-group-submit';decline.style.cssText='flex:1;background:var(--surface)!important;color:var(--ink)!important;';safeText(decline,'Не сейчас');
       var accept=document.createElement('button');accept.type='button';accept.className='auth-primary';accept.style.cssText='flex:1;';safeText(accept,'Вступить');
-      function finish(value){overlay.remove();resolve(value);}
+      var finished=false,touchStartY=0,touchStartX=0,dragY=0,tracking=false;
+      function finish(value){if(finished)return;finished=true;overlay.remove();resolve(value);}
       decline.addEventListener('click',function(){finish(false);});accept.addEventListener('click',function(){finish(true);});
       overlay.addEventListener('click',function(e){if(e.target===overlay)finish(null);});
+      panel.addEventListener('touchstart',function(e){
+        if(finished||!e.touches||e.touches.length!==1)return;
+        var t=e.touches[0];touchStartY=t.clientY;touchStartX=t.clientX;dragY=0;tracking=panel.scrollTop<=0;
+        panel.style.transition='none';
+      },{passive:true});
+      panel.addEventListener('touchmove',function(e){
+        if(!tracking||!e.touches||e.touches.length!==1)return;
+        var t=e.touches[0],dy=t.clientY-touchStartY,dx=t.clientX-touchStartX;
+        if(dy<=0||Math.abs(dx)>Math.abs(dy))return;
+        dragY=Math.min(180,dy);panel.style.transform='translate3d(0,'+dragY+'px,0)';panel.style.opacity=String(Math.max(.45,1-dragY/260));
+        if(e.cancelable)e.preventDefault();
+      },{passive:false});
+      function endSwipe(){
+        if(!tracking)return;tracking=false;
+        if(dragY>85){finish(null);return;}
+        panel.style.transition='transform .22s ease, opacity .22s ease';panel.style.transform='translate3d(0,0,0)';panel.style.opacity='1';dragY=0;
+      }
+      panel.addEventListener('touchend',endSwipe,{passive:true});panel.addEventListener('touchcancel',endSwipe,{passive:true});
       row.append(decline,accept);panel.append(grip,kicker,title,copy,row);overlay.appendChild(panel);document.body.appendChild(overlay);
     });
   }
@@ -1185,14 +1205,17 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         setTimeout(async function(){
           if(!uid||!inviteId)return;
           var accept=await showGroupInvitePrompt(invite);
-          if(accept===null){seenGroupInvitePrompts[inviteId]=false;return;}
+          if(accept===null)return;
           try{
             var batch=db.batch(),inviteRef=db.collection('users').doc(uid).collection('groupInvites').doc(inviteId),chatRef=db.collection('chats').doc(inviteId);
             if(accept)batch.update(chatRef,{participants:firebase.firestore.FieldValue.arrayUnion(uid)});
             batch.update(inviteRef,{status:accept?'accepted':'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
             await batch.commit();
             if(accept){var chatSnap=await chatRef.get();if(chatSnap.exists)openRealChat(inviteId,null,chatSnap.data().name||invite.groupName||'Группа');}
-          }catch(error){seenGroupInvitePrompts[inviteId]=false;console.warn('Group invite response:',error);liniShowGroupNotice('Не удалось обработать приглашение',error.message||'Проверь подключение и повтори попытку.',true);}
+          }catch(error){
+            console.warn('Group invite response:',error);
+            liniShowGroupNotice('Не удалось обработать приглашение',(error.code?error.code+': ':'')+(error.message||'Проверь подключение и повтори попытку.')+'\n\nПриглашение оставлено без изменений. Чтобы не показывать окно по кругу, повторный показ будет после перезагрузки приложения.',true);
+          }
         },250);
       });
     },function(error){console.warn('Group invites listener:',error);});
