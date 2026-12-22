@@ -3097,7 +3097,7 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
   document.addEventListener('touchmove',function(e){
     if(!chat || !chat.classList.contains('active')) return;
     var target=e.target;
-    if(target && target.closest && target.closest('#messages, #messageInput, .lini-tool-panel, .message-actions')) return;
+    if(target && target.closest && target.closest('#messages, #messageInput, .lini-tool-panel, .message-actions, .lini-media-backdrop, .lini-media-panel, .lini-media-content, .lini-media-preview')) return;
     if(e.cancelable) e.preventDefault();
   },{passive:false});
 
