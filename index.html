@@ -7667,29 +7667,24 @@ window.liniSendVideoFile=async function(file,picker,trim){
       var photoChanging=false;
       function changePhoto(next,direction){
         if(photoChanging||next<0||next>=photoList.length)return;
-        var nextItem=photoList[next],incoming=new Image();
-        photoChanging=true;incoming.className='lini-media-viewer-image';incoming.alt='Фотография';incoming.draggable=false;
-        incoming.onload=function(){
+        var nextItem=photoList[next],preload=new Image();
+        photoChanging=true;
+        preload.onload=function(){
           if(!photoChanging)return;
-          var previous=node;
-          incoming.style.transition='none';
-          incoming.style.transform='translate3d(0,0,0)';
-          incoming.style.opacity='0';
-          photoStage.appendChild(incoming);
-          incoming.getBoundingClientRect();
-          incoming.style.transition='opacity .22s ease';
-          incoming.style.opacity='1';
-          previous.style.transition='opacity .22s ease';
-          previous.style.opacity='0';
-          node=incoming;photoPos=next;updatePhotoCounter();
-          setTimeout(function(){
-            if(previous.parentNode)previous.remove();
-            photoChanging=false;
-          },240);
+          node.style.opacity='0';
+          var previousSrc=node.src;
+          node.onload=function(){
+            node.style.opacity='1';
+            node.onload=null;
+            photoPos=next;updatePhotoCounter();
+            setTimeout(function(){photoChanging=false;},240);
+          };
+          node.onerror=function(){node.style.opacity='1';node.src=previousSrc;node.onload=null;node.onerror=null;photoChanging=false;};
+          node.src=preload.src;
         };
-        incoming.onerror=function(){photoChanging=false;};
-        incoming.src=nextItem.url;
-        if(incoming.complete&&incoming.naturalWidth>0)incoming.onload();
+        preload.onerror=function(){photoChanging=false;};
+        preload.src=nextItem.url;
+        if(preload.complete&&preload.naturalWidth>0)preload.onload();
       }
       var photoTouchX=null,photoTouchY=null;
       photoStage.addEventListener('touchstart',function(e){if(e.touches.length!==1||photoChanging)return;photoTouchX=e.touches[0].clientX;photoTouchY=e.touches[0].clientY;},{passive:true});
@@ -7837,12 +7832,9 @@ window.liniSendVideoFile=async function(file,picker,trim){
     Object.keys(labels).forEach(function(type){var b=document.createElement('button');b.type='button';b.className='lini-media-tab';b.dataset.type=type;b.textContent=labels[type];b.addEventListener('click',function(){showTab(type);});tabs.appendChild(b);});
     overlay.querySelector('.lini-media-close').addEventListener('click',closeOverlay);
     overlay.addEventListener('click',function(e){if(e.target===overlay)closeOverlay();});
-    var mediaStartY=0,mediaStartX=0,mediaDragging=false,mediaSwipeArmed=false,mediaCanSwipe=false;
+    var mediaStartY=0,mediaStartX=0,mediaDragging=false,mediaSwipeArmed=false;
     function startPanelSwipe(e){
       if(e.touches.length!==1)return;
-      var scrollArea=e.target.closest('.lini-media-content');
-      mediaCanSwipe=!scrollArea||scrollArea.scrollTop<=1;
-      if(!mediaCanSwipe)return;
       mediaStartY=e.touches[0].clientY;mediaStartX=e.touches[0].clientX;mediaDragging=true;mediaSwipeArmed=false;
     }
     function movePanelSwipe(e){
@@ -7858,10 +7850,8 @@ window.liniSendVideoFile=async function(file,picker,trim){
       if(mediaSwipeArmed&&dy>105){closeOverlay();return;}
       mediaPanel.style.transform='translate3d(0,0,0)';overlay.style.backgroundColor='';
     }
-    mediaPanel.addEventListener('touchstart',startPanelSwipe,{passive:true});
-    mediaPanel.addEventListener('touchmove',movePanelSwipe,{passive:false});
-    mediaPanel.addEventListener('touchend',finishMediaPanelSwipe,{passive:true});
-    mediaPanel.addEventListener('touchcancel',finishMediaPanelSwipe,{passive:true});
+    var swipeZones=[overlay.querySelector('.lini-media-grabber'),overlay.querySelector('.lini-media-head')];
+    swipeZones.forEach(function(zone){zone.addEventListener('touchstart',startPanelSwipe,{passive:true});zone.addEventListener('touchmove',movePanelSwipe,{passive:false});zone.addEventListener('touchend',finishMediaPanelSwipe,{passive:true});zone.addEventListener('touchcancel',finishMediaPanelSwipe,{passive:true});});
     document.body.appendChild(overlay);
   }
   function closeOverlay(){if(!overlay)return;closePreview();overlay.classList.remove('is-open');setTimeout(function(){if(overlay&&!overlay.classList.contains('is-open'))overlay.remove();overlay=null;},230);}
@@ -8065,6 +8055,13 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-media-panel:not(#liniChatOptions .lini-media-panel) .lini-media-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;min-height:min-content!important;width:100%!important;padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
 .lini-photo-stage{isolation:isolate}
 .lini-media-viewer-image{transition:opacity .22s ease!important}
+</style><style id="lini-media-final-layout-v2">
+.lini-media-panel:not(#liniChatOptions .lini-media-panel){display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
+.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-content{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:scroll!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important}
+.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-tabs,.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-head{flex:0 0 auto!important}
+.lini-media-panel:not(#liniChatOptions .lini-media-panel) .lini-media-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;min-height:max-content!important;padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+.lini-photo-stage{background:#080808!important}
+.lini-photo-stage>.lini-media-viewer-image{opacity:1;transition:opacity .22s ease!important}
 </style></body></html>
 
 <style id="lini-voice-message-compact-v4">
