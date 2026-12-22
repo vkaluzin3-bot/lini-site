@@ -765,6 +765,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
   <p id="authVerifyText">Мы отправили ссылку для подтверждения. Открой письмо, нажми «Подтвердить», затем вернись сюда.</p>
   <button class="auth-primary" type="button" id="authCheckVerified">Я подтвердил почту</button>
   <button class="auth-switch" type="button" id="authResendVerification">Отправить письмо ещё раз</button>
+  <button class="auth-switch" type="button" id="authBackToLogin">← Вернуться ко входу</button>
  </section>
  <p class="auth-legal" id="authLegal">Создавая аккаунт, ты принимаешь условия использования и политику конфиденциальности.</p>
  <div class="auth-footer"><span>Тихое место для важных разговоров.</span></div>
@@ -3906,13 +3907,24 @@ input, textarea {
     var verifyEmail='';
     function say(t,bad){message.textContent=t||'';message.style.color=bad?'#c65d52':'#84975a';}
     function busy(v){submit.disabled=v;submit.style.opacity=v?'.65':'';}
-    function showVerification(email){
+    function showVerification(email,fromLogin){
       verifyEmail=email||verifyEmail;
       document.querySelector('.auth-intro').style.display='none';
       document.querySelector('.auth-tabs').style.display='none';
       form.style.display='none';document.getElementById('authLegal').style.display='none';
-      verifyPanel.style.display='block';verifyText.textContent='Мы отправили ссылку на '+verifyEmail+'. Открой письмо, нажми «Подтвердить почту», затем вернись сюда и нажми кнопку ниже. Повторно входить не нужно.';
+      verifyPanel.style.display='block';
+      verifyText.textContent=fromLogin?'Аккаунт найден, но почта ещё не подтверждена. Проверь входящие и папку «Спам». Если письма нет, нажми «Отправить письмо ещё раз», затем открой ссылку и вернись сюда.':'Мы отправили ссылку на '+verifyEmail+'. Открой письмо, нажми «Подтвердить почту», затем вернись сюда и нажми кнопку ниже.';
       say('');
+    }
+    function returnToLogin(){
+      verifyPanel.style.display='none';
+      document.querySelector('.auth-intro').style.display='block';
+      document.querySelector('.auth-tabs').style.display='flex';
+      form.style.display='flex';
+      setMode('login');
+      authScreen.style.display='flex';authScreen.classList.remove('hidden');
+      password.value='';confirm.value='';
+      say('Введи почту и пароль от существующего аккаунта.');
     }
     function showApp(){verifyPanel.style.display='none';authScreen.classList.add('hidden');setTimeout(function(){authScreen.style.display='none';},280);}
     function setMode(m){mode=m;try{localStorage.setItem('lini_auth_mode_v1',m);}catch(e){}tabs.forEach(function(t){t.classList.toggle('active',t.dataset.authMode===m);});var up=m==='signup';confirmWrap.style.display=up?'flex':'none';usernameWrap.style.display=up?'flex':'none';usernameInput.required=up;confirm.required=up;password.autocomplete=up?'new-password':'current-password';document.getElementById('authTitle').innerHTML=up?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';document.getElementById('authCopy').textContent=up?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';submit.innerHTML=up?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';document.getElementById('authLegal').style.display=up?'block':'none';say('');}
@@ -4038,7 +4050,7 @@ input, textarea {
         }else{
           var login=await liniAuth.signInWithEmailAndPassword(email,pass);
           if(!login.user.emailVerified){
-            showVerification(email);
+            showVerification(email,true);
             return;
           }
           say('Вход выполнен.');showApp();if(window.liniStartBackend)window.liniStartBackend(login.user);
@@ -4053,6 +4065,10 @@ input, textarea {
         if(user&&user.emailVerified){say('Почта подтверждена. Добро пожаловать!');showApp();if(window.liniStartBackend)window.liniStartBackend(user);}
         else say('Пока подтверждение не найдено. Открой ссылку из письма и попробуй ещё раз.',true);
       }catch(err){say('Не удалось проверить почту. Обнови страницу и попробуй снова.',true);}
+    });
+    document.getElementById('authBackToLogin').addEventListener('click',async function(){
+      try{if(liniAuth.currentUser)await liniAuth.signOut();}catch(e){}
+      returnToLogin();
     });
     document.getElementById('authResendVerification').addEventListener('click',async function(){
       var user=liniAuth.currentUser;if(!user){say('Сначала войди в аккаунт.',true);return;}
