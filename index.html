@@ -9419,9 +9419,9 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
 }
 </style>
 
-<style id="lini-media-fixed-header-independent-scroll-v2">
-/* One layout model only: flex column sheet, independently scrolling media content. */
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel){
+<style id="lini-media-fixed-header-independent-scroll-v3">
+/* The sheet is a fixed-height flex column. The grid itself owns vertical scrolling. */
+.lini-media-backdrop>.lini-media-panel{
   display:flex!important;
   flex-direction:column!important;
   box-sizing:border-box!important;
@@ -9430,43 +9430,51 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
   min-height:0!important;
   overflow:hidden!important;
 }
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-grabber{
+.lini-media-backdrop>.lini-media-panel>.lini-media-grabber{
   flex:0 0 auto!important;
 }
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-head,
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-tabs{
+.lini-media-backdrop>.lini-media-panel>.lini-media-head,
+.lini-media-backdrop>.lini-media-panel>.lini-media-tabs{
   flex:0 0 auto!important;
   min-height:0!important;
 }
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-content{
-  display:block!important;
-  position:relative!important;
-  flex:1 1 0%!important;
+.lini-media-backdrop>.lini-media-panel>.lini-media-content{
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
   width:100%!important;
   height:0!important;
   min-width:0!important;
   min-height:0!important;
   max-height:none!important;
+  overflow:hidden!important;
+  touch-action:pan-y!important;
+}
+.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:max-content!important;
+  align-content:start!important;
+  align-items:start!important;
+  flex:1 1 auto!important;
+  width:100%!important;
+  height:0!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:100%!important;
   overflow-x:hidden!important;
   overflow-y:scroll!important;
   overscroll-behavior-y:contain!important;
   -webkit-overflow-scrolling:touch!important;
   touch-action:pan-y!important;
-  overflow-anchor:none!important;
-  scrollbar-width:none!important;
-  pointer-events:auto!important;
-}
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-content::-webkit-scrollbar{display:none!important}
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel) .lini-media-grid{
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  grid-auto-rows:auto!important;
-  align-content:start!important;
-  align-items:start!important;
-  width:100%!important;
-  min-width:0!important;
-  min-height:max-content!important;
   padding-bottom:calc(40px + env(safe-area-inset-bottom))!important;
+  scrollbar-width:none!important;
+}
+.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-grid::-webkit-scrollbar{display:none!important}
+.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-empty,
+.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-row,
+.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-link{
+  flex:0 0 auto!important;
 }
 .lini-media-preview:has(.lini-photo-stage){overscroll-behavior:contain!important}
 .lini-photo-stage{touch-action:none!important;will-change:transform,opacity}
