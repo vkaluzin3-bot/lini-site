@@ -72,8 +72,7 @@ service cloud.firestore {
      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt']) &&
      request.resource.data.status in ['accepted','rejected'] &&
      (request.resource.data.status=='rejected' ||
-      (!isBlockedEitherWay(resource.data.from,userId) &&
-       request.auth.uid in getAfter(/databases/$(database)/documents/chats/$(chatId)).data.participants));
+      !isBlockedEitherWay(resource.data.from,userId));
     allow delete: if signedIn() && request.auth.uid==userId;
    }
   }
