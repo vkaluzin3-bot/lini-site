@@ -702,6 +702,13 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
 .lini-rewards-sheet-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:15px 0 8px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .lini-rewards-sheet-body .lini-rewards-grid{grid-template-columns:1fr;gap:8px;margin-top:10px}.lini-rewards-sheet-body .lini-reward-chip{min-height:58px;padding:11px 12px}.lini-rewards-sheet-body .lini-reward-copy b{font-size:12px}.lini-rewards-sheet-body .lini-reward-copy small{font-size:10px}
 @media(min-width:600px){.lini-rewards-sheet{margin-bottom:14px;border-bottom:1px solid var(--line);border-radius:28px;max-height:78dvh}}
+
+/* Rewards button inside the profile must follow the selected theme too. */
+.app.dark-theme #profile .lini-profile-rewards-trigger{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important;}
+.app.dark-theme #profile .lini-profile-rewards-icon{background:color-mix(in srgb,var(--lime) 14%,var(--surface))!important;color:var(--lime)!important;}
+.app.dark-theme #profile .lini-profile-rewards-count{background:var(--sheet)!important;color:var(--muted)!important;}
+body.lini-theme-teal .app.dark-theme #profile .lini-profile-rewards-trigger{background:#192d32!important;border-color:rgba(101,228,212,.18)!important;color:#e8f5f4!important;}
+body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{background:#302333!important;border-color:rgba(255,139,197,.18)!important;color:#f5eaf2!important;}
 </style>
 </head>
 <body>
