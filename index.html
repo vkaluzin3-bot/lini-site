@@ -7452,40 +7452,57 @@ function liniTrimVideoUrl(url,start,end){
 window.liniOpenVideoTrim=function(file,picker){
   var localUrl=URL.createObjectURL(file),back=document.createElement('div'),panel=document.createElement('section'),video=document.createElement('video');
   back.className='lini-video-trim-backdrop';panel.className='lini-video-trim-panel';
-  panel.innerHTML='<div class="lini-video-trim-grabber"></div><header class="lini-video-trim-head"><div><div class="lini-video-trim-title">Обрезка видео</div><div class="lini-video-trim-sub">Выбери фрагмент для отправки</div></div><button type="button" class="lini-video-trim-close" aria-label="Закрыть">×</button></header>';
-  video.className='lini-video-trim-preview';video.src=localUrl;video.controls=true;video.playsInline=true;video.preload='metadata';video.muted=true;
-  panel.appendChild(video);
+  panel.innerHTML='<div class="lini-video-trim-grabber" aria-label="Потяни вниз, чтобы закрыть"></div><header class="lini-video-trim-head"><div><div class="lini-video-trim-title">Обрезка видео</div><div class="lini-video-trim-sub">Выбери нужный фрагмент</div></div><button type="button" class="lini-video-trim-close" aria-label="Закрыть">×</button></header>';
+  video.className='lini-video-trim-preview';video.src=localUrl;video.controls=true;video.playsInline=true;video.preload='metadata';video.muted=true;panel.appendChild(video);
   var duration=0,start=0,end=0,canTrim=false,range=document.createElement('div');range.className='lini-video-trim-range';
-  var startLabel=document.createElement('label'),endLabel=document.createElement('label'),startInput=document.createElement('input'),endInput=document.createElement('input');
-  startLabel.className=endLabel.className='lini-video-trim-label';
-  startInput.type=endInput.type='range';startInput.min=endInput.min='0';startInput.step=endInput.step='0.1';startInput.className=endInput.className='lini-video-trim-slider';
+  var caption=document.createElement('div');caption.className='lini-video-trim-label';caption.textContent='Фрагмент видео';
+  var timeline=document.createElement('div');timeline.className='lini-video-trim-timeline';timeline.setAttribute('role','group');timeline.setAttribute('aria-label','Выбор начала и конца видео');
+  var selected=document.createElement('div');selected.className='lini-video-trim-selected';
+  var left=document.createElement('button'),right=document.createElement('button');left.type=right.type='button';left.className='lini-video-trim-handle is-start';right.className='lini-video-trim-handle is-end';left.setAttribute('aria-label','Начало фрагмента');right.setAttribute('aria-label','Конец фрагмента');
+  var playhead=document.createElement('i');playhead.className='lini-video-trim-playhead';timeline.append(selected,left,right,playhead);
   var info=document.createElement('div');info.className='lini-video-trim-times';
   var infoStart=document.createElement('span'),infoEnd=document.createElement('span'),infoDuration=document.createElement('b');info.append(infoStart,infoDuration,infoEnd);
-  startLabel.textContent='Начало';endLabel.textContent='Конец';
-  range.append(startLabel,startInput,endLabel,endInput,info);panel.appendChild(range);
-  var hint=document.createElement('div');hint.className='lini-video-trim-hint';hint.textContent='Сначала загрузится исходный файл, затем LINI обрежет его до выбранного фрагмента. Оригинал в галерее не меняется.';panel.appendChild(hint);
+  range.append(caption,timeline,info);panel.appendChild(range);
+  var hint=document.createElement('div');hint.className='lini-video-trim-hint';hint.textContent='Перетаскивай края рамки, чтобы выбрать начало и конец. Исходное видео в галерее не изменится.';panel.appendChild(hint);
   var actions=document.createElement('div');actions.className='lini-video-trim-actions';
   var cancel=document.createElement('button');cancel.type='button';cancel.className='lini-video-trim-cancel';cancel.textContent='Отмена';
   var send=document.createElement('button');send.type='button';send.className='lini-video-trim-send';send.textContent='Отправить видео';actions.append(cancel,send);panel.appendChild(actions);back.appendChild(panel);
   function close(){if(video){video.pause();video.removeAttribute('src');video.load();}back.remove();try{URL.revokeObjectURL(localUrl);}catch(e){}}
-  function sync(){
-    start=Math.max(0,Math.min(Number(startInput.value)||0,Math.max(0,duration-.2)));
-    end=Math.max(start+.2,Math.min(Number(endInput.value)||duration,duration));
-    if(end-start<.2)end=Math.min(duration,start+.2);
-    startInput.value=String(start);endInput.value=String(end);
-    infoStart.textContent=liniFormatVideoTime(start);infoEnd.textContent=liniFormatVideoTime(end);infoDuration.textContent='Фрагмент · '+liniFormatVideoTime(end-start);
-    if(video.currentTime<start||video.currentTime>end)try{video.currentTime=start;}catch(e){}
+  function paint(){
+    if(!duration)return;
+    var l=Math.max(0,Math.min(100,start/duration*100)),r=Math.max(l,Math.min(100,end/duration*100));
+    selected.style.left=l+'%';selected.style.width=(r-l)+'%';left.style.left=l+'%';right.style.left=r+'%';
+    infoStart.textContent=liniFormatVideoTime(start);infoEnd.textContent=liniFormatVideoTime(end);infoDuration.textContent='Выбрано · '+liniFormatVideoTime(end-start);
+    playhead.style.left=Math.max(0,Math.min(100,(video.currentTime||0)/duration*100))+'%';
   }
+  function setTime(which,x){
+    var rect=timeline.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(x-rect.left)/Math.max(1,rect.width))),t=ratio*duration;
+    if(which==='start')start=Math.max(0,Math.min(t,end-.2));else end=Math.min(duration,Math.max(t,start+.2));
+    paint();try{video.currentTime=which==='start'?start:end;}catch(e){}
+  }
+  function bindHandle(handle,which){
+    handle.addEventListener('pointerdown',function(e){if(!canTrim)return;e.preventDefault();e.stopPropagation();try{handle.setPointerCapture(e.pointerId);}catch(err){}
+      function move(ev){setTime(which,ev.clientX);}
+      function up(){handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',up);}
+      handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',up);
+    });
+  }
+  bindHandle(left,'start');bindHandle(right,'end');
+  timeline.addEventListener('pointerdown',function(e){if(e.target===left||e.target===right||!canTrim)return;var rect=timeline.getBoundingClientRect(),t=(e.clientX-rect.left)/Math.max(1,rect.width)*duration;setTime(Math.abs(t-start)<=Math.abs(t-end)?'start':'end',e.clientX);});
   video.addEventListener('loadedmetadata',function(){
     duration=Number.isFinite(video.duration)?video.duration:0;canTrim=duration>0&&duration<=3600;
-    if(!canTrim){hint.textContent='Не удалось безопасно определить длительность. Видео отправится целиком.';duration=Math.max(.2,duration||1);}
-    startInput.max=endInput.max=String(duration);startInput.value='0';endInput.value=String(duration);sync();
-    if(canTrim)send.textContent='Отправить · '+liniFormatVideoTime(duration);
+    if(!canTrim){hint.textContent='Не удалось определить длительность. Видео отправится целиком.';duration=Math.max(.2,duration||1);}
+    start=0;end=duration;paint();if(canTrim)send.textContent='Отправить · '+liniFormatVideoTime(duration);
+    else{left.disabled=true;right.disabled=true;timeline.classList.add('is-disabled');}
   },{once:true});
-  startInput.addEventListener('input',sync);endInput.addEventListener('input',sync);
-  video.addEventListener('timeupdate',function(){if(video.currentTime>=end&& !video.paused){video.pause();video.currentTime=start;}});
-  function submit(){var selected=canTrim?{start:Math.round(start*10)/10,end:Math.round(end*10)/10,duration:Math.round((end-start)*10)/10}:null;close();window.liniSendVideoFile(file,picker,selected);}
+  video.addEventListener('timeupdate',paint);
+  function submit(){var selectedTrim=canTrim?{start:Math.round(start*10)/10,end:Math.round(end*10)/10,duration:Math.round((end-start)*10)/10}:null;close();window.liniSendVideoFile(file,picker,selectedTrim);}
   send.addEventListener('click',submit);cancel.addEventListener('click',close);panel.querySelector('.lini-video-trim-close').addEventListener('click',close);back.addEventListener('click',function(e){if(e.target===back)close();});
+  var grabber=panel.querySelector('.lini-video-trim-grabber'),touchY=0,touchX=0,dragging=false;
+  grabber.addEventListener('pointerdown',function(e){touchY=e.clientY;touchX=e.clientX;dragging=true;try{grabber.setPointerCapture(e.pointerId);}catch(err){}});
+  grabber.addEventListener('pointermove',function(e){if(!dragging)return;var dy=e.clientY-touchY,dx=e.clientX-touchX;if(dy>0&&Math.abs(dy)>Math.abs(dx)){panel.style.transform='translateY('+Math.min(260,dy)+'px)';back.style.opacity=String(Math.max(.25,1-dy/360));}});
+  function finishSwipe(e){if(!dragging)return;dragging=false;var dy=e.clientY-touchY;panel.style.transform='';back.style.opacity='';if(dy>115)close();}
+  grabber.addEventListener('pointerup',finishSwipe);grabber.addEventListener('pointercancel',finishSwipe);
   document.body.appendChild(back);requestAnimationFrame(function(){back.classList.add('is-open');});
 };
 window.liniSendVideoFile=async function(file,picker,trim){
@@ -7663,32 +7680,39 @@ window.liniSendVideoFile=async function(file,picker,trim){
 </script>
 
 
-<style id="lini-video-trim-progress-v2">
-.lini-video-trim-backdrop{position:fixed;inset:0;z-index:220;display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom));background:rgba(8,10,9,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .22s ease}
+<style id="lini-video-trim-progress-v3">
+.lini-video-trim-backdrop{position:fixed;inset:0;z-index:220;display:flex;align-items:flex-end;justify-content:center;padding:0 10px env(safe-area-inset-bottom);background:rgba(8,10,9,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .22s ease}
 .lini-video-trim-backdrop.is-open{opacity:1}
-.lini-video-trim-panel{width:min(100%,430px);max-height:92dvh;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:27px;padding:12px 17px 18px;box-shadow:0 20px 70px #0004;transform:translateY(22px);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.lini-video-trim-panel{display:flex;flex-direction:column;gap:0;width:min(100%,430px);height:min(88dvh,780px);max-height:calc(100dvh - env(safe-area-inset-top) - 8px);min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-bottom:0;border-radius:27px 27px 0 0;padding:10px 17px calc(14px + env(safe-area-inset-bottom));box-shadow:0 20px 70px #0004;transform:translateY(22px);transition:transform .24s cubic-bezier(.2,.8,.2,1);scrollbar-width:none}
+.lini-video-trim-panel::-webkit-scrollbar{display:none}
 .lini-video-trim-backdrop.is-open .lini-video-trim-panel{transform:translateY(0)}
-.lini-video-trim-grabber{width:37px;height:4px;border-radius:8px;background:var(--muted);opacity:.42;margin:1px auto 15px}
-.lini-video-trim-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.lini-video-trim-grabber{width:42px;height:5px;flex:0 0 5px;border-radius:8px;background:var(--muted);opacity:.48;margin:1px auto 15px;padding:8px 0;background-clip:content-box;touch-action:none;cursor:grab}
+.lini-video-trim-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;margin-bottom:14px}
 .lini-video-trim-title{font-size:20px;font-weight:750;letter-spacing:-.6px}
 .lini-video-trim-sub{font-size:10px;color:var(--muted);margin-top:4px}
-.lini-video-trim-close{width:35px;height:35px;border:0;border-radius:50%;background:var(--line);color:var(--ink);font-size:23px}
-.lini-video-trim-preview{display:block;width:100%;max-height:42dvh;aspect-ratio:9/14;object-fit:contain;background:#090909;border-radius:18px}
-.lini-video-trim-range{margin-top:17px;padding:0 2px}
-.lini-video-trim-label{display:block;font-size:10px;font-weight:700;color:var(--muted);margin:10px 0 4px}
-.lini-video-trim-slider{display:block;width:100%;height:25px;margin:0;accent-color:var(--ink)}
-.lini-video-trim-times{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted)}
-.lini-video-trim-times b{color:var(--ink);font-weight:700}
-.lini-video-trim-hint{margin:13px 0;padding:11px 12px;border-radius:13px;background:var(--line);color:var(--muted);font-size:10px;line-height:1.45}
-.lini-video-trim-actions{display:grid;grid-template-columns:.8fr 1.2fr;gap:9px}
+.lini-video-trim-close{width:35px;height:35px;flex:0 0 35px;border:0;border-radius:50%;background:var(--surface,var(--line));color:var(--ink);font-size:23px}
+.lini-video-trim-preview{display:block;flex:0 0 auto;width:100%;max-height:38dvh;aspect-ratio:9/14;object-fit:contain;background:#090909;border-radius:18px}
+.lini-video-trim-range{flex:0 0 auto;margin-top:18px;padding:0 2px}
+.lini-video-trim-label{display:block;font-size:10px;font-weight:700;color:var(--muted);margin:0 0 12px}
+.lini-video-trim-timeline{position:relative;height:54px;margin:0 12px;border-radius:10px;background:repeating-linear-gradient(90deg,var(--surface,var(--line)) 0 8px,var(--paper) 8px 10px);border:1px solid var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.lini-video-trim-selected{position:absolute;top:-2px;bottom:-2px;left:0;width:100%;border:2px solid var(--ink);border-radius:8px;background:color-mix(in srgb,var(--ink) 12%,transparent);pointer-events:none}
+.lini-video-trim-handle{position:absolute;top:-5px;bottom:-5px;width:22px;margin-left:-11px;border:0;border-radius:7px;background:var(--ink);box-shadow:0 1px 5px #0003;z-index:3;touch-action:none;padding:0}
+.lini-video-trim-handle:after{content:"";position:absolute;left:9px;top:17px;width:4px;height:18px;border-radius:3px;background:var(--paper)}
+.lini-video-trim-handle.is-start{left:0}.lini-video-trim-handle.is-end{left:100%}
+.lini-video-trim-handle:disabled{opacity:.35}
+.lini-video-trim-playhead{position:absolute;top:-4px;bottom:-4px;left:0;width:2px;background:var(--muted);z-index:2;pointer-events:none}
+.lini-video-trim-times{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:10px;color:var(--muted)}
+.lini-video-trim-times b{color:var(--ink);font-weight:750}
+.lini-video-trim-hint{flex:0 0 auto;margin:15px 0;padding:11px 12px;border-radius:13px;background:var(--surface,var(--line));border:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.45}
+.lini-video-trim-actions{position:sticky;bottom:calc(-14px - env(safe-area-inset-bottom));display:grid;grid-template-columns:.8fr 1.2fr;gap:9px;flex:0 0 auto;margin-top:auto;padding:12px 0 calc(4px + env(safe-area-inset-bottom));background:var(--paper)}
 .lini-video-trim-actions button{height:47px;border-radius:15px;font-size:11px;font-weight:700}
-.lini-video-trim-cancel{border:1px solid var(--line);background:transparent;color:var(--ink)}
+.lini-video-trim-cancel{border:1px solid var(--line);background:var(--surface,var(--paper));color:var(--ink)}
 .lini-video-trim-send{border:0;background:var(--ink);color:var(--paper)}
-.lini-video-upload-bubble{min-width:190px}
-.lini-video-upload-status{padding:8px 4px 5px;color:var(--muted);font-size:10px;line-height:1.4;font-variant-numeric:tabular-nums}
-.lini-video-upload-track{height:4px;margin:1px 4px 5px;border-radius:8px;background:var(--line);overflow:hidden}
-.lini-video-upload-fill{display:block;width:0;height:100%;border-radius:8px;background:var(--ink);transition:width .12s linear}
-@media(min-width:520px){.lini-video-trim-backdrop{align-items:center;padding:18px}.lini-video-trim-panel{max-height:88dvh}}
+.lini-video-upload-bubble{max-width:82%;padding:8px 10px!important}
+.lini-video-upload-status{font-size:10px;color:var(--muted);padding:7px 2px 5px}
+.lini-video-upload-track{height:3px;border-radius:8px;overflow:hidden;background:var(--line)}
+.lini-video-upload-fill{display:block;height:100%;width:0;background:var(--ink);border-radius:8px;transition:width .15s linear}
+@media(min-width:520px){.lini-video-trim-backdrop{align-items:center;padding:18px}.lini-video-trim-panel{height:min(82dvh,760px);max-height:88dvh;border:1px solid var(--line);border-radius:27px;padding-bottom:18px}.lini-video-trim-actions{bottom:-18px;padding-bottom:18px}}
 @media(prefers-reduced-motion:reduce){.lini-video-trim-backdrop,.lini-video-trim-panel{transition:none}}
 </style>
 
