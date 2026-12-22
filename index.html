@@ -9419,33 +9419,53 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
 }
 </style>
 
-<style id="lini-media-fixed-header-independent-scroll-v1">
-/* Stable media sheet: header and tabs stay fixed; only the attachment area scrolls. */
+<style id="lini-media-fixed-header-independent-scroll-v2">
+/* One layout model only: flex column sheet, independently scrolling media content. */
 .lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel){
-  display:grid!important;
-  grid-template-rows:4px auto auto minmax(0,1fr)!important;
-  align-content:stretch!important;
+  display:flex!important;
+  flex-direction:column!important;
+  box-sizing:border-box!important;
   height:min(88dvh,780px)!important;
   max-height:88dvh!important;
   min-height:0!important;
   overflow:hidden!important;
 }
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-grabber{grid-row:1;min-height:4px!important}
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-head{grid-row:2;min-height:0!important;flex:none!important}
-.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-tabs{grid-row:3;min-height:0!important;flex:none!important}
+.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-grabber{
+  flex:0 0 auto!important;
+}
+.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-head,
+.lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-tabs{
+  flex:0 0 auto!important;
+  min-height:0!important;
+}
 .lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-content{
-  grid-row:4;display:block!important;position:relative!important;
-  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
-  max-height:none!important;flex:none!important;align-self:stretch!important;
-  overflow-x:hidden!important;overflow-y:auto!important;
-  overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
-  touch-action:pan-y!important;overflow-anchor:none!important;scrollbar-width:none!important;
+  display:block!important;
+  position:relative!important;
+  flex:1 1 0%!important;
+  width:100%!important;
+  height:0!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:scroll!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  overflow-anchor:none!important;
+  scrollbar-width:none!important;
+  pointer-events:auto!important;
 }
 .lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel)>.lini-media-content::-webkit-scrollbar{display:none!important}
 .lini-media-backdrop>.lini-media-panel:not(#liniChatOptions .lini-media-panel) .lini-media-grid{
-  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  align-content:start!important;align-items:start!important;width:100%!important;
-  min-width:0!important;min-height:max-content!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:auto!important;
+  align-content:start!important;
+  align-items:start!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:max-content!important;
   padding-bottom:calc(40px + env(safe-area-inset-bottom))!important;
 }
 .lini-media-preview:has(.lini-photo-stage){overscroll-behavior:contain!important}
