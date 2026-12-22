@@ -769,7 +769,9 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
    <button class="profile-save" type="button" onclick="saveProfile()">Сохранить изменения</button>
    <p class="profile-hint" id="profileAccountHint">Аккаунт LINI</p>
    <p class="profile-hint" id="profileSaveHint" aria-live="polite">Имя и никнейм сохраняются в профиле.</p>
-  </div></div>
+  </div>
+  <section class="lini-profile-rewards" id="liniProfileRewards"><div class="lini-rewards-kicker">LINI MIRROR</div><h2>Твои награды</h2><p>Открытые достижения и предметы, которые видят другие пользователи.</p><div id="liniProfileRewardList"><span class="lini-rewards-empty">Пока наград нет. Они появятся за достижения в MIRROR.</span></div></section>
+ </div>
  <div class="screen" id="settings">
   <header class="top"><div class="brand lini-brand" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div><div class="eyebrow">НАСТРОЙКИ</div></header>
   <p class="eyebrow">ВНЕШНИЙ ВИД</p><h1>Твоя<br><em>тема.</em></h1>
@@ -1349,7 +1351,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var peer=profileCache[row.other]||contactProfileCache[row.other]||{};
     openRealChat(row.id,row.other,peer.displayName||peer.username||row.name||'Пользователь');
   }
-  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot(function(snap){var d=snap.exists?snap.data():{},name=d.displayName||userEmailName(),avatarUrl=d.avatarUrl||d.avatarKey||'';window.liniCurrentProfileData=Object.assign({},d);renderPrivacySettings(d);if(document.activeElement!==el('profileNameInput'))el('profileNameInput').value=name;if(document.activeElement!==el('profileUsernameInput'))el('profileUsernameInput').value=d.username||'';paintAvatar(el('profileAvatar'),avatarUrl,name);paintAvatar(el('headerProfileAvatar'),avatarUrl,name);/* Creator status is assigned only by an administrator in Firestore. */el('profileAccountHint').textContent=(d.role==='creator'?'Создатель LINI · ':'Аккаунт: ')+(d.email||auth.currentUser.email);},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;});}
+  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot(function(snap){var d=snap.exists?snap.data():{},name=d.displayName||userEmailName(),avatarUrl=d.avatarUrl||d.avatarKey||'';window.liniCurrentProfileData=Object.assign({},d);if(window.liniRenderProfileRewards)window.liniRenderProfileRewards(d);renderPrivacySettings(d);if(document.activeElement!==el('profileNameInput'))el('profileNameInput').value=name;if(document.activeElement!==el('profileUsernameInput'))el('profileUsernameInput').value=d.username||'';paintAvatar(el('profileAvatar'),avatarUrl,name);paintAvatar(el('headerProfileAvatar'),avatarUrl,name);/* Creator status is assigned only by an administrator in Firestore. */el('profileAccountHint').textContent=(d.role==='creator'?'Создатель LINI · ':'Аккаунт: ')+(d.email||auth.currentUser.email);},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;});}
   window.liniSavePrivacySettings=async function(patch){
     if(!uid||!db)throw new Error('Аккаунт ещё загружается.');
     var allowed={addToGroups:['everyone','contacts','mutual','nobody'],sendMessages:['everyone','contacts','mutual'],onlineStatus:['everyone','contacts','mutual','nobody'],lastSeen:['everyone','contacts','mutual','nobody'],profilePhoto:['everyone','contacts','mutual','nobody']};
@@ -2472,10 +2474,10 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     var old=document.getElementById('liniPersonDialog');if(old)old.remove();
     var overlay=document.createElement('div');overlay.className='lini-dialog-backdrop';overlay.id='liniPersonDialog';
     var initial=(person.name||'?').trim().charAt(0).toUpperCase();
-    overlay.innerHTML='<section class="lini-dialog" role="dialog" aria-modal="true"><div class="lini-dialog-grabber"></div><div class="lini-dialog-kicker">LINI / ПРОФИЛЬ</div><div class="lini-person-head"><div class="avatar a1">'+initial+'</div><div><div class="lini-person-name"></div><div class="lini-person-nick"></div></div></div><button class="lini-person-action" data-act="write"><span class="action-icon">↗</span>Написать</button><button class="lini-person-action" data-act="contact"><span class="action-icon">＋</span><span class="contact-action-label">Добавить в контакты</span></button><button class="lini-person-action danger" data-act="block"><span class="action-icon">⊘</span>Заблокировать</button><div class="lini-dialog-note">Блокировка должна также ограничивать отправку сообщений на уровне правил Firestore.</div></section>';
+    overlay.innerHTML='<section class="lini-dialog" role="dialog" aria-modal="true"><div class="lini-dialog-grabber"></div><div class="lini-dialog-kicker">LINI / ПРОФИЛЬ</div><div class="lini-person-head"><div class="avatar a1">'+initial+'</div><div><div class="lini-person-name"></div><div class="lini-person-nick"></div></div></div><div class="lini-person-rewards" id="liniPersonRewards" hidden></div><button class="lini-person-action" data-act="write"><span class="action-icon">↗</span>Написать</button><button class="lini-person-action" data-act="contact"><span class="action-icon">＋</span><span class="contact-action-label">Добавить в контакты</span></button><button class="lini-person-action danger" data-act="block"><span class="action-icon">⊘</span>Заблокировать</button><div class="lini-dialog-note">Блокировка должна также ограничивать отправку сообщений на уровне правил Firestore.</div></section>';
     var contactLabel=overlay.querySelector('.contact-action-label');if(contactLabel)contactLabel.textContent=person.isContact?'Удалить из контактов':'Добавить в контакты';var contactIcon=overlay.querySelector('[data-act="contact"] .action-icon');if(contactIcon)contactIcon.textContent=person.isContact?'×':'＋';
     overlay.querySelector('.lini-person-name').textContent=person.name||'Пользователь';
-    var personNick=overlay.querySelector('.lini-person-nick');if(person.role==='creator'){personNick.classList.add('lini-creator-label');personNick.textContent='Создатель LINI';var verified=document.createElement('span');verified.className='lini-creator-check';verified.setAttribute('aria-label','Подтверждённый создатель');verified.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.1 4.8 8.5 9.8 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';personNick.appendChild(verified);}else{personNick.textContent=person.username?'@'+person.username:'Участник LINI';}var personAvatar=overlay.querySelector('.lini-person-head .avatar');paintAvatar(personAvatar,person.avatarUrl,person.name);
+    var personNick=overlay.querySelector('.lini-person-nick');if(person.role==='creator'){personNick.classList.add('lini-creator-label');personNick.textContent='Создатель LINI';var verified=document.createElement('span');verified.className='lini-creator-check';verified.setAttribute('aria-label','Подтверждённый создатель');verified.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.1 4.8 8.5 9.8 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';personNick.appendChild(verified);}else{personNick.textContent=person.username?'@'+person.username:'Участник LINI';}var personAvatar=overlay.querySelector('.lini-person-head .avatar');paintAvatar(personAvatar,person.avatarUrl,person.name);var personRewards=overlay.querySelector('#liniPersonRewards');if(personRewards){personRewards.hidden=false;personRewards.innerHTML='<div class="lini-rewards-kicker">НАГРАДЫ MIRROR</div><span class="lini-rewards-empty">Загружаем награды…</span>';db.collection('users').doc(person.id).get().then(function(snap){var data=snap.exists?snap.data()||{}:{};personRewards.innerHTML=window.liniBuildPublicRewards?window.liniBuildPublicRewards(data):'';}).catch(function(){personRewards.innerHTML='<span class="lini-rewards-empty">Награды пока недоступны.</span>';});}
     overlay.addEventListener('click',async function(e){
       if(e.target===overlay){overlay.remove();return;}
       var btn=e.target.closest('[data-act]');if(!btn)return;
@@ -8455,6 +8457,62 @@ window.liniSendVideoFile=async function(file,picker,trim){
   {id:'media1000',cat:'Медиа',icon:'✺',name:'Архивариус',desc:'Отправь 10 000 фото, видео и голосовых.',metric:'media',goal:10000,rarity:4}
  ];
  var rarityNames=['','Обычная','Редкая','Эпическая','Легендарная'];
+ function rewardFor(a){
+  var kind=a.rarity===1?'Значок профиля':a.rarity===2?'Цвет имени':a.rarity===3?'Рамка аватара':'Эффект профиля';
+  var title=a.rarity===4?'Титул · '+a.name:a.name;
+  return {id:a.id,name:a.name,kind:kind,title:title,rarity:a.rarity,icon:a.icon};
+ }
+ function rewardCard(reward){
+  var card=document.createElement('div');card.className='lini-reward-chip rarity-'+Number(reward.rarity||1);
+  var icon=document.createElement('span');icon.className='lini-reward-icon';icon.textContent=reward.icon||'✦';
+  var copy=document.createElement('span');copy.className='lini-reward-copy';
+  var title=document.createElement('b');title.textContent=reward.title||reward.name||'Награда';
+  var kind=document.createElement('small');kind.textContent=reward.kind||'Предмет профиля';
+  copy.append(title,kind);card.append(icon,copy);return card;
+ }
+ window.liniRenderProfileRewards=function(data){
+  var host=document.getElementById('liniProfileRewardList');if(!host)return;
+  var ids=Array.isArray(data&&data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards:[];
+  var unlocked=awards.filter(function(a){return ids.indexOf(a.id)>=0;});
+  host.innerHTML='';
+  if(!unlocked.length){host.innerHTML='<span class="lini-rewards-empty">Пока наград нет. Они появятся за достижения в MIRROR.</span>';return;}
+  var featured=data.mirrorFeaturedReward;
+  if(featured){var label=document.createElement('div');label.className='lini-rewards-featured-label';label.textContent='Сейчас на профиле';host.appendChild(label);host.appendChild(rewardCard(featured));}
+  var list=document.createElement('div');list.className='lini-rewards-grid';
+  unlocked.slice().reverse().forEach(function(a){list.appendChild(rewardCard(rewardFor(a)));});
+  host.appendChild(list);
+ };
+ window.liniBuildPublicRewards=function(data){
+  var ids=Array.isArray(data&&data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards:[];
+  var unlocked=awards.filter(function(a){return ids.indexOf(a.id)>=0;});
+  if(!unlocked.length)return '<div class="lini-rewards-empty">Пока нет открытых наград.</div>';
+  var featured=data.mirrorFeaturedReward,wrap=document.createElement('div');wrap.className='lini-public-rewards';
+  if(featured)wrap.appendChild(rewardCard(featured));
+  unlocked.slice(-4).reverse().forEach(function(a){wrap.appendChild(rewardCard(rewardFor(a)));});
+  return wrap.outerHTML;
+ };
+ async function syncUnlockedRewards(stats){
+  if(!uid||!db)return;
+  var earned=awards.filter(function(a){return Number(stats[a.metric]||0)>=a.goal;});
+  var ref=db.collection('users').doc(uid);
+  try{
+   var result=await db.runTransaction(async function(tx){
+    var snap=await tx.get(ref),data=snap.exists?snap.data()||{}:{};
+    var existing=Array.isArray(data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards:[];
+    var fresh=earned.filter(function(a){return existing.indexOf(a.id)<0;});
+    if(!fresh.length)return {ids:existing,featured:data.mirrorFeaturedReward||null,fresh:[]};
+    var ids=existing.concat(fresh.map(function(a){return a.id;}));
+    var featured=rewardFor(fresh[fresh.length-1]);
+    tx.set(ref,{mirrorUnlockedAwards:ids,mirrorFeaturedReward:featured,mirrorRewardsUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    return {ids:ids,featured:featured,fresh:fresh};
+   });
+   window.liniCurrentProfileData=Object.assign({},window.liniCurrentProfileData||{},{mirrorUnlockedAwards:result.ids,mirrorFeaturedReward:result.featured});
+   window.liniRenderProfileRewards(window.liniCurrentProfileData);
+   if(result.fresh.length&&window.liniShowMirrorRewardNotice){
+    window.liniShowMirrorRewardNotice(result.fresh.map(function(a){return a.name;}));
+   }
+  }catch(error){console.warn('LINI MIRROR reward sync:',error);}
+ }
  function paintAwards(stats){
   window.liniMirrorAwardStats=stats||{};
   stats=stats||{};
@@ -8525,6 +8583,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
    setText('mirrorPeriodLabel',now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}));paintWeek(week);
    setText('mirrorStreak',format(streak));setText('mirrorBestDay',bestDate?bestDate.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—');setText('mirrorBestDayCount',bestDate?format(bestCount)+' сообщений':'За всё время данных нет');
    paintAwards(stats);
+   syncUnlockedRewards(stats);
    if(top&&top.rows.length){
     var participants=top.chat.participants||[],other=participants.find(function(id){return id!==user.uid;});
     if(top.chat.isGroup){setText('mirrorTopName',top.chat.name||'Группа');setText('mirrorTopAvatar','✦');}
@@ -9860,4 +9919,23 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
 .lini-media-preview:has(.lini-photo-stage){overscroll-behavior:contain!important}
 .lini-photo-stage{touch-action:none!important;will-change:transform,opacity}
 .lini-photo-stage>.lini-media-viewer-image{touch-action:none!important;transform-origin:center center!important}
+</style>
+
+<style id="lini-mirror-profile-rewards-v1">
+.lini-profile-rewards{margin:24px 0 34px;padding:18px;border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--ink)}
+.lini-profile-rewards h2{margin:5px 0 6px;font-size:23px;letter-spacing:-.7px}
+.lini-profile-rewards>p{margin:0 0 15px;color:var(--muted);font-size:12px;line-height:1.45}
+.lini-rewards-kicker{font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase}
+.lini-rewards-empty{display:block;color:var(--muted);font-size:12px;padding:10px 0}
+.lini-rewards-featured-label{font-size:10px;color:var(--muted);margin:4px 0 8px}
+.lini-rewards-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.lini-reward-chip{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:15px;background:var(--paper);color:var(--ink)}
+.lini-reward-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--muted) 12%,transparent);font-size:17px}
+.lini-reward-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.lini-reward-copy b{font-size:11px;overflow-wrap:anywhere}.lini-reward-copy small{font-size:9px;color:var(--muted)}
+.lini-reward-chip.rarity-2{border-color:#579bd5}.lini-reward-chip.rarity-2 .lini-reward-icon{color:#579bd5}
+.lini-reward-chip.rarity-3{border-color:#a78be2;box-shadow:0 0 12px #a78be222}.lini-reward-chip.rarity-3 .lini-reward-icon{color:#a78be2}
+.lini-reward-chip.rarity-4{border-color:#d6ad45;box-shadow:0 0 15px #d6ad4525}.lini-reward-chip.rarity-4 .lini-reward-icon{color:#d6ad45}
+.lini-person-rewards{margin:12px 0 15px;padding:12px;border:1px solid var(--line);border-radius:17px;background:var(--paper)}
+.lini-person-rewards[hidden]{display:none!important}.lini-public-rewards{display:grid;gap:7px}.lini-person-rewards .lini-reward-chip{padding:8px}.lini-person-rewards .lini-reward-icon{width:29px;height:29px;flex-basis:29px}
+@media(max-width:360px){.lini-rewards-grid{grid-template-columns:1fr}}
 </style>
