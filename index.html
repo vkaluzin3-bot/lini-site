@@ -1689,11 +1689,12 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   };
   function updateMessageReceipts(force){
     if(!activeOther)return;
-    var receiptSignature=String(activeChatId||'')+'|'+(activeReceiptCache.deliveredMs||0)+'|'+(activeReceiptCache.readMs||0);
-    if(!force&&receiptSignature===lastMessageReceiptSignature)return;
-    lastMessageReceiptSignature=receiptSignature;
+    /* Always refresh live receipt nodes. A bubble can be rebuilt while the
+       receipt cache stays unchanged; skipping by signature left the new node empty. */
+    lastMessageReceiptSignature=String(activeChatId||'')+'|'+(activeReceiptCache.deliveredMs||0)+'|'+(activeReceiptCache.readMs||0);
     document.querySelectorAll('#messages .bubble.mine[data-created-at-ms]').forEach(function(b){
-      applyReceiptStatus(b.querySelector('.message-status'),Number(b.dataset.createdAtMs||0),activeReceiptCache);
+      var status=b.querySelector('.message-status');
+      if(status)applyReceiptStatus(status,Number(b.dataset.createdAtMs||0),activeReceiptCache);
     });
   }
   function pinnedMessageCacheKey(chatId){return 'lini-pinned-message-v1:'+uid+':'+chatId;}
