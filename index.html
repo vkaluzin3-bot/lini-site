@@ -7654,7 +7654,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
           if(e.cancelable)e.preventDefault();
           var distance=Math.hypot(dx,dy),scale=Math.max(.84,1-distance/(p.classList.contains('is-fullscreen')?3600:5200));
           stage.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
-          p.style.background='rgba(0,0,0,'+Math.max(.08,(p.classList.contains('is-fullscreen')?.97:.76)-distance/760)+')';
+          var baseAlpha=p.classList.contains('is-fullscreen')?0.97:0.76;p.style.background='rgba(0,0,0,'+Math.max(.08,baseAlpha-distance/760)+')';
         }
       },{passive:false});
       function finishVideoSwipe(){
@@ -7853,6 +7853,20 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-media-preview.is-fullscreen .lini-video-preview-frame{flex:1;min-height:0;height:100%;background:transparent}
 .lini-media-preview.is-fullscreen .lini-video-preview-player{max-height:100%;height:100%;width:100%;object-fit:contain}
 .lini-media-preview.is-fullscreen .lini-video-preview-controls{touch-action:pan-x}
+<style id="lini-video-preview-gesture-seek-fix-v4">
+/* Keep touch gestures inside the custom player instead of handing them to page scrolling. */
+.lini-video-preview-frame,
+.lini-video-preview-player,
+.lini-video-preview-seekbar{touch-action:none!important;-webkit-user-select:none!important;user-select:none!important}
+.lini-video-preview-controls{position:relative!important;z-index:6!important;display:flex!important;visibility:visible!important;opacity:1!important;min-height:38px!important}
+.lini-video-preview-seekbar{min-width:64px!important;height:24px!important;flex:1 1 auto!important;pointer-events:auto!important}
+.lini-video-preview-seekfill{top:10px!important}
+.lini-video-preview-seekbar:before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:5px;background:rgba(255,255,255,.28)}
+.lini-video-preview-seekfill{z-index:1!important;height:4px!important}
+.lini-video-preview-seekfill:after{top:-3px!important}
+.lini-media-preview.is-compact .lini-video-preview-controls{display:flex!important}
+.lini-media-preview.is-fullscreen .lini-video-preview-controls{display:flex!important;position:relative!important;z-index:7!important}
+</style>
 </style>
 </body></html>
 
