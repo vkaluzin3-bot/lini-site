@@ -773,7 +773,7 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
   <div class="chat-top"><button class="back" type="button" aria-label="Назад" onclick="closeChat()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button><div class="avatar a1" id="chatAvatar"></div><div><div class="chat-top-name" id="chatTitle">Диалог</div><div class="online" id="chatPresence">не в сети</div></div><button class="chat-tool" type="button" aria-label="Поиск по сообщениям" onclick="window.liniOpenMessageSearch&&window.liniOpenMessageSearch()">⌕</button><button class="chat-tool" type="button" aria-label="Обои чата" onclick="window.liniOpenChatWallpaper&&window.liniOpenChatWallpaper()">◐</button><button class="more" type="button" aria-label="Настройки чата" onclick="window.liniOpenChatHeaderMenu&&window.liniOpenChatHeaderMenu(event)">···</button></div>
   <div class="messages" id="messages"></div>
   <div class="composer">
-   <input type="file" id="photoPicker" accept="image/*" multiple hidden onchange="sendPhoto(this)">
+   <input type="file" id="photoPicker" accept="image/*,video/*" multiple hidden onchange="sendMedia(this)">
    <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()"><svg class="lini-attach-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
    <input id="messageInput" placeholder="Сообщение..." oninput="window.liniSyncComposer&&window.liniSyncComposer()" onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
    <button class="send" type="button" onclick="sendMessage()" onpointerdown="this.dataset.keepFocus='1';event.preventDefault()">↗</button>
@@ -1544,7 +1544,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   async function createOrOpenChat(other,name){try{var cached=chatRows.find(function(c){return c.other===other&&(c.data.participants||[]).length===2;});if(cached){closeNewChat();openRealChat(cached.id,other,name);return;}var allowed=await liniPrivacyAllowsIncoming(other,'sendMessages');if(!allowed){alert('Этот пользователь ограничил круг людей, которые могут начинать с ним переписку.');return;}var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var data=d.data(),p=data.participants||[];return !data.isGroup&&p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){alert('Не удалось открыть диалог: '+e.message);}}
   window.liniBuildUnreadCountsPatch=function(participants,senderId){var patch={};(participants||[]).forEach(function(id){if(id&&id!==senderId)patch['unreadCounts.'+id]=firebase.firestore.FieldValue.increment(1);});return patch;};
   window.liniActiveChatIsGroup=function(){var row=chatRows.find(function(r){return r.id===activeChatId;});return !!((activeChatState&&activeChatState.isGroup)||(row&&row.isGroup));};
-  window.liniOpenChatHeaderMenu=function(event){if(event){event.preventDefault();event.stopPropagation();}if(!activeChatId)return;if(window.liniActiveChatIsGroup&&window.liniActiveChatIsGroup()){if(typeof window.liniOpenGroupSettings==='function')window.liniOpenGroupSettings();return;}if(typeof window.liniShowCurrentPersonProfile==='function')window.liniShowCurrentPersonProfile();};
+  window.liniOpenChatHeaderMenu=function(event){if(event){event.preventDefault();event.stopPropagation();}if(!activeChatId)return;window.liniShowChatOptions&&window.liniShowChatOptions();};
 
   window.liniCropAvatar=function(file){
     return new Promise(function(resolve,reject){
@@ -1902,7 +1902,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(activeChatId&&isMessageHiddenForMe(activeChatId,doc.id))return null;
     var m=doc.data()||{};
     if(m.type==='audio'&&!m.audioUrl)return null;
-    if(m.type==='video'&&!m.videoUrl)return null;
+    if((m.type==='video'||m.type==='video_file')&&!m.videoUrl)return null;
     var b=document.createElement('div');
     if(m.text==='__LINI_DELETED_FOR_EVERYONE__')return null;
     var deletedForEveryone=false;
@@ -1946,6 +1946,13 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         cell.appendChild(img);gallery.appendChild(cell);
       });
       b.appendChild(gallery);
+    }
+    else if(m.type==='video_file'&&m.videoUrl){
+      b.classList.add('video-file-message');
+      var fileVideo=document.createElement('video');fileVideo.className='lini-video-file-player';fileVideo.src=m.videoUrl;fileVideo.controls=true;fileVideo.playsInline=true;fileVideo.preload='metadata';fileVideo.setAttribute('webkit-playsinline','true');fileVideo.setAttribute('aria-label','Видеофайл');
+      if(m.posterUrl)fileVideo.poster=m.posterUrl;
+      b.appendChild(fileVideo);
+      if(m.fileName){var fileCaption=document.createElement('div');fileCaption.className='lini-video-file-name';safeText(fileCaption,m.fileName);b.appendChild(fileCaption);}
     }
     else if(m.type==='audio'&&m.audioUrl){
       b.classList.add('voice-message');
@@ -7415,6 +7422,185 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
   pointer-events:none!important;
 }
 </style>
+
+window.sendMedia=function(picker){
+  var files=Array.from(picker.files||[]);
+  if(!files.length)return;
+  var videos=files.filter(function(f){return f.type&&f.type.indexOf('video/')===0;});
+  var images=files.filter(function(f){return f.type&&f.type.indexOf('image/')===0;});
+  if(videos.length&&images.length){alert('Отправляй фото и видео отдельно.');picker.value='';return;}
+  if(videos.length){if(videos.length>1){alert('Пока можно отправить одно видео за раз.');picker.value='';return;}window.liniSendVideoFile&&window.liniSendVideoFile(videos[0],picker);return;}
+  if(images.length){window.sendPhoto(picker);return;}
+  alert('Выбери фото или видео.');picker.value='';
+};
+window.liniSendVideoFile=async function(file,picker){
+  var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
+  if(!file||!chatId||!user||!db){alert('Открой диалог и войди в аккаунт.');if(picker)picker.value='';return;}
+  if(file.size>80*1024*1024){alert('Видео слишком большое. Максимальный размер 80 МБ.');if(picker)picker.value='';return;}
+  if(picker&&picker.dataset.liniSending==='1')return;
+  if(picker)picker.dataset.liniSending='1';
+  var localUrl=URL.createObjectURL(file),preview=document.createElement('div'),video=document.createElement('video'),status=document.createElement('small'),messageId=null;
+  preview.className='bubble mine video-file-message';preview.style.opacity='.8';
+  video.className='lini-video-file-player';video.src=localUrl;video.controls=true;video.playsInline=true;video.preload='metadata';video.muted=true;
+  preview.appendChild(video);status.textContent='Подготавливаем видео…';preview.appendChild(status);
+  document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
+  var duration=0;
+  try{duration=await new Promise(function(resolve){video.onloadedmetadata=function(){resolve(Number.isFinite(video.duration)?video.duration:0);};video.onerror=function(){resolve(0);};setTimeout(function(){resolve(0);},3500);});}catch(e){}
+  try{
+    if(typeof window.liniUploadCloudinaryMedia!=='function')throw new Error('Сервис отправки медиа пока недоступен.');
+    var url=await window.liniUploadCloudinaryMedia(file,file.name||'lini-video.mp4','video',function(loaded,total){
+      var pct=Math.max(0,Math.min(100,Math.round(loaded/total*100)));status.textContent='Отправляем видео · '+pct+'%';
+    },240000);
+    var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
+    if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
+    if(window.liniStopTyping)window.liniStopTyping(chatId,true);
+    var ref=window.liniMessageCollection(chatId).doc();messageId=ref.id;
+    preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());
+    if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
+    var now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
+    batch.set(ref,{senderId:senderId,type:'video_file',videoUrl:url,fileName:file.name||'Видео',fileSize:file.size,duration:duration,mimeType:file.type||'video/mp4',createdAt:now});
+    if(!isSaved){
+      var chatRef=db.collection('chats').doc(chatId),snap=await chatRef.get(),data=snap.data()||{};
+      var patch={lastMessage:'🎬 Видео',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
+      patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
+      Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(data.participants||[],senderId):{});
+      batch.update(chatRef,patch);
+    }
+    await batch.commit();
+    if(preview.isConnected){status.remove();preview.style.opacity='1';video.src=url;video.muted=false;}
+    if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
+  }catch(error){
+    if(preview&&preview.isConnected)preview.remove();
+    if(messageId&&typeof messageBubbleMap!=='undefined')delete messageBubbleMap[messageId];
+    alert('Не удалось отправить видео: '+error.message);
+  }finally{
+    try{URL.revokeObjectURL(localUrl);}catch(e){}
+    if(picker){picker.value='';picker.dataset.liniSending='0';}
+  }
+};
+
+<style id="lini-media-hub-and-video-file-v1">
+#chatScreen .lini-video-file-player{display:block;width:min(100%,290px);max-height:360px;aspect-ratio:9/16;object-fit:contain;background:#080808;border-radius:17px}
+#chatScreen .bubble.video-file-message{width:min(78%,310px);padding:7px;overflow:visible}
+#chatScreen .lini-video-file-name{padding:7px 5px 2px;font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.lini-media-backdrop{position:fixed;inset:0;z-index:190;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,9,.48);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .2s ease}
+.lini-media-backdrop.is-open{opacity:1}
+.lini-media-panel{width:min(100%,430px);height:min(88dvh,780px);display:flex;flex-direction:column;min-height:0;background:var(--paper);color:var(--ink);border-radius:27px 27px 0 0;padding:12px 17px calc(18px + env(safe-area-inset-bottom));transform:translateY(22px);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.lini-media-backdrop.is-open .lini-media-panel{transform:translateY(0)}
+.lini-media-grabber{width:38px;height:4px;border-radius:8px;background:var(--muted);opacity:.4;margin:0 auto 15px}
+.lini-media-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.lini-media-title{font-size:21px;font-weight:750;letter-spacing:-.7px}
+.lini-media-subtitle{font-size:10px;color:var(--muted);margin-top:3px}
+.lini-media-close{width:35px;height:35px;border:0;border-radius:50%;background:var(--surface,#e8ebe5);color:var(--ink);font-size:23px}
+.lini-media-tabs{display:flex;gap:7px;overflow-x:auto;flex:none;padding:1px 0 12px;scrollbar-width:none}
+.lini-media-tabs::-webkit-scrollbar{display:none}
+.lini-media-tab{flex:none;border:1px solid var(--line);border-radius:18px;background:transparent;color:var(--muted);padding:8px 12px;font-size:10px}
+.lini-media-tab.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.lini-media-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.lini-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding-bottom:15px}
+.lini-media-tile{position:relative;min-width:0;aspect-ratio:1;border:0;border-radius:13px;overflow:hidden;padding:0;background:var(--surface,#e8ebe5);color:var(--ink)}
+.lini-media-tile img{width:100%;height:100%;display:block;object-fit:cover}
+.lini-media-tile.video:after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:white;text-shadow:0 1px 8px #000;font-size:23px;background:rgba(0,0,0,.12)}
+.lini-media-row{display:flex;align-items:center;gap:12px;padding:12px 3px;border-bottom:1px solid var(--line);color:var(--ink)}
+.lini-media-row audio{width:100%;max-width:230px}
+.lini-media-row-main{flex:1;min-width:0}
+.lini-media-row-main b{display:block;font-size:12px;overflow-wrap:anywhere}
+.lini-media-row-main small{display:block;margin-top:4px;color:var(--muted);font-size:10px}
+.lini-media-empty{padding:45px 12px;text-align:center;color:var(--muted);font-size:12px;line-height:1.55}
+.lini-media-preview{position:fixed;inset:0;z-index:205;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.92)}
+.lini-media-preview>button{position:absolute;right:18px;top:calc(18px + env(safe-area-inset-top));width:38px;height:38px;border:0;border-radius:50%;background:#ffffff20;color:white;font-size:25px}
+.lini-media-preview img,.lini-media-preview video{max-width:100%;max-height:82dvh;object-fit:contain;border-radius:12px}
+.lini-media-preview video{width:100%}
+.lini-media-link{display:block;padding:13px 4px;border-bottom:1px solid var(--line);color:var(--ink);font-size:12px;overflow-wrap:anywhere;text-decoration:none}
+@media(min-width:520px){.lini-media-backdrop{align-items:center;padding:18px}.lini-media-panel{border-radius:27px;height:min(82dvh,760px)}}
+@media(prefers-reduced-motion:reduce){.lini-media-backdrop,.lini-media-panel{transition:none}}
+</style>
+<script id="lini-media-hub-script">
+(function(){
+  var overlay=null,content=null,tabs=null,currentType='photos',mediaItems=[];
+  var labels={photos:'Фото',videos:'Видео',circles:'Кружки',audio:'Голосовые',files:'Файлы',links:'Ссылки'};
+  function mediaUrl(m){return m.imageUrl||m.videoUrl||m.audioUrl||'';}
+  function closePreview(){var p=document.querySelector('.lini-media-preview');if(p){var v=p.querySelector('video');if(v)v.pause();p.remove();}}
+  function openPreview(item){
+    closePreview();var p=document.createElement('div');p.className='lini-media-preview';
+    var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Закрыть');close.onclick=closePreview;p.appendChild(close);
+    var node;
+    if(item.kind==='photo'){node=document.createElement('img');node.src=item.url;node.alt='Фотография';}
+    else if(item.kind==='audio'){node=document.createElement('audio');node.controls=true;node.autoplay=true;node.src=item.url;node.style.width='100%';}
+    else{node=document.createElement('video');node.src=item.url;node.controls=true;node.autoplay=true;node.playsInline=true;}
+    p.appendChild(node);p.addEventListener('click',function(e){if(e.target===p)closePreview();});document.body.appendChild(p);
+  }
+  function showTab(type){
+    currentType=type;content.innerHTML='';
+    tabs.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',b.dataset.type===type);});
+    var list=mediaItems.filter(function(item){return item.kind===type;});
+    if(!list.length){var empty=document.createElement('div');empty.className='lini-media-empty';empty.textContent=type==='files'?'Файлы появятся здесь, когда в LINI появится отправка документов.':'В этом разделе пока нет вложений.';content.appendChild(empty);return;}
+    if(type==='photos'||type==='videos'||type==='circles'){
+      var grid=document.createElement('div');grid.className='lini-media-grid';
+      list.forEach(function(item){var button=document.createElement('button');button.type='button';button.className='lini-media-tile'+(type!=='photos'?' video':'');var img=document.createElement('img');img.loading='lazy';img.src=item.thumb||item.url;img.alt=type==='photos'?'Фотография':'Видео';button.appendChild(img);button.addEventListener('click',function(){openPreview(item);});grid.appendChild(button);});
+      content.appendChild(grid);return;
+    }
+    list.forEach(function(item){
+      if(type==='audio'){
+        var row=document.createElement('div');row.className='lini-media-row';var main=document.createElement('div');main.className='lini-media-row-main';var title=document.createElement('b');title.textContent='Голосовое сообщение';var audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=item.url;main.append(title,audio);row.appendChild(main);content.appendChild(row);
+      }else if(type==='links'){
+        var a=document.createElement('a');a.className='lini-media-link';a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.url;content.appendChild(a);
+      }
+    });
+  }
+  function ensureOverlay(){
+    if(overlay)return;
+    overlay=document.createElement('div');overlay.className='lini-media-backdrop';overlay.innerHTML='<section class="lini-media-panel" role="dialog" aria-modal="true" aria-label="Медиа и файлы"><div class="lini-media-grabber"></div><header class="lini-media-head"><div><div class="lini-media-title">Медиа и файлы</div><div class="lini-media-subtitle">Все вложения этого чата</div></div><button class="lini-media-close" type="button" aria-label="Закрыть">×</button></header><nav class="lini-media-tabs"></nav><div class="lini-media-content"></div></section>';
+    tabs=overlay.querySelector('.lini-media-tabs');content=overlay.querySelector('.lini-media-content');
+    Object.keys(labels).forEach(function(type){var b=document.createElement('button');b.type='button';b.className='lini-media-tab';b.dataset.type=type;b.textContent=labels[type];b.addEventListener('click',function(){showTab(type);});tabs.appendChild(b);});
+    overlay.querySelector('.lini-media-close').addEventListener('click',closeOverlay);
+    overlay.addEventListener('click',function(e){if(e.target===overlay)closeOverlay();});
+    document.body.appendChild(overlay);
+  }
+  function closeOverlay(){if(!overlay)return;closePreview();overlay.classList.remove('is-open');setTimeout(function(){if(overlay&&!overlay.classList.contains('is-open'))overlay.remove();overlay=null;},230);}
+  function addItem(kind,url,doc,extra){
+    if(!url)return;mediaItems.push(Object.assign({kind:kind,url:url,docId:doc.id,createdAt:doc.data().createdAt},extra||{}));
+  }
+  window.liniShowChatMedia=async function(){
+    var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),collection=window.liniMessageCollection;
+    if(!chatId||typeof collection!=='function')return;
+    ensureOverlay();overlay.classList.add('is-open');content.innerHTML='<div class="lini-media-empty">Загружаем вложения…</div>';
+    mediaItems=[];
+    try{
+      var snapshot=await collection(chatId).orderBy('createdAt','desc').get();
+      snapshot.forEach(function(doc){
+        var m=doc.data()||{};
+        if(m.type==='image'){
+          var photos=Array.isArray(m.images)&&m.images.length?m.images:[{url:m.imageUrl}];
+          photos.forEach(function(photo){if(photo&&photo.url)addItem('photos',photo.url,doc);});
+        }else if(m.type==='video_file'&&m.videoUrl){
+          var thumb=m.videoUrl.indexOf('/video/upload/')!==-1?m.videoUrl.replace('/video/upload/','/video/upload/so_0,w_420,h_420,c_fill,f_jpg/').replace(/\.(mp4|webm|mov)(\?|$)/i,'.jpg$2'):m.videoUrl;
+          addItem('videos',m.videoUrl,doc,{thumb:thumb});
+        }else if(m.type==='video'&&m.videoUrl){
+          var circleThumb=m.videoUrl.indexOf('/video/upload/')!==-1?m.videoUrl.replace('/video/upload/','/video/upload/so_0,w_420,h_420,c_fill,f_jpg/').replace(/\.(mp4|webm|mov)(\?|$)/i,'.jpg$2'):m.videoUrl;
+          addItem('circles',m.videoUrl,doc,{thumb:circleThumb});
+        }else if(m.type==='audio'&&m.audioUrl)addItem('audio',m.audioUrl,doc);
+        if(m.text){var matches=m.text.match(/https?:\/\/[^\s<>()]+/g)||[];matches.forEach(function(url){addItem('links',url,doc);});}
+      });
+      showTab(currentType);
+    }catch(error){content.innerHTML='';var note=document.createElement('div');note.className='lini-media-empty';note.textContent='Не удалось загрузить вложения: '+error.message;content.appendChild(note);}
+  };
+  window.liniShowChatOptions=function(){
+    var old=document.getElementById('liniChatOptions');if(old)old.remove();
+    var group=!!(window.liniActiveChatIsGroup&&window.liniActiveChatIsGroup());
+    var back=document.createElement('div');back.id='liniChatOptions';back.className='lini-media-backdrop';back.style.zIndex='185';back.style.alignItems='flex-end';
+    var panel=document.createElement('section');panel.className='lini-media-panel';panel.style.height='auto';panel.style.maxHeight='60dvh';panel.style.paddingBottom='calc(18px + env(safe-area-inset-bottom))';
+    var title=document.createElement('div');title.className='lini-media-title';title.textContent='Настройки чата';panel.append(title);
+    function option(label,action){var b=document.createElement('button');b.type='button';b.className='lini-media-tab';b.style.width='100%';b.style.textAlign='left';b.style.marginTop='9px';b.style.padding='14px';b.textContent=label;b.onclick=function(){back.remove();action();};panel.appendChild(b);}
+    option('Медиа и файлы',function(){window.liniShowChatMedia();});
+    if(group)option('Настройки группы',function(){window.liniOpenGroupSettings&&window.liniOpenGroupSettings();});
+    else option('Профиль собеседника',function(){window.liniShowCurrentPersonProfile&&window.liniShowCurrentPersonProfile();});
+    var close=document.createElement('button');close.type='button';close.className='lini-media-close';close.style.marginTop='12px';close.textContent='Закрыть';close.onclick=function(){back.remove();};panel.appendChild(close);
+    back.appendChild(panel);back.addEventListener('click',function(e){if(e.target===back)back.remove();});document.body.appendChild(back);requestAnimationFrame(function(){back.classList.add('is-open');});
+  };
+})();
+</script>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
