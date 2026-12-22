@@ -1558,11 +1558,78 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var memberCard=document.createElement('section');memberCard.className='lini-group-settings-card';
     var memberHead=document.createElement('div');memberHead.className='lini-group-settings-card-head';var memberStrong=document.createElement('b');safeText(memberStrong,'УЧАСТНИКИ');var memberCount=document.createElement('span');safeText(memberCount,String(members.length));memberHead.append(memberStrong,memberCount);memberCard.append(memberHead);
     var list=document.createElement('div');list.className='lini-group-settings-members';safeText(list,'Загружаем участников…');memberCard.append(list);panel.append(memberCard);
-    var footer=document.createElement('div');footer.className='lini-group-settings-footer';var closeBottom=document.createElement('button');closeBottom.type='button';closeBottom.className='lini-group-submit lini-group-settings-done';safeText(closeBottom,'Готово');footer.append(closeBottom);panel.append(footer);
+    var footer=document.createElement('div');footer.className='lini-group-settings-footer';footer.style.display='flex';footer.style.flexDirection='column';footer.style.gap='9px';
+    var exitGroup=document.createElement('button');exitGroup.type='button';exitGroup.className='lini-group-submit lini-group-settings-danger';exitGroup.style.cssText='width:100%;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;';safeText(exitGroup,'Выйти из группы');
+    var deleteGroup=null;
+    if(isAdmin){deleteGroup=document.createElement('button');deleteGroup.type='button';deleteGroup.className='lini-group-submit lini-group-settings-danger';deleteGroup.style.cssText='width:100%;background:#b83d43!important;color:#fff!important;';safeText(deleteGroup,'Удалить группу у всех навсегда');footer.append(deleteGroup);}
+    var closeBottom=document.createElement('button');closeBottom.type='button';closeBottom.className='lini-group-submit lini-group-settings-done';closeBottom.style.width='100%';safeText(closeBottom,'Готово');footer.append(exitGroup,closeBottom);panel.append(footer);
     overlay.appendChild(panel);document.body.appendChild(overlay);requestAnimationFrame(function(){overlay.classList.add('is-visible');});
     function dismiss(){overlay.classList.remove('is-visible');setTimeout(function(){overlay.remove();},180);}
     close.addEventListener('click',dismiss);closeBottom.addEventListener('click',dismiss);
     overlay.addEventListener('click',function(e){if(e.target===overlay)dismiss();});
+    function confirmGroupAction(titleText,bodyText,actionText){
+      return new Promise(function(resolve){
+        var shade=document.createElement('div');shade.className='lini-dialog-backdrop';shade.style.zIndex='170';
+        var box=document.createElement('section');box.className='lini-dialog';box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');
+        var grip=document.createElement('div');grip.className='lini-dialog-grabber';
+        var label=document.createElement('div');label.className='lini-dialog-kicker';safeText(label,'LINI / ПОДТВЕРЖДЕНИЕ');
+        var h=document.createElement('h2');h.className='lini-dialog-title';safeText(h,titleText);
+        var msg=document.createElement('p');msg.className='lini-dialog-note';msg.style.cssText='font-size:13px;line-height:1.55;margin:0 4px 18px;';safeText(msg,bodyText);
+        var row=document.createElement('div');row.style.cssText='display:flex;gap:9px;';
+        var cancel=document.createElement('button');cancel.type='button';cancel.className='lini-group-submit';cancel.style.cssText='flex:1;background:var(--surface)!important;color:var(--ink)!important;';safeText(cancel,'Отмена');
+        var yes=document.createElement('button');yes.type='button';yes.className='lini-group-submit';yes.style.cssText='flex:1;background:#b83d43!important;color:#fff!important;';safeText(yes,actionText);
+        function finish(value){shade.remove();resolve(value);}
+        cancel.addEventListener('click',function(){finish(false);});yes.addEventListener('click',function(){finish(true);});
+        shade.addEventListener('click',function(e){if(e.target===shade)finish(false);});
+        row.append(cancel,yes);box.append(grip,label,h,msg,row);shade.appendChild(box);document.body.appendChild(shade);
+      });
+    }
+    async function eraseGroupPermanently(ref){
+      await ref.update({deleting:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      while(true){
+        var page=await ref.collection('messages').limit(400).get();
+        if(page.empty)break;
+        var batch=db.batch();page.docs.forEach(function(doc){batch.delete(doc.ref);});
+        await batch.commit();
+        if(page.size<400)break;
+      }
+      await ref.delete();
+    }
+    exitGroup.addEventListener('click',async function(){
+      var confirmed=await confirmGroupAction('Выйти из группы?','Ты больше не будешь видеть группу и получать новые сообщения. История останется у остальных участников.','Выйти');
+      if(!confirmed)return;
+      exitGroup.disabled=true;safeText(exitGroup,'Выходим…');
+      try{
+        var ref=db.collection('chats').doc(chatId),fresh=await ref.get();
+        if(!fresh.exists)throw new Error('Группа уже удалена.');
+        var latest=fresh.data()||{},current=latest.participants||[];
+        if(current.indexOf(uid)<0)throw new Error('Ты уже не состоишь в этой группе.');
+        var remaining=current.filter(function(id){return id!==uid;});
+        if(!remaining.length){
+          if(!isAdmin)throw new Error('В группе не осталось участников.');
+          await eraseGroupPermanently(ref);
+        }else{
+          var patch={participants:remaining,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+          if(latest.createdBy===uid){patch.createdBy=remaining[0];patch.admins=[remaining[0]];}
+          await ref.update(patch);
+        }
+        dismiss();if(activeChatId===chatId)window.closeChat();
+        liniShowGroupNotice('Ты вышел из группы',remaining.length?'Группа останется доступна другим участникам.':'Последний участник вышел, поэтому группа удалена.',false);
+      }catch(err){exitGroup.disabled=false;safeText(exitGroup,'Выйти из группы');liniShowGroupNotice('Не удалось выйти из группы',err.message,true);}
+    });
+    if(deleteGroup)deleteGroup.addEventListener('click',async function(){
+      var confirmed=await confirmGroupAction('Удалить группу навсегда?','Группа и все сообщения будут удалены из LINI для всех участников. Восстановить их будет нельзя.','Удалить навсегда');
+      if(!confirmed)return;
+      deleteGroup.disabled=true;safeText(deleteGroup,'Удаляем группу…');
+      try{
+        var ref=db.collection('chats').doc(chatId),fresh=await ref.get();
+        if(!fresh.exists)throw new Error('Группа уже удалена.');
+        if((fresh.data()||{}).createdBy!==uid)throw new Error('Только администратор может удалить группу.');
+        await eraseGroupPermanently(ref);
+        dismiss();if(activeChatId===chatId)window.closeChat();
+        liniShowGroupNotice('Группа удалена','Группа и её сообщения удалены для всех участников.',false);
+      }catch(err){deleteGroup.disabled=false;safeText(deleteGroup,'Удалить группу у всех навсегда');liniShowGroupNotice('Не удалось удалить группу',err.message,true);}
+    });
     if(typeof liniEnablePersonSheetSwipe==='function')liniEnablePersonSheetSwipe(overlay);
     var profiles=await Promise.all(members.map(function(id){return db.collection('users').doc(id).get().catch(function(){return null;});}));
     if(!overlay.isConnected)return;
