@@ -7152,6 +7152,19 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 @media(max-height:700px){#liniGroupSettingsDialog .lini-group-settings{height:88dvh!important}}
 </style>
 
+
+<style id="lini-empty-chat-bottom-anchor-v1">
+/* Keep the first messages at the composer when a conversation has little history.
+   The spacer collapses naturally once the message list becomes scrollable. */
+#chatScreen.active #messages::before{
+  content:""!important;
+  display:block!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  width:100%!important;
+  pointer-events:none!important;
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
