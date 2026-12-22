@@ -7852,8 +7852,8 @@ window.liniSendVideoFile=async function(file,picker,trim){
       if(!mediaSwipeArmed&&dy>12){mediaSwipeArmed=true;mediaPanel.style.transition='none';}
       if(mediaSwipeArmed){if(e.cancelable)e.preventDefault();mediaPanel.style.transform='translate3d(0,'+Math.min(360,dy)+'px,0)';overlay.style.backgroundColor='rgba(8,12,9,'+Math.max(.06,.48-dy/700)+')';}
     }
-    function finishMediaPanelSwipe(){
-      if(!mediaDragging)return;var dy=event.changedTouches&&event.changedTouches[0]?event.changedTouches[0].clientY-mediaStartY:0;
+    function finishMediaPanelSwipe(e){
+      if(!mediaDragging)return;var dy=e&&e.changedTouches&&e.changedTouches[0]?e.changedTouches[0].clientY-mediaStartY:0;
       mediaDragging=false;mediaPanel.style.transition='transform .28s cubic-bezier(.22,.75,.25,1)';
       if(mediaSwipeArmed&&dy>105){closeOverlay();return;}
       mediaPanel.style.transform='translate3d(0,0,0)';overlay.style.backgroundColor='';
