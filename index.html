@@ -333,19 +333,6 @@ body.lini-dark-theme .lini-confirm-cancel{background:#303a31;color:#eef2ec}
 .mirror-private{font-size:10px;line-height:1.5;color:var(--muted);text-align:center;margin:20px 8px 0}
 @media(max-width:360px){.bottom{padding-left:6px!important;padding-right:6px!important}.bottom .navitem{font-size:8px!important}.bottom .navitem svg{width:18px!important;height:18px!important}.mirror-grid{gap:7px}.mirror-stat{padding:12px}}
 
-/* Mirror activity calendar and personal records */
-.mirror-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:13px;border:1px solid var(--line);border-radius:18px;background:var(--surface,var(--paper))}
-.mirror-calendar-day{aspect-ratio:1;min-width:0;border-radius:7px;background:var(--line);display:grid;place-items:center;font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums}
-.mirror-calendar-day[data-level="1"]{background:color-mix(in srgb,var(--lime) 28%,var(--surface,var(--paper)))}
-.mirror-calendar-day[data-level="2"]{background:color-mix(in srgb,var(--lime) 48%,var(--surface,var(--paper)))}
-.mirror-calendar-day[data-level="3"]{background:color-mix(in srgb,var(--lime) 70%,var(--surface,var(--paper)));color:#20251a}
-.mirror-calendar-day[data-level="4"]{background:var(--lime);color:#20251a;font-weight:750}
-.mirror-calendar-day.is-empty{visibility:hidden}
-.mirror-calendar-legend{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:8px 3px 0;font-size:8px;color:var(--muted)}
-.mirror-calendar-legend i{width:10px;height:10px;border-radius:3px;background:var(--line)}
-.mirror-calendar-legend i:nth-of-type(2){background:color-mix(in srgb,var(--lime) 35%,var(--surface,var(--paper)))}
-.mirror-calendar-legend i:nth-of-type(3){background:color-mix(in srgb,var(--lime) 60%,var(--surface,var(--paper)))}
-.mirror-calendar-legend i:nth-of-type(4){background:var(--lime)}
 .mirror-records{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .mirror-records article{padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface,var(--paper));display:flex;flex-direction:column;gap:8px;min-width:0}
 .mirror-records article span{font-size:10px;color:var(--muted)}
@@ -759,7 +746,6 @@ body.lini-dark-theme .lini-crop-apply{background:#e8eee6;color:#1b221c}
    <article class="mirror-stat"><span>Активных дней</span><strong id="mirrorDays">—</strong></article>
   </div>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЙ РИТМ</span><h2>Неделя в цифрах</h2></div><span id="mirrorWeekLabel">7 дней</span></div><div class="mirror-week" id="mirrorWeek"><div class="mirror-loading">Загружаем статистику…</div></div></section>
-  <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЯ АКТИВНОСТЬ</span><h2>Календарь общения</h2></div><span>30 дней</span></div><div class="mirror-calendar" id="mirrorCalendar"><div class="mirror-loading">Загружаем календарь…</div></div><div class="mirror-calendar-legend"><span>Меньше</span><i></i><i></i><i></i><i></i><span>Больше</span></div></section>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОИ РЕКОРДЫ</span><h2>Маленькие достижения</h2></div></div><div class="mirror-records"><article><span>🔥 Текущая серия</span><strong id="mirrorStreak">—</strong><small>дней подряд с сообщениями</small></article><article><span>🏆 Самый активный день</span><strong id="mirrorBestDay">—</strong><small id="mirrorBestDayCount">пока нет данных</small></article></div></section>
   <section class="mirror-section mirror-top-chat"><span class="mirror-kicker">ЧАЩЕ ВСЕГО ОБЩАЛСЯ</span><div class="mirror-top-row"><div class="mirror-top-avatar" id="mirrorTopAvatar">✦</div><div><strong id="mirrorTopName">Пока нет данных</strong><small id="mirrorTopCount">Здесь появится твой самый активный диалог</small></div></div></section>
   <p class="mirror-private">🔒 Статистика видна только тебе. Никакие сообщения и личные тексты не публикуются.</p>
@@ -8400,15 +8386,6 @@ window.liniSendVideoFile=async function(file,picker,trim){
    item.append(bar,label,count);host.appendChild(item);
   });
  }
- function paintCalendar(days){
-  var host=document.getElementById('mirrorCalendar');if(!host)return;
-  host.innerHTML='';
-  days.forEach(function(day){
-   var cell=document.createElement('div');cell.className='mirror-calendar-day'+(day.empty?' is-empty':'');
-   if(!day.empty){cell.textContent=day.date;cell.dataset.level=String(day.level);cell.title=day.title;}
-   host.appendChild(cell);
-  });
- }
  window.liniLoadMirrorStats=async function(force){
   if(running||(!force&&Date.now()-lastLoaded<60000))return;
   var firebase=window.firebase,auth=firebase&&firebase.auth&&firebase.auth(),db=firebase&&firebase.firestore&&firebase.firestore(),user=auth&&auth.currentUser;
@@ -8437,7 +8414,9 @@ window.liniSendVideoFile=async function(file,picker,trim){
     if(['image','video','audio','file','voice','videoNote','circle'].indexOf(String(m.type||''))>=0||m.imageUrl||m.videoUrl||m.audioUrl||m.fileUrl||Array.isArray(m.images)&&m.images.length)media++;
     if(ts){var key=ts.getFullYear()+'-'+ts.getMonth()+'-'+ts.getDate();active[key]=true;daily[key]=(daily[key]||0)+1;if(ts>=weekStart){var dayIndex=Math.floor((new Date(ts.getFullYear(),ts.getMonth(),ts.getDate())-new Date(weekStart.getFullYear(),weekStart.getMonth(),weekStart.getDate()))/86400000);if(week[dayIndex])week[dayIndex].count++;}}
    });
-   var calendar=[],calendarStart=new Date(now);calendarStart.setHours(0,0,0,0);calendarStart.setDate(calendarStart.getDate()-29);
+    var bestCount=0,bestDate=null,streak=0,checkDate=new Date(now);checkDate.setHours(0,0,0,0);
+    for(var back=0;back<30;back++){var ck=checkDate.getFullYear()+'-'+checkDate.getMonth()+'-'+checkDate.getDate();if(daily[ck])streak++;else if(back===0){}else break;checkDate.setDate(checkDate.getDate()-1);}
+    Object.keys(daily).forEach(function(key){var parts=key.split('-').map(Number),d=new Date(parts[0],parts[1],parts[2]),count=daily[key];if(count>bestCount){bestCount=count;bestDate=d;}});
    var leading=calendarStart.getDay();for(var pad=0;pad<leading;pad++)calendar.push({empty:true});
    var bestCount=0,bestDate=null,streak=0,checkDate=new Date(now);checkDate.setHours(0,0,0,0);
    for(var back=0;back<30;back++){var ck=checkDate.getFullYear()+'-'+checkDate.getMonth()+'-'+checkDate.getDate();if(daily[ck])streak++;else if(back===0){}else break;checkDate.setDate(checkDate.getDate()-1);}
@@ -8445,7 +8424,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
    setText('mirrorMessages',format(all.length));setText('mirrorSent',format(sent));setText('mirrorReceived',format(received));setText('mirrorMedia',format(media));
    setText('mirrorDays',format(Object.keys(active).length));setText('mirrorMessagesSub',errors?'Часть диалогов недоступна для подсчёта':'За последние 30 дней');
    setText('mirrorPeriodLabel',now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}));
-   paintWeek(week);paintCalendar(calendar);
+   paintWeek(week);
    setText('mirrorStreak',format(streak));
    setText('mirrorBestDay',bestDate?bestDate.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—');
    setText('mirrorBestDayCount',bestDate?format(bestCount)+' сообщений':'За этот период данных нет');
