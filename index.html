@@ -8446,6 +8446,8 @@ window.liniSendVideoFile=async function(file,picker,trim){
  ];
  var rarityNames=['','Обычная','Редкая','Эпическая','Легендарная'];
  function paintAwards(stats){
+  window.liniMirrorAwardStats=stats||{};
+  stats=stats||{};
   var host=document.getElementById('mirrorAwards');if(!host)return;
   var filter=document.querySelector('[data-mirror-award-filter].active'),category=filter?filter.getAttribute('data-mirror-award-filter'):'Все';
   var list=awards.filter(function(a){return category==='Все'||a.cat===category;});host.innerHTML='';
@@ -8458,7 +8460,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
    var name=document.createElement('strong');name.textContent=a.name;
    var rarity=document.createElement('span');rarity.textContent=rarityNames[a.rarity];
    top.append(name,rarity);
-   var desc=document.createElement('small');desc.textContent=unlocked?'Получено · '+(stats.dates[a.id]||'Условие выполнено'):a.desc;
+   var desc=document.createElement('small');desc.textContent=unlocked?'Получено · Условие выполнено':a.desc;
    var track=document.createElement('div');track.className='mirror-award-track';
    var fill=document.createElement('i');fill.style.width=progress+'%';track.appendChild(fill);
    var count=document.createElement('div');count.className='mirror-award-progress';count.textContent=format(Math.min(value,a.goal))+' / '+format(a.goal);
@@ -8506,7 +8508,6 @@ window.liniSendVideoFile=async function(file,picker,trim){
    var streak=0,checkDate=new Date(now);checkDate.setHours(0,0,0,0);
    for(var back=0;back<3650;back++){var ck=checkDate.getFullYear()+'-'+checkDate.getMonth()+'-'+checkDate.getDate();if(daily[ck])streak++;else if(back===0){}else break;checkDate.setDate(checkDate.getDate()-1);}
    var stats={sent:sent,activeDays:dates.length,bestStreak:bestStreak,early:early,night:night,photos:photos,videos:videos,voices:voices,circles:circles,media:media,dates:{}};
-   awards.forEach(function(a){if(stats[a.metric]>=a.goal)stats.dates[a.id]=now.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});});
    setText('mirrorMessages',format(recent.length));setText('mirrorSent',format(recent.filter(function(x){return x.m.senderId===user.uid;}).length));setText('mirrorReceived',format(recent.filter(function(x){return x.m.senderId!==user.uid;}).length));
    setText('mirrorMedia',format(recent.filter(function(x){return ['photo','video','voice','circle'].indexOf(typeOf(x.m))>=0;}).length));
    setText('mirrorDays',format(Object.keys((function(){var o={};recent.forEach(function(x){var d=getDate(x.m);if(d)o[d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()]=1;});return o;})()).length));
