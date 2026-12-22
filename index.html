@@ -402,6 +402,8 @@ html.lini-auth-pending body{background:#111512!important}html.lini-auth-pending 
  background:transparent!important;background-color:transparent!important;background-image:none!important;
  color:var(--ink)!important;border:0!important;box-shadow:none!important;
 }
+.lini-person-action.lini-person-rewards-trigger .lini-person-rewards-label,
+.lini-person-action.lini-person-rewards-trigger .lini-person-rewards-count{color:var(--ink)!important;}
 .lini-person-action.lini-person-rewards-trigger .action-icon{
  background:color-mix(in srgb,var(--muted) 12%,transparent)!important;
  color:var(--ink)!important;
@@ -2550,6 +2552,8 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     person.isContact=!!contactIds[person.id];
     var old=document.getElementById('liniPersonDialog');if(old)old.remove();
     var overlay=document.createElement('div');overlay.className='lini-dialog-backdrop';overlay.id='liniPersonDialog';
+    /* The public profile is mounted on body; inherit the active LINI theme. */
+    var themeRoot=document.querySelector('.app');if(themeRoot){var themeStyle=getComputedStyle(themeRoot);['--paper','--ink','--muted','--line','--lime','--surface','--sheet'].forEach(function(token){var value=themeStyle.getPropertyValue(token);if(value)overlay.style.setProperty(token,value.trim());});}
     var initial=(person.name||'?').trim().charAt(0).toUpperCase();
     overlay.innerHTML='<section class="lini-dialog" role="dialog" aria-modal="true"><div class="lini-dialog-grabber"></div><div class="lini-dialog-kicker">LINI / ПРОФИЛЬ</div><div class="lini-person-head"><div class="avatar a1">'+initial+'</div><div><div class="lini-person-name"></div><div class="lini-person-nick"></div></div></div><button class="lini-person-action lini-person-rewards-trigger" type="button" data-open-rewards disabled><span class="action-icon">✦</span><span class="lini-person-rewards-label">Награды · загружаем…</span><span class="lini-person-rewards-count"></span></button><button class="lini-person-action" data-act="write"><span class="action-icon">↗</span>Написать</button><button class="lini-person-action" data-act="contact"><span class="action-icon">＋</span><span class="contact-action-label">Добавить в контакты</span></button><button class="lini-person-action danger" data-act="block"><span class="action-icon">⊘</span>Заблокировать</button><div class="lini-dialog-note">Блокировка должна также ограничивать отправку сообщений на уровне правил Firestore.</div></section>';
     var contactLabel=overlay.querySelector('.contact-action-label');if(contactLabel)contactLabel.textContent=person.isContact?'Удалить из контактов':'Добавить в контакты';var contactIcon=overlay.querySelector('[data-act="contact"] .action-icon');if(contactIcon)contactIcon.textContent=person.isContact?'×':'＋';
@@ -8541,15 +8545,20 @@ window.liniSendVideoFile=async function(file,picker,trim){
  }
  function paintFavoriteWords(rows){
   var host=document.getElementById('mirrorFavoriteWords');if(!host)return;
-  var stop=('это этот эта эти тот та те тут там где когда тогда если чтобы что как так же ли бы в во на над под за из от до по о об с со к ко у для при без не ни но а и или да ну вот уже еще ещё очень просто тоже только такой такая такие который которая которые меня мне мной тебя тебе тобой его ее её ей им мы вы они он она оно их наш наша наше наши ваша ваш ваше ваши мой моя мое моё мои твой твоя твое твоё твои свой своя свое своё свои себя кто кого чего чем потому поэтому пока хотя даже ведь можно нужно надо был была были быть есть нет все всё весь вся всея').split(/\s+/);
+  var stop=('это этот эта эти тот та те тут там где куда откуда когда тогда если чтобы чтоб что как так же ли бы в во на над под за из от до по о об с со к ко у для при без не ни но а и или да ну вот уже еще ещё очень просто тоже только такой такая такие такой-то которая который которые меня мне мной мною тебя тебе тобой его ее её ей им мы вы они он она оно их наш наша наше наши ваша ваш ваше ваши мой моя мое моё мои твой твоя твое твоё твои свой своя свое своё свои себя кто кого кому чему чего чем чей чья чье чьи потому поэтому пока хотя даже ведь можно нужно надо был была были было быть есть нет все всё весь вся всея раз раза здесь туда сюда этот-то сама сами сам само сама собой собой себе себе-то мне-то тебе-то').split(/\s+/);
   var ignored=new Set(stop),counts=Object.create(null);
   (rows||[]).forEach(function(m){
    if(!m||typeof m!=='object')return;
-   if(m.type&&m.type!=='text')return;
+   var type=String(m.type||'text').toLowerCase();
+   if(type!=='text'&&type!=='message')return;
+   if(m.deleted===true||m.isDeleted===true||m.system===true||m.isSystem===true)return;
    var value=typeof m.text==='string'?m.text:'';
-   if(!value||value==='__LINI_DELETED_FOR_EVERYONE__')return;
+   if(!value||value==='__LINI_DELETED_FOR_EVERYONE__'||/^\\s*(deleted|message deleted|сообщение удалено)\\s*$/i.test(value))return;
    var words=value.toLocaleLowerCase('ru-RU').match(/[а-яё]{3,}/g)||[];
-   words.forEach(function(word){if(!ignored.has(word))counts[word]=(counts[word]||0)+1;});
+   words.forEach(function(word){
+    if(ignored.has(word)||word.length<3)return;
+    counts[word]=(counts[word]||0)+1;
+   });
   });
   var ranked=Object.keys(counts).map(function(word){return {word:word,count:counts[word]};}).sort(function(a,b){return b.count-a.count||a.word.localeCompare(b.word,'ru');}).slice(0,5);
   host.innerHTML='';
