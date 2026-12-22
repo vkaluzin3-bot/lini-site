@@ -9419,63 +9419,39 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
 }
 </style>
 
-<style id="lini-media-fixed-header-independent-scroll-v3">
-/* The sheet is a fixed-height flex column. The grid itself owns vertical scrolling. */
+<style id="lini-media-fixed-header-independent-scroll-v4">
+/* One scroll owner only: the content viewport. The grid remains natural-height content. */
 .lini-media-backdrop>.lini-media-panel{
-  display:flex!important;
-  flex-direction:column!important;
-  box-sizing:border-box!important;
-  height:min(88dvh,780px)!important;
-  max-height:88dvh!important;
-  min-height:0!important;
-  overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;
+  box-sizing:border-box!important;height:min(88dvh,780px)!important;
+  max-height:88dvh!important;min-height:0!important;overflow:hidden!important;
 }
-.lini-media-backdrop>.lini-media-panel>.lini-media-grabber{
-  flex:0 0 auto!important;
-}
+.lini-media-backdrop>.lini-media-panel>.lini-media-grabber,
 .lini-media-backdrop>.lini-media-panel>.lini-media-head,
 .lini-media-backdrop>.lini-media-panel>.lini-media-tabs{
-  flex:0 0 auto!important;
-  min-height:0!important;
+  flex:0 0 auto!important;min-height:0!important;
 }
 .lini-media-backdrop>.lini-media-panel>.lini-media-content{
-  display:flex!important;
-  flex:1 1 0!important;
-  flex-direction:column!important;
-  width:100%!important;
-  height:0!important;
-  min-width:0!important;
-  min-height:0!important;
-  max-height:none!important;
-  overflow:hidden!important;
-  touch-action:pan-y!important;
-}
-.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-grid{
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  grid-auto-rows:max-content!important;
-  align-content:start!important;
-  align-items:start!important;
-  flex:1 1 auto!important;
-  width:100%!important;
-  height:0!important;
-  min-width:0!important;
-  min-height:0!important;
-  max-height:100%!important;
-  overflow-x:hidden!important;
-  overflow-y:scroll!important;
+  display:block!important;position:relative!important;
+  flex:1 1 0!important;width:100%!important;height:0!important;
+  min-width:0!important;min-height:0!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
   overscroll-behavior-y:contain!important;
   -webkit-overflow-scrolling:touch!important;
-  touch-action:pan-y!important;
-  padding-bottom:calc(40px + env(safe-area-inset-bottom))!important;
-  scrollbar-width:none!important;
+  touch-action:pan-y!important;overflow-anchor:none!important;
+  padding:0 0 calc(40px + env(safe-area-inset-bottom))!important;
 }
-.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-grid::-webkit-scrollbar{display:none!important}
+.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:max-content!important;align-content:start!important;align-items:start!important;
+  width:100%!important;height:auto!important;min-width:0!important;
+  min-height:max-content!important;max-height:none!important;
+  flex:0 0 auto!important;overflow:visible!important;
+  padding-bottom:0!important;
+}
 .lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-empty,
 .lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-row,
-.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-link{
-  flex:0 0 auto!important;
-}
+.lini-media-backdrop>.lini-media-panel>.lini-media-content>.lini-media-link{flex:0 0 auto!important}
 .lini-media-preview:has(.lini-photo-stage){overscroll-behavior:contain!important}
 .lini-photo-stage{touch-action:none!important;will-change:transform,opacity}
 .lini-photo-stage>.lini-media-viewer-image{touch-action:none!important;transform-origin:center center!important}
