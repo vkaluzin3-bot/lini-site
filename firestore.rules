@@ -30,7 +30,18 @@ service cloud.firestore {
   }
   match /users/{userId} {
    allow read: if signedIn();
-   allow create,update: if signedIn() && request.auth.uid==userId;
+   // Users may create and edit only their own profile.
+   // The creator role and account identity are immutable from the client.
+   allow create: if signedIn() &&
+    request.auth.uid==userId &&
+    (!request.resource.data.keys().hasAny(['role']) ||
+     request.resource.data.role!='creator');
+
+   allow update: if signedIn() &&
+    request.auth.uid==userId &&
+    request.resource.data.get('role',null)==resource.data.get('role',null) &&
+    request.resource.data.get('uid',userId)==resource.data.get('uid',userId) &&
+    request.resource.data.get('email',null)==resource.data.get('email',null);
    allow delete: if false;
    match /contacts/{contactId} {
     allow read: if signedIn() && request.auth.uid==userId;
