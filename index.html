@@ -1688,7 +1688,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     members.forEach(function(id,index){var person=profiles[index]&&profiles[index].exists?profiles[index].data()||{}:(id===uid?(window.liniCurrentProfileData||{}):{}),personName=person.displayName||person.username||(id===uid?'Вы':'Участник'),row=document.createElement('div');row.className='lini-group-settings-member';var avatar=document.createElement('span');avatar.className='avatar a1';paintAvatar(avatar,person.avatarUrl||person.avatarKey,personName);var copy=document.createElement('span');var nm=document.createElement('b');safeText(nm,personName);var sub=document.createElement('small');safeText(sub,id===data.createdBy?'Создатель группы':(id===uid?'Ваш аккаунт':'Участник'));copy.append(nm,sub);row.append(avatar,copy);list.appendChild(row);});
   };
   function updateMessageReceipts(force){
-    if(!activeChatState||!activeOther)return;
+    if(!activeOther)return;
     var receiptSignature=String(activeChatId||'')+'|'+(activeReceiptCache.deliveredMs||0)+'|'+(activeReceiptCache.readMs||0);
     if(!force&&receiptSignature===lastMessageReceiptSignature)return;
     lastMessageReceiptSignature=receiptSignature;
@@ -1966,7 +1966,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     }
     else{b.appendChild(document.createTextNode('[Вложение]'));}
     var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);
-    if(m.senderId===uid&&activeChatId!==SAVED_CHAT_ID){var receipt=document.createElement('span');receipt.className='message-status';if(activeReceiptCache.ready)applyReceiptStatus(receipt,Number(b.dataset.createdAtMs||0),activeReceiptCache);else receipt.style.visibility='hidden';small.appendChild(receipt);}
+    if(m.senderId===uid&&activeChatId!==SAVED_CHAT_ID){var receipt=document.createElement('span');receipt.className='message-status';applyReceiptStatus(receipt,Number(b.dataset.createdAtMs||0),activeReceiptCache);small.appendChild(receipt);}
     var reactionValues=m.reactions||{},reactionCounts={},allowedReactions=['❤️','😎','👍','🔥'];
     Object.keys(reactionValues).forEach(function(reactionUid){var emoji=reactionValues[reactionUid];if(allowedReactions.indexOf(emoji)!==-1)reactionCounts[emoji]=(reactionCounts[emoji]||0)+1;});
     var reactionEmojis=allowedReactions.filter(function(emoji){return reactionCounts[emoji];});
@@ -1974,7 +1974,15 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var reactionRow=document.createElement('div');reactionRow.className='message-reaction-list'+(m.senderId===uid?' mine':'');
       reactionEmojis.forEach(function(emoji){
         var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.setAttribute('aria-label','Реакция '+emoji+(reactionCounts[emoji]>1?', '+reactionCounts[emoji]+' участников':', 1 участник'));chip.textContent=emoji+(reactionCounts[emoji]>1?' '+reactionCounts[emoji]:'');
-        chip.addEventListener('click',function(e){e.stopPropagation();if(window.liniToggleReaction)window.liniToggleReaction(doc.id,emoji);});
+        chip.addEventListener('click',function(e){
+          e.preventDefault();e.stopPropagation();
+          var messageBox=el('messages'),savedTop=messageBox?messageBox.scrollTop:0;
+          if(document.activeElement===chip)chip.blur();
+          var restore=function(){if(messageBox&&activeChatId===b.dataset.chatId){messageBox.scrollTop=savedTop;}};
+          if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(doc.id,emoji)).finally(function(){
+            requestAnimationFrame(restore);setTimeout(restore,80);setTimeout(restore,260);
+          });
+        });
         reactionRow.appendChild(chip);
       });
       b.appendChild(reactionRow);
