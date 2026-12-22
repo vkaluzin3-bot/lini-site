@@ -8564,10 +8564,17 @@ window.liniSendVideoFile=async function(file,picker,trim){
     var snap=await tx.get(ref),data=snap.exists?snap.data()||{}:{};
     var existing=Array.isArray(data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards:[];
     var fresh=earned.filter(function(a){return existing.indexOf(a.id)<0;});
-    if(!fresh.length)return {ids:existing,featured:data.mirrorFeaturedReward||null,fresh:[]};
     var ids=existing.concat(fresh.map(function(a){return a.id;}));
-    var featured=rewardFor(fresh[fresh.length-1]);
-    tx.set(ref,{mirrorUnlockedAwards:ids,mirrorFeaturedReward:featured,mirrorRewardsUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    var best=null;
+    ids.forEach(function(id){
+     var award=awards.find(function(a){return a.id===id;});
+     if(award&&(!best||Number(award.rarity||1)>=Number(best.rarity||1)))best=award;
+    });
+    var featured=best?rewardFor(best):null;
+    var oldFeatured=data.mirrorFeaturedReward||null;
+    if(fresh.length||JSON.stringify(oldFeatured)!==JSON.stringify(featured)){
+     tx.set(ref,{mirrorUnlockedAwards:ids,mirrorFeaturedReward:featured,mirrorRewardsUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    }
     return {ids:ids,featured:featured,fresh:fresh};
    });
    window.liniCurrentProfileData=Object.assign({},window.liniCurrentProfileData||{},{mirrorUnlockedAwards:result.ids,mirrorFeaturedReward:result.featured});
