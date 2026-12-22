@@ -7686,9 +7686,58 @@ window.liniSendVideoFile=async function(file,picker,trim){
         preload.src=nextItem.url;
         if(preload.complete&&preload.naturalWidth>0)preload.onload();
       }
-      var photoTouchX=null,photoTouchY=null;
-      photoStage.addEventListener('touchstart',function(e){if(e.touches.length!==1||photoChanging)return;photoTouchX=e.touches[0].clientX;photoTouchY=e.touches[0].clientY;},{passive:true});
-      photoStage.addEventListener('touchend',function(e){if(photoTouchX===null||e.changedTouches.length!==1)return;var dx=e.changedTouches[0].clientX-photoTouchX,dy=e.changedTouches[0].clientY-photoTouchY;photoTouchX=null;photoTouchY=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15)changePhoto(photoPos+(dx<0?1:-1),dx<0?1:-1);},{passive:true});
+      var photoGesture={startX:0,startY:0,lastX:0,lastY:0,scale:1,tx:0,ty:0,pinchStart:0,pinchScale:1,panning:false};
+      function photoDistance(a,b){var x=b.clientX-a.clientX,y=b.clientY-a.clientY;return Math.sqrt(x*x+y*y);}
+      function paintPhotoTransform(animate){node.style.transition=animate?'transform .22s ease, opacity .22s ease':'none';node.style.transform='translate3d('+photoGesture.tx+'px,'+photoGesture.ty+'px,0) scale('+photoGesture.scale+')';}
+      function resetPhotoZoom(){photoGesture.scale=1;photoGesture.tx=0;photoGesture.ty=0;photoGesture.panning=false;paintPhotoTransform(true);}
+      photoStage.addEventListener('touchstart',function(e){
+        if(photoChanging)return;
+        if(e.touches.length===2){
+          photoGesture.pinchStart=photoDistance(e.touches[0],e.touches[1]);
+          photoGesture.pinchScale=photoGesture.scale;
+          photoGesture.panning=false;
+          photoGesture.startX=null;
+          if(e.cancelable)e.preventDefault();
+        }else if(e.touches.length===1){
+          photoGesture.startX=e.touches[0].clientX;photoGesture.startY=e.touches[0].clientY;
+          photoGesture.lastX=photoGesture.startX;photoGesture.lastY=photoGesture.startY;
+          photoGesture.panning=photoGesture.scale>1.01;
+        }
+      },{passive:false});
+      photoStage.addEventListener('touchmove',function(e){
+        if(photoChanging)return;
+        if(e.touches.length===2){
+          if(e.cancelable)e.preventDefault();
+          var distance=photoDistance(e.touches[0],e.touches[1]);
+          photoGesture.scale=Math.max(1,Math.min(4,photoGesture.pinchScale*(distance/Math.max(1,photoGesture.pinchStart))));
+          if(photoGesture.scale===1){photoGesture.tx=0;photoGesture.ty=0;}
+          paintPhotoTransform(false);
+        }else if(e.touches.length===1&&photoGesture.panning&&photoGesture.scale>1.01){
+          if(e.cancelable)e.preventDefault();
+          var t=e.touches[0],dx=t.clientX-photoGesture.lastX,dy=t.clientY-photoGesture.lastY;
+          var rect=photoStage.getBoundingClientRect(),limitX=(rect.width*(photoGesture.scale-1))/2,limitY=(rect.height*(photoGesture.scale-1))/2;
+          photoGesture.tx=Math.max(-limitX,Math.min(limitX,photoGesture.tx+dx));
+          photoGesture.ty=Math.max(-limitY,Math.min(limitY,photoGesture.ty+dy));
+          photoGesture.lastX=t.clientX;photoGesture.lastY=t.clientY;paintPhotoTransform(false);
+        }
+      },{passive:false});
+      photoStage.addEventListener('touchend',function(e){
+        if(photoChanging)return;
+        if(e.touches.length===0){
+          if(photoGesture.scale<=1.01&&photoGesture.startX!==null){
+            var t=e.changedTouches[0],dx=t.clientX-photoGesture.startX,dy=t.clientY-photoGesture.startY;
+            if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15)changePhoto(photoPos+(dx<0?1:-1),dx<0?1:-1);
+          }
+          photoGesture.startX=null;photoGesture.panning=false;
+          if(photoGesture.scale<1){resetPhotoZoom();}
+        }else if(e.touches.length===1){
+          photoGesture.pinchStart=0;
+          photoGesture.startX=null;
+          photoGesture.lastX=e.touches[0].clientX;photoGesture.lastY=e.touches[0].clientY;
+          photoGesture.panning=photoGesture.scale>1.01;
+        }
+      },{passive:true});
+      photoStage.addEventListener('touchcancel',function(){photoGesture.startX=null;photoGesture.panning=false;},{passive:true});
       updatePhotoCounter();
     }
     else if(item.kind==='audio'){node=document.createElement('audio');node.controls=true;node.autoplay=true;node.src=item.url;node.style.width='100%';p.appendChild(node);}
@@ -8062,6 +8111,9 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-media-panel:not(#liniChatOptions .lini-media-panel) .lini-media-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;min-height:max-content!important;padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
 .lini-photo-stage{background:#080808!important}
 .lini-photo-stage>.lini-media-viewer-image{opacity:1;transition:opacity .22s ease!important}
+.lini-media-preview:has(.lini-photo-stage){touch-action:none!important}
+.lini-photo-stage{touch-action:none!important}
+.lini-photo-stage>.lini-media-viewer-image{transform-origin:center center;touch-action:none!important;will-change:transform}
 </style></body></html>
 
 <style id="lini-voice-message-compact-v4">
