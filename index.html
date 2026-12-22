@@ -8478,22 +8478,22 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .mirror-achievements-chevron{width:17px;height:17px;flex:none;color:var(--muted)}
 .mirror-achievements-open,.mirror-achievements-close,.mirror-award-filters button{-webkit-tap-highlight-color:transparent;outline:none}.mirror-achievements-open:focus,.mirror-achievements-open:focus-visible,.mirror-achievements-close:focus,.mirror-award-filters button:focus{outline:none!important;box-shadow:none!important}.mirror-achievements-open:active{transform:scale(.99);background:var(--line)}
 .mirror-achievements-overlay[hidden]{display:none!important}
-.mirror-achievements-overlay{position:fixed;inset:0;z-index:180;display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom));}
-.mirror-achievements-backdrop{position:absolute;inset:0;background:rgba(8,12,9,.48);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:mirrorAwardsFade .2s ease both}
-.mirror-achievements-sheet{position:relative;width:min(100%,560px);max-height:min(86dvh,780px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:27px;background:var(--paper);color:var(--ink);box-shadow:0 24px 75px rgba(0,0,0,.28);animation:mirrorAwardsRise .25s cubic-bezier(.2,.8,.2,1) both}
-.mirror-achievements-sheet-head{flex:none;margin:-1px -1px 0;padding:10px 17px 12px;border:0;border-bottom:1px solid var(--line);border-radius:26px 26px 0 0;background:var(--surface,var(--paper));box-sizing:border-box}
-.mirror-achievements-grabber{width:34px;height:4px;border-radius:8px;background:var(--muted);opacity:.35;margin:0 auto 15px}
-.mirror-achievements-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mirror-achievements-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:stretch;justify-content:stretch;padding:0;overscroll-behavior:none;touch-action:none}
+.mirror-achievements-backdrop{position:absolute;inset:0;background:rgba(8,12,9,.58);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:mirrorAwardsFade .2s ease both}
+.mirror-achievements-sheet{position:relative;width:100%;height:100%;height:100dvh;max-height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:0;border-radius:0;background:var(--paper);color:var(--ink);box-shadow:none;animation:mirrorAwardsRise .2s ease both;touch-action:pan-y}
+.mirror-achievements-sheet-head{position:relative;z-index:3;flex:0 0 auto;width:100%;margin:0;padding:calc(12px + env(safe-area-inset-top)) 18px 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface,var(--paper));box-sizing:border-box}
+.mirror-achievements-grabber{display:none}
+.mirror-achievements-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px}
 .mirror-achievements-heading h2{margin:5px 0 0;font-size:21px;letter-spacing:-.65px}
-.mirror-achievements-close{width:36px;height:36px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:13px;background:transparent;color:var(--ink)}
+.mirror-achievements-close{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--ink)}
 .mirror-achievements-close svg{width:18px;height:18px}
 .mirror-achievements-total{display:block;margin-top:8px;font-size:10px;color:var(--muted)}
-.mirror-achievements-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:13px 15px 20px;-webkit-overflow-scrolling:touch}
-.mirror-achievements-content .mirror-award-filters{position:sticky;top:-13px;z-index:2;padding:4px 0 12px;background:var(--paper)}
+.mirror-achievements-content{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;padding:14px 16px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.mirror-achievements-content .mirror-award-filters{position:relative;top:auto;z-index:1;padding:4px 0 12px;background:var(--paper)}
 .mirror-achievements-content .mirror-awards{padding-bottom:4px}
 @keyframes mirrorAwardsFade{from{opacity:0}to{opacity:1}}
 @keyframes mirrorAwardsRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
-@media(min-width:600px){.mirror-achievements-overlay{align-items:center;padding:20px}.mirror-achievements-sheet{max-height:82vh;border-radius:25px}}
+@media(min-width:600px){.mirror-achievements-overlay{padding:0}.mirror-achievements-sheet{width:100%;max-width:none;height:100dvh;max-height:100dvh}}
 </style>
 <script id="lini-mirror-v2">
 (function(){
@@ -8770,10 +8770,12 @@ window.liniSendVideoFile=async function(file,picker,trim){
  document.querySelectorAll('[data-mirror-award-filter]').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('[data-mirror-award-filter]').forEach(function(x){x.classList.toggle('active',x===btn);});paintAwards(window.liniMirrorAwardStats||{});});});
  var achievementsPanel=document.getElementById('mirrorAchievementsPanel');
  var achievementsOpen=document.getElementById('mirrorAchievementsOpen');
- function closeMirrorAchievements(){if(!achievementsPanel||achievementsPanel.hidden)return;achievementsPanel.hidden=true;document.body.style.overflow='';}
+ function closeMirrorAchievements(){if(!achievementsPanel||achievementsPanel.hidden)return;achievementsPanel.hidden=true;document.documentElement.style.overflow='';document.body.style.overflow='';}
  if(achievementsOpen&&achievementsPanel){
-  achievementsOpen.addEventListener('click',function(){achievementsPanel.hidden=false;document.body.style.overflow='hidden';});
+  achievementsOpen.addEventListener('click',function(){achievementsPanel.hidden=false;document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';});
   achievementsPanel.querySelectorAll('[data-mirror-achievements-close]').forEach(function(node){node.addEventListener('click',closeMirrorAchievements);});
+  var awardsContent=achievementsPanel.querySelector('.mirror-achievements-content');
+  achievementsPanel.addEventListener('touchmove',function(event){if(!awardsContent||!awardsContent.contains(event.target))event.preventDefault();},{passive:false});
   document.addEventListener('keydown',function(event){if(event.key==='Escape')closeMirrorAchievements();});
   var sheet=achievementsPanel.querySelector('.mirror-achievements-sheet'),startY=0;
   var head=achievementsPanel.querySelector('.mirror-achievements-sheet-head');
