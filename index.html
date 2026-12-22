@@ -7643,11 +7643,30 @@ window.liniSendVideoFile=async function(file,picker,trim){
   }
   function mediaUrl(m){return m.imageUrl||m.videoUrl||m.audioUrl||'';}
   function closePreview(){var p=document.querySelector('.lini-media-preview');if(p){var v=p.querySelector('video');if(v)v.pause();p.remove();}}
-  function openPreview(item){
+  function openPreview(item,photoIndex,photoDirection){
     closePreview();var p=document.createElement('div');p.className='lini-media-preview'+(['video','videos','circles'].indexOf(item.kind)>=0?' is-compact':'');
     var close=document.createElement('button');close.type='button';close.className='lini-video-preview-close';close.textContent='×';close.setAttribute('aria-label','Закрыть');close.onclick=closePreview;p.appendChild(close);
     var node;
-    if(item.kind==='photo'||item.kind==='photos'){node=document.createElement('img');node.src=item.url;node.alt='Фотография';node.addEventListener('error',function(){node.alt='Не удалось загрузить фотографию';});p.appendChild(node);}
+    if(item.kind==='photo'||item.kind==='photos'){
+      var photoList=mediaItems.filter(function(x){return x.kind==='photos'||x.kind==='photo';});
+      var photoPos=typeof photoIndex==='number'?photoIndex:Math.max(0,photoList.indexOf(item));
+      node=document.createElement('img');node.className='lini-media-viewer-image';node.src=item.url;node.alt='Фотография';node.draggable=false;
+      node.addEventListener('error',function(){node.alt='Не удалось загрузить фотографию';});p.appendChild(node);
+      var photoCounter=document.createElement('div');photoCounter.className='lini-media-photo-counter';p.appendChild(photoCounter);
+      function updatePhotoCounter(){photoCounter.textContent=(photoPos+1)+' / '+photoList.length;}
+      function changePhoto(next,direction){
+        if(next<0||next>=photoList.length)return;
+        photoPos=next;var nextItem=photoList[photoPos],incoming=document.createElement('img');incoming.className='lini-media-viewer-image';incoming.draggable=false;incoming.src=nextItem.url;incoming.alt='Фотография';
+        incoming.style.opacity='0';incoming.style.transform='translate3d('+(direction>0?'34px':'-34px')+',0,0) scale(.985)';
+        p.insertBefore(incoming,photoCounter);node.style.opacity='0';node.style.transform='translate3d('+(direction>0?'-24px':'24px')+',0,0) scale(.985)';
+        requestAnimationFrame(function(){incoming.style.opacity='1';incoming.style.transform='translate3d(0,0,0) scale(1)';});
+        var previous=node;node=incoming;setTimeout(function(){if(previous.parentNode)previous.remove();},260);updatePhotoCounter();
+      }
+      var photoTouchX=0,photoTouchY=0;
+      p.addEventListener('touchstart',function(e){if(e.touches.length!==1)return;photoTouchX=e.touches[0].clientX;photoTouchY=e.touches[0].clientY;},{passive:true});
+      p.addEventListener('touchend',function(e){if(!photoTouchX||e.changedTouches.length!==1)return;var dx=e.changedTouches[0].clientX-photoTouchX,dy=e.changedTouches[0].clientY-photoTouchY;photoTouchX=0;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)changePhoto(photoPos+(dx<0?1:-1),dx<0?1:-1);},{passive:true});
+      updatePhotoCounter();
+    }
     else if(item.kind==='audio'){node=document.createElement('audio');node.controls=true;node.autoplay=true;node.src=item.url;node.style.width='100%';p.appendChild(node);}
     else{
       var stage=document.createElement('div');stage.className='lini-video-preview-stage';
@@ -7988,6 +8007,10 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-media-preview.is-compact .lini-video-preview-controls{display:flex!important}
 .lini-media-preview.is-fullscreen .lini-video-preview-controls{display:flex!important;position:relative!important;z-index:7!important}
 </style>
+</style>
+<style id="lini-media-photo-swipe-v1">
+.lini-media-viewer-image{transition:opacity .24s ease,transform .28s cubic-bezier(.22,.75,.25,1);will-change:opacity,transform;user-select:none;-webkit-user-drag:none;touch-action:pan-y}
+.lini-media-photo-counter{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:7px 12px;border-radius:20px;background:rgba(0,0,0,.42);color:#fff;font-size:12px;letter-spacing:.2px;pointer-events:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 </style>
 </body></html>
 
