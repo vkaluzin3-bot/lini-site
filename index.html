@@ -4797,21 +4797,23 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
       ui.panel.style.transform='translateY('+dy+'px)';
       if(e.cancelable)e.preventDefault();
     },{passive:false});
-    function finishWallpaperSwipe(){
+    function finishWallpaperSwipe(cancelled){
       if(!dragging)return;
       dragging=false;
       var dy=lastY-startY;
-      ui.panel.style.transition='transform .22s ease';
-      if(dy>90){
-        ui.panel.style.transform='translateY(35px)';
-        setTimeout(function(){ui.wrap.remove();},170);
+      ui.panel.style.transition='transform .26s cubic-bezier(.22,.75,.25,1)';
+      if(!cancelled&&dy>90){
+        /* Continue from the finger's current position; never snap back to a
+           small fixed offset before dismissing the sheet. */
+        ui.panel.style.transform='translateY('+Math.max(dy,ui.panel.offsetHeight+24)+'px)';
+        setTimeout(function(){ui.wrap.remove();},270);
       }else{
-        ui.panel.style.transform='';
-        setTimeout(function(){ui.panel.style.transition='';},240);
+        ui.panel.style.transform='translateY(0)';
+        setTimeout(function(){ui.panel.style.transition='';},280);
       }
     }
-    grabber.addEventListener('touchend',finishWallpaperSwipe,{passive:true});
-    grabber.addEventListener('touchcancel',finishWallpaperSwipe,{passive:true});
+    grabber.addEventListener('touchend',function(){finishWallpaperSwipe(false);},{passive:true});
+    grabber.addEventListener('touchcancel',function(){finishWallpaperSwipe(true);},{passive:true});
     var current='default';try{current=localStorage.getItem('lini-wallpaper-'+window.liniActiveChatId)||'default';}catch(e){}
     choices.forEach(function(item){
       var b=document.createElement('button');b.type='button';b.className='lini-wallpaper-choice';b.dataset.wallpaper=item[0];b.setAttribute('aria-pressed',String(current===item[0]));if(current===item[0])b.classList.add('is-selected');
