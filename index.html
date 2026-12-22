@@ -790,6 +790,11 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
   </div>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЙ РИТМ</span><h2>Неделя в цифрах</h2></div><span id="mirrorWeekLabel">7 дней</span></div><div class="mirror-week" id="mirrorWeek"><div class="mirror-loading">Загружаем статистику…</div></div></section>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОИ РЕКОРДЫ</span><h2>Маленькие достижения</h2></div></div><div class="mirror-records"><article><span>🔥 Текущая серия</span><strong id="mirrorStreak">—</strong><small>дней подряд с сообщениями</small></article><article><span>🏆 Самый активный день</span><strong id="mirrorBestDay">—</strong><small id="mirrorBestDayCount">пока нет данных</small></article></div></section>
+  <section class="mirror-section mirror-words-section">
+   <div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЙ СЛОВАРЬ</span><h2>Твои слова</h2></div><span class="mirror-words-period">ВСЕ ВРЕМЯ</span></div>
+   <p class="mirror-words-caption">Пять слов, которые ты чаще всего используешь в переписках.</p>
+   <div class="mirror-words-list" id="mirrorFavoriteWords"><div class="mirror-loading">Собираем твои слова…</div></div>
+  </section>
   <section class="mirror-section mirror-achievements-entry">
    <button type="button" class="mirror-achievements-open" id="mirrorAchievementsOpen" aria-haspopup="dialog" aria-controls="mirrorAchievementsPanel">
     <span class="mirror-achievements-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8l1 4 3 2-3 2-1 8H8l-1-8-3-2 3-2 1-4Z"/><path d="m9 12 2 2 4-4"/></svg></span>
@@ -8437,6 +8442,20 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .lini-photo-stage{touch-action:none!important}
 .lini-photo-stage>.lini-media-viewer-image{transform-origin:center center;touch-action:none!important;will-change:transform}
 </style>
+<style id="lini-mirror-favorite-words-style">
+.mirror-words-section{margin-top:22px}
+.mirror-words-caption{margin:-5px 0 15px;color:var(--muted);font-size:10px;line-height:1.5}
+.mirror-words-period{font-size:8px;letter-spacing:.8px;color:var(--muted);white-space:nowrap}
+.mirror-words-list{display:flex;flex-direction:column;gap:12px;padding:15px;border:1px solid var(--line);border-radius:19px;background:var(--surface,var(--paper))}
+.mirror-word-row{min-width:0}
+.mirror-word-top{display:flex;align-items:center;gap:10px;min-width:0}
+.mirror-word-rank{font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums;width:18px;flex:none}
+.mirror-word-top strong{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.mirror-word-top small{font-size:9px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mirror-word-track{height:4px;margin:7px 0 0 28px;border-radius:8px;background:var(--line);overflow:hidden}
+.mirror-word-track i{display:block;height:100%;border-radius:8px;background:var(--lime);transition:width .35s ease}
+.mirror-words-empty{padding:18px 8px;text-align:center;color:var(--muted);font-size:10px;line-height:1.5}
+</style>
 <style id="lini-mirror-achievements-style">
 .mirror-award-filters{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:1px 2px 13px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;white-space:nowrap;}
 .mirror-award-filters::-webkit-scrollbar{display:none}
@@ -8508,6 +8527,33 @@ window.liniSendVideoFile=async function(file,picker,trim){
   if(t==='video'||m.videoUrl)return 'video';
   if(t==='image'||m.imageUrl||Array.isArray(m.images)&&m.images.length)return 'photo';
   return 'other';
+ }
+ function paintFavoriteWords(rows){
+  var host=document.getElementById('mirrorFavoriteWords');if(!host)return;
+  var stop=('это этот эта эти тот та те тут там где когда тогда если чтобы что как так же ли бы в во на над под за из от до по о об с со к ко у для при без не ни но а и или да ну вот уже еще ещё очень просто тоже только такой такая такие который которая которые меня мне мной мной тебя тебе тобой его ее её ей им мы вы они он она оно их наш ваша мой твой свой себя кто кого чего чем где-то потому поэтому пока хотя даже ведь можно нужно надо был была были быть есть нет все всё весь вся всея мой моя мои твои твоя твои').split(/\s+/);
+  var ignored=new Set(stop),counts=Object.create(null);
+  (rows||[]).forEach(function(m){
+   if(!m||typeof m!=='object')return;
+   var value=typeof m.text==='string'?m.text:(typeof m.message==='string'?m.message:(typeof m.content==='string'?m.content:''));
+   if(!value)return;
+   var words=value.toLocaleLowerCase('ru-RU').match(/[а-яёa-z]{3,}/gi)||[];
+   words.forEach(function(word){word=word.toLocaleLowerCase('ru-RU');if(!ignored.has(word))counts[word]=(counts[word]||0)+1;});
+  });
+  var ranked=Object.keys(counts).map(function(word){return {word:word,count:counts[word]};}).sort(function(a,b){return b.count-a.count||a.word.localeCompare(b.word,'ru');}).slice(0,5);
+  host.innerHTML='';
+  if(!ranked.length){var empty=document.createElement('div');empty.className='mirror-words-empty';empty.textContent='Пока недостаточно сообщений, чтобы выделить любимые слова.';host.appendChild(empty);return;}
+  var max=ranked[0].count;
+  ranked.forEach(function(item,index){
+   var row=document.createElement('div');row.className='mirror-word-row';
+   var top=document.createElement('div');top.className='mirror-word-top';
+   var rank=document.createElement('span');rank.className='mirror-word-rank';rank.textContent=String(index+1).padStart(2,'0');
+   var word=document.createElement('strong');word.textContent=item.word;
+   var count=document.createElement('small');count.textContent=format(item.count)+' раз';
+   top.append(rank,word,count);
+   var track=document.createElement('div');track.className='mirror-word-track';
+   var fill=document.createElement('i');fill.style.width=Math.max(8,Math.round(item.count/max*100))+'%';track.appendChild(fill);
+   row.append(top,track);host.appendChild(row);
+  });
  }
  function paintWeek(days){
   var host=document.getElementById('mirrorWeek');if(!host)return;
@@ -8756,6 +8802,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
    setText('mirrorPeriodLabel',now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}));paintWeek(week);
    setText('mirrorStreak',format(streak));setText('mirrorBestDay',bestDate?bestDate.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—');setText('mirrorBestDayCount',bestDate?format(bestCount)+' сообщений':'За всё время данных нет');
    paintAwards(stats);
+   paintFavoriteWords(all.filter(function(row){return row.m&&row.m.senderId===user.uid;}).map(function(row){return row.m;}));
    syncUnlockedRewards(stats);
    if(top&&top.rows.length){
     var participants=top.chat.participants||[],other=participants.find(function(id){return id!==user.uid;});
