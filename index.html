@@ -7429,36 +7429,95 @@ window.sendMedia=function(picker){
   var videos=files.filter(function(f){return f.type&&f.type.indexOf('video/')===0;});
   var images=files.filter(function(f){return f.type&&f.type.indexOf('image/')===0;});
   if(videos.length&&images.length){alert('Отправляй фото и видео отдельно.');picker.value='';return;}
-  if(videos.length){if(videos.length>1){alert('Пока можно отправить одно видео за раз.');picker.value='';return;}window.liniSendVideoFile&&window.liniSendVideoFile(videos[0],picker);return;}
+  if(videos.length){if(videos.length>1){alert('Пока можно отправить одно видео за раз.');picker.value='';return;}window.liniOpenVideoTrim&&window.liniOpenVideoTrim(videos[0],picker);return;}
   if(images.length){window.sendPhoto(picker);return;}
   alert('Выбери фото или видео.');picker.value='';
 };
-window.liniSendVideoFile=async function(file,picker){
+
+function liniFormatVideoTime(value){var n=Math.max(0,Math.floor(Number(value)||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+function liniTrimVideoUrl(url,start,end){
+  if(!url||!(end>start)||url.indexOf('/video/upload/')<0)return url;
+  var parts=url.split('/video/upload/');
+  var rest=parts.slice(1).join('/video/upload/');
+  rest=rest.replace(/^\/+/, '');
+  var cleanStart=Math.max(0,Number(start)||0),cleanEnd=Math.max(cleanStart+.1,Number(end)||0);
+  var transform='so_'+cleanStart.toFixed(1)+',eo_'+cleanEnd.toFixed(1);
+  var path=rest.split('/');
+  path.unshift(transform);
+  var result=parts[0]+'/video/upload/'+path.join('/');
+  result=result.replace(/\.(mov|webm|m4v)(\?.*)?$/i,'.mp4$2');
+  return result;
+}
+window.liniOpenVideoTrim=function(file,picker){
+  var localUrl=URL.createObjectURL(file),back=document.createElement('div'),panel=document.createElement('section'),video=document.createElement('video');
+  back.className='lini-video-trim-backdrop';panel.className='lini-video-trim-panel';
+  panel.innerHTML='<div class="lini-video-trim-grabber"></div><header class="lini-video-trim-head"><div><div class="lini-video-trim-title">Обрезка видео</div><div class="lini-video-trim-sub">Выбери фрагмент для отправки</div></div><button type="button" class="lini-video-trim-close" aria-label="Закрыть">×</button></header>';
+  video.className='lini-video-trim-preview';video.src=localUrl;video.controls=true;video.playsInline=true;video.preload='metadata';video.muted=true;
+  panel.appendChild(video);
+  var duration=0,start=0,end=0,range=document.createElement('div');range.className='lini-video-trim-range';
+  var startLabel=document.createElement('label'),endLabel=document.createElement('label'),startInput=document.createElement('input'),endInput=document.createElement('input');
+  startLabel.className=endLabel.className='lini-video-trim-label';
+  startInput.type=endInput.type='range';startInput.min=endInput.min='0';startInput.step=endInput.step='0.1';startInput.className=endInput.className='lini-video-trim-slider';
+  var info=document.createElement('div');info.className='lini-video-trim-times';
+  var infoStart=document.createElement('span'),infoEnd=document.createElement('span'),infoDuration=document.createElement('b');info.append(infoStart,infoDuration,infoEnd);
+  startLabel.textContent='Начало';endLabel.textContent='Конец';
+  range.append(startLabel,startInput,endLabel,endInput,info);panel.appendChild(range);
+  var hint=document.createElement('div');hint.className='lini-video-trim-hint';hint.textContent='Оригинал не изменится. В чат отправится выбранный отрезок.';panel.appendChild(hint);
+  var actions=document.createElement('div');actions.className='lini-video-trim-actions';
+  var cancel=document.createElement('button');cancel.type='button';cancel.className='lini-video-trim-cancel';cancel.textContent='Отмена';
+  var send=document.createElement('button');send.type='button';send.className='lini-video-trim-send';send.textContent='Отправить видео';actions.append(cancel,send);panel.appendChild(actions);back.appendChild(panel);
+  function close(){if(video){video.pause();video.removeAttribute('src');video.load();}back.remove();try{URL.revokeObjectURL(localUrl);}catch(e){}}
+  function sync(){
+    start=Math.max(0,Math.min(Number(startInput.value)||0,Math.max(0,duration-.2)));
+    end=Math.max(start+.2,Math.min(Number(endInput.value)||duration,duration));
+    if(end-start<.2)end=Math.min(duration,start+.2);
+    startInput.value=String(start);endInput.value=String(end);
+    infoStart.textContent=liniFormatVideoTime(start);infoEnd.textContent=liniFormatVideoTime(end);infoDuration.textContent='Фрагмент · '+liniFormatVideoTime(end-start);
+    if(video.currentTime<start||video.currentTime>end)try{video.currentTime=start;}catch(e){}
+  }
+  video.addEventListener('loadedmetadata',function(){
+    duration=Number.isFinite(video.duration)?video.duration:0;
+    if(!duration||duration>3600){hint.textContent='Не удалось определить длительность видео. Можно отправить оригинал.';duration=duration||1;}
+    startInput.max=endInput.max=String(duration);startInput.value='0';endInput.value=String(duration);sync();
+    if(duration>0&&duration<=3600)send.textContent='Отправить · '+liniFormatVideoTime(duration);
+  },{once:true});
+  startInput.addEventListener('input',sync);endInput.addEventListener('input',sync);
+  video.addEventListener('timeupdate',function(){if(video.currentTime>=end&& !video.paused){video.pause();video.currentTime=start;}});
+  function submit(){var selected={start:Math.round(start*10)/10,end:Math.round(end*10)/10,duration:Math.round((end-start)*10)/10};close();window.liniSendVideoFile(file,picker,selected);}
+  send.addEventListener('click',submit);cancel.addEventListener('click',close);panel.querySelector('.lini-video-trim-close').addEventListener('click',close);back.addEventListener('click',function(e){if(e.target===back)close();});
+  document.body.appendChild(back);requestAnimationFrame(function(){back.classList.add('is-open');});
+};
+window.liniSendVideoFile=async function(file,picker,trim){
   var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
   if(!file||!chatId||!user||!db){alert('Открой диалог и войди в аккаунт.');if(picker)picker.value='';return;}
   if(file.size>80*1024*1024){alert('Видео слишком большое. Максимальный размер 80 МБ.');if(picker)picker.value='';return;}
   if(picker&&picker.dataset.liniSending==='1')return;
   if(picker)picker.dataset.liniSending='1';
-  var localUrl=URL.createObjectURL(file),preview=document.createElement('div'),video=document.createElement('video'),status=document.createElement('small'),messageId=null;
-  preview.className='bubble mine video-file-message';preview.style.opacity='.8';
-  video.className='lini-video-file-player';video.src=localUrl;video.controls=true;video.playsInline=true;video.preload='metadata';video.muted=true;
-  preview.appendChild(video);status.textContent='Подготавливаем видео…';preview.appendChild(status);
-  document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
-  var duration=0;
-  try{duration=await new Promise(function(resolve){video.onloadedmetadata=function(){resolve(Number.isFinite(video.duration)?video.duration:0);};video.onerror=function(){resolve(0);};setTimeout(function(){resolve(0);},3500);});}catch(e){}
+  var localUrl=URL.createObjectURL(file),preview=document.createElement('div'),video=document.createElement('video'),status=document.createElement('div'),progressTrack=document.createElement('div'),progressFill=document.createElement('i'),messageId=null;
+  preview.className='bubble mine video-file-message lini-video-upload-bubble';preview.style.opacity='.88';
+  video.className='lini-video-file-player';video.src=localUrl;video.controls=false;video.playsInline=true;video.preload='metadata';video.muted=true;
+  status.className='lini-video-upload-status';status.textContent='Подготовка видео · 0%';
+  progressTrack.className='lini-video-upload-track';progressFill.className='lini-video-upload-fill';progressTrack.appendChild(progressFill);
+  preview.append(video,status,progressTrack);document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
+  var duration=trim&&trim.duration?trim.duration:0;
+  if(!duration)try{duration=await new Promise(function(resolve){video.onloadedmetadata=function(){resolve(Number.isFinite(video.duration)?video.duration:0);};video.onerror=function(){resolve(0);};setTimeout(function(){resolve(0);},3500);});}catch(e){}
   try{
     if(typeof window.liniUploadCloudinaryMedia!=='function')throw new Error('Сервис отправки медиа пока недоступен.');
-    var url=await window.liniUploadCloudinaryMedia(file,file.name||'lini-video.mp4','video',function(loaded,total){
-      var pct=Math.max(0,Math.min(100,Math.round(loaded/total*100)));status.textContent='Отправляем видео · '+pct+'%';
-    },240000);
+    status.textContent='Загружаем видео · 0%';
+    var uploadedUrl=await window.liniUploadCloudinaryMedia(file,file.name||'lini-video.mp4','video',function(loaded,total){
+      var pct=Math.max(0,Math.min(100,Math.round(loaded/total*100))),mb=(loaded/1048576).toFixed(1),totalMb=(total/1048576).toFixed(1);
+      status.textContent='Загрузка · '+pct+'% · '+mb+' из '+totalMb+' МБ';progressFill.style.width=pct+'%';
+    },600000);
+    var url=trim&&trim.end>trim.start?liniTrimVideoUrl(uploadedUrl,trim.start,trim.end):uploadedUrl;
     var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
+    status.textContent='Сохраняем сообщение · 100%';progressFill.style.width='100%';
     if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
     if(window.liniStopTyping)window.liniStopTyping(chatId,true);
     var ref=window.liniMessageCollection(chatId).doc();messageId=ref.id;
     preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());
     if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
     var now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
-    batch.set(ref,{senderId:senderId,type:'video_file',videoUrl:url,fileName:file.name||'Видео',fileSize:file.size,duration:duration,mimeType:file.type||'video/mp4',createdAt:now});
+    batch.set(ref,{senderId:senderId,type:'video_file',videoUrl:url,originalVideoUrl:uploadedUrl,trimStart:trim?trim.start:0,trimEnd:trim?trim.end:null,fileName:file.name||'Видео',fileSize:file.size,duration:duration,mimeType:file.type||'video/mp4',createdAt:now});
     if(!isSaved){
       var chatRef=db.collection('chats').doc(chatId),snap=await chatRef.get(),data=snap.data()||{};
       var patch={lastMessage:'🎬 Видео',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
@@ -7467,7 +7526,7 @@ window.liniSendVideoFile=async function(file,picker){
       batch.update(chatRef,patch);
     }
     await batch.commit();
-    if(preview.isConnected){status.remove();preview.style.opacity='1';video.src=url;video.muted=false;}
+    if(preview.isConnected){status.remove();progressTrack.remove();preview.style.opacity='1';video.src=url;video.controls=true;video.muted=false;}
     if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
   }catch(error){
     if(preview&&preview.isConnected)preview.remove();
@@ -7600,6 +7659,36 @@ window.liniSendVideoFile=async function(file,picker){
   };
 })();
 </script>
+
+
+<style id="lini-video-trim-progress-v2">
+.lini-video-trim-backdrop{position:fixed;inset:0;z-index:220;display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom));background:rgba(8,10,9,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .22s ease}
+.lini-video-trim-backdrop.is-open{opacity:1}
+.lini-video-trim-panel{width:min(100%,430px);max-height:92dvh;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:27px;padding:12px 17px 18px;box-shadow:0 20px 70px #0004;transform:translateY(22px);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.lini-video-trim-backdrop.is-open .lini-video-trim-panel{transform:translateY(0)}
+.lini-video-trim-grabber{width:37px;height:4px;border-radius:8px;background:var(--muted);opacity:.42;margin:1px auto 15px}
+.lini-video-trim-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.lini-video-trim-title{font-size:20px;font-weight:750;letter-spacing:-.6px}
+.lini-video-trim-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.lini-video-trim-close{width:35px;height:35px;border:0;border-radius:50%;background:var(--line);color:var(--ink);font-size:23px}
+.lini-video-trim-preview{display:block;width:100%;max-height:42dvh;aspect-ratio:9/14;object-fit:contain;background:#090909;border-radius:18px}
+.lini-video-trim-range{margin-top:17px;padding:0 2px}
+.lini-video-trim-label{display:block;font-size:10px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.lini-video-trim-slider{display:block;width:100%;height:25px;margin:0;accent-color:var(--ink)}
+.lini-video-trim-times{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted)}
+.lini-video-trim-times b{color:var(--ink);font-weight:700}
+.lini-video-trim-hint{margin:13px 0;padding:11px 12px;border-radius:13px;background:var(--line);color:var(--muted);font-size:10px;line-height:1.45}
+.lini-video-trim-actions{display:grid;grid-template-columns:.8fr 1.2fr;gap:9px}
+.lini-video-trim-actions button{height:47px;border-radius:15px;font-size:11px;font-weight:700}
+.lini-video-trim-cancel{border:1px solid var(--line);background:transparent;color:var(--ink)}
+.lini-video-trim-send{border:0;background:var(--ink);color:var(--paper)}
+.lini-video-upload-bubble{min-width:190px}
+.lini-video-upload-status{padding:8px 4px 5px;color:var(--muted);font-size:10px;line-height:1.4;font-variant-numeric:tabular-nums}
+.lini-video-upload-track{height:4px;margin:1px 4px 5px;border-radius:8px;background:var(--line);overflow:hidden}
+.lini-video-upload-fill{display:block;width:0;height:100%;border-radius:8px;background:var(--ink);transition:width .12s linear}
+@media(min-width:520px){.lini-video-trim-backdrop{align-items:center;padding:18px}.lini-video-trim-panel{max-height:88dvh}}
+@media(prefers-reduced-motion:reduce){.lini-video-trim-backdrop,.lini-video-trim-panel{transition:none}}
+</style>
 
 </body></html>
 
