@@ -7669,7 +7669,9 @@ window.liniSendVideoFile=async function(file,picker,trim){
         if(photoChanging||next<0||next>=photoList.length)return;
         var nextItem=photoList[next],incoming=document.createElement('img');
         photoChanging=true;incoming.className='lini-media-viewer-image';incoming.alt='Фотография';incoming.draggable=false;
+        var incomingHandled=false;
         incoming.onload=function(){
+          if(incomingHandled)return;incomingHandled=true;
           incoming.style.transform='translate3d('+(direction>0?'100%':'-100%')+',0,0)';
           photoStage.appendChild(incoming);
           requestAnimationFrame(function(){requestAnimationFrame(function(){
