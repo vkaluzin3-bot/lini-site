@@ -790,11 +790,28 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
   </div>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЙ РИТМ</span><h2>Неделя в цифрах</h2></div><span id="mirrorWeekLabel">7 дней</span></div><div class="mirror-week" id="mirrorWeek"><div class="mirror-loading">Загружаем статистику…</div></div></section>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОИ РЕКОРДЫ</span><h2>Маленькие достижения</h2></div></div><div class="mirror-records"><article><span>🔥 Текущая серия</span><strong id="mirrorStreak">—</strong><small>дней подряд с сообщениями</small></article><article><span>🏆 Самый активный день</span><strong id="mirrorBestDay">—</strong><small id="mirrorBestDayCount">пока нет данных</small></article></div></section>
-  <section class="mirror-section mirror-awards-section">
-   <div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Награды LINI</h2></div><span id="mirrorAwardsCount">0 / 23 открыто</span></div>
-   <div class="mirror-award-filters"><button type="button" class="active" data-mirror-award-filter="Все">Все</button><button type="button" data-mirror-award-filter="Полученные">Полученные</button><button type="button" data-mirror-award-filter="Общение">Общение</button><button type="button" data-mirror-award-filter="Активность">Активность</button><button type="button" data-mirror-award-filter="Медиа">Медиа</button><button type="button" data-mirror-award-filter="Голос">Голос</button></div>
-   <div class="mirror-awards" id="mirrorAwards"><div class="mirror-loading">Загружаем достижения…</div></div>
+  <section class="mirror-section mirror-achievements-entry">
+   <button type="button" class="mirror-achievements-open" id="mirrorAchievementsOpen" aria-haspopup="dialog" aria-controls="mirrorAchievementsPanel">
+    <span class="mirror-achievements-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8l1 4 3 2-3 2-1 8H8l-1-8-3-2 3-2 1-4Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+    <span class="mirror-achievements-copy"><b>Достижения</b><small>Коллекция наград и твой прогресс</small></span>
+    <span class="mirror-achievements-count" id="mirrorAwardsButtonCount">0 / 23</span>
+    <svg class="mirror-achievements-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+   </button>
   </section>
+  <div class="mirror-achievements-overlay" id="mirrorAchievementsPanel" hidden>
+   <div class="mirror-achievements-backdrop" data-mirror-achievements-close></div>
+   <section class="mirror-achievements-sheet" role="dialog" aria-modal="true" aria-labelledby="mirrorAchievementsTitle">
+    <div class="mirror-achievements-sheet-head">
+     <div class="mirror-achievements-grabber" aria-hidden="true"></div>
+     <div class="mirror-achievements-heading"><div><span class="mirror-kicker">LINI / MIRROR</span><h2 id="mirrorAchievementsTitle">Твои достижения</h2></div><button type="button" class="mirror-achievements-close" data-mirror-achievements-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+     <span id="mirrorAwardsCount" class="mirror-achievements-total">0 / 23 открыто</span>
+    </div>
+    <div class="mirror-achievements-content">
+     <div class="mirror-award-filters"><button type="button" class="active" data-mirror-award-filter="Все">Все</button><button type="button" data-mirror-award-filter="Полученные">Полученные</button><button type="button" data-mirror-award-filter="Общение">Общение</button><button type="button" data-mirror-award-filter="Активность">Активность</button><button type="button" data-mirror-award-filter="Медиа">Медиа</button><button type="button" data-mirror-award-filter="Голос">Голос</button></div>
+     <div class="mirror-awards" id="mirrorAwards"><div class="mirror-loading">Загружаем достижения…</div></div>
+    </div>
+   </section>
+  </div>
   <section class="mirror-section mirror-top-chat"><span class="mirror-kicker">ЧАЩЕ ВСЕГО ОБЩАЛСЯ</span><div class="mirror-top-row"><div class="mirror-top-avatar" id="mirrorTopAvatar">✦</div><div><strong id="mirrorTopName">Пока нет данных</strong><small id="mirrorTopCount">Здесь появится твой самый активный диалог</small></div></div></section>
   <p class="mirror-private">🔒 Статистика видна только тебе. Никакие сообщения и личные тексты не публикуются.</p>
  </div>
@@ -8449,6 +8466,34 @@ window.liniSendVideoFile=async function(file,picker,trim){
 .mirror-award.rarity-3 .mirror-award-icon{border:1px solid #a78be2}
 .mirror-award.rarity-4 .mirror-award-icon{border:1px solid #d6ad45}
 @media(min-width:390px){.mirror-awards{grid-template-columns:1fr 1fr}.mirror-award{align-items:flex-start}.mirror-award-icon{width:38px;height:38px;flex-basis:38px}.mirror-award-top{align-items:flex-start;flex-direction:column;gap:3px}}
+/* Compact MIRROR achievements entry and branded collection panel. */
+.mirror-achievements-entry{margin-top:22px}
+.mirror-achievements-open{width:100%;min-height:76px;display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface,var(--paper));color:var(--ink);text-align:left;box-shadow:0 7px 22px rgba(0,0,0,.045);-webkit-tap-highlight-color:transparent}
+.mirror-achievements-symbol{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--lime) 22%,var(--surface,var(--paper)));color:var(--ink)}
+.mirror-achievements-symbol svg{width:23px;height:23px}
+.mirror-achievements-copy{min-width:0;display:flex;flex:1;flex-direction:column;gap:5px}
+.mirror-achievements-copy b{font-size:14px;letter-spacing:-.25px}
+.mirror-achievements-copy small{font-size:10px;color:var(--muted)}
+.mirror-achievements-count{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mirror-achievements-chevron{width:17px;height:17px;flex:none;color:var(--muted)}
+.mirror-achievements-open:active{transform:scale(.99);background:var(--line)}
+.mirror-achievements-overlay[hidden]{display:none!important}
+.mirror-achievements-overlay{position:fixed;inset:0;z-index:180;display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom));}
+.mirror-achievements-backdrop{position:absolute;inset:0;background:rgba(8,12,9,.48);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:mirrorAwardsFade .2s ease both}
+.mirror-achievements-sheet{position:relative;width:min(100%,560px);max-height:min(86dvh,780px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:27px;background:var(--paper);color:var(--ink);box-shadow:0 24px 75px rgba(0,0,0,.28);animation:mirrorAwardsRise .25s cubic-bezier(.2,.8,.2,1) both}
+.mirror-achievements-sheet-head{flex:none;padding:10px 17px 12px;border-bottom:1px solid var(--line);background:var(--surface,var(--paper))}
+.mirror-achievements-grabber{width:34px;height:4px;border-radius:8px;background:var(--muted);opacity:.35;margin:0 auto 15px}
+.mirror-achievements-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mirror-achievements-heading h2{margin:5px 0 0;font-size:21px;letter-spacing:-.65px}
+.mirror-achievements-close{width:36px;height:36px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:13px;background:transparent;color:var(--ink)}
+.mirror-achievements-close svg{width:18px;height:18px}
+.mirror-achievements-total{display:block;margin-top:8px;font-size:10px;color:var(--muted)}
+.mirror-achievements-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:13px 15px 20px;-webkit-overflow-scrolling:touch}
+.mirror-achievements-content .mirror-award-filters{position:sticky;top:-13px;z-index:2;padding:4px 0 12px;background:var(--paper)}
+.mirror-achievements-content .mirror-awards{padding-bottom:4px}
+@keyframes mirrorAwardsFade{from{opacity:0}to{opacity:1}}
+@keyframes mirrorAwardsRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:600px){.mirror-achievements-overlay{align-items:center;padding:20px}.mirror-achievements-sheet{max-height:82vh;border-radius:25px}}
 </style>
 <script id="lini-mirror-v2">
 (function(){
@@ -8662,6 +8707,7 @@ window.liniSendVideoFile=async function(file,picker,trim){
    body.append(top,desc,track,count);card.append(icon,body);host.appendChild(card);
   });
   setText('mirrorAwardsCount',format(awards.filter(function(a){return Number(stats[a.metric]||0)>=a.goal;}).length)+' / '+format(awards.length)+' открыто');
+  setText('mirrorAwardsButtonCount',document.getElementById('mirrorAwardsCount')?document.getElementById('mirrorAwardsCount').textContent.replace(' открыто',''):'0 / 23');
  }
  window.liniLoadMirrorStats=async function(force){
   if(running||(!force&&Date.now()-lastLoaded<60000))return;
@@ -8722,6 +8768,17 @@ window.liniSendVideoFile=async function(file,picker,trim){
   finally{running=false;}
  };
  document.querySelectorAll('[data-mirror-award-filter]').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('[data-mirror-award-filter]').forEach(function(x){x.classList.toggle('active',x===btn);});paintAwards(window.liniMirrorAwardStats||{});});});
+ var achievementsPanel=document.getElementById('mirrorAchievementsPanel');
+ var achievementsOpen=document.getElementById('mirrorAchievementsOpen');
+ function closeMirrorAchievements(){if(!achievementsPanel||achievementsPanel.hidden)return;achievementsPanel.hidden=true;document.body.style.overflow='';if(achievementsOpen)achievementsOpen.focus();}
+ if(achievementsOpen&&achievementsPanel){
+  achievementsOpen.addEventListener('click',function(){achievementsPanel.hidden=false;document.body.style.overflow='hidden';});
+  achievementsPanel.querySelectorAll('[data-mirror-achievements-close]').forEach(function(node){node.addEventListener('click',closeMirrorAchievements);});
+  document.addEventListener('keydown',function(event){if(event.key==='Escape')closeMirrorAchievements();});
+  var sheet=achievementsPanel.querySelector('.mirror-achievements-sheet'),startY=0;
+  var head=achievementsPanel.querySelector('.mirror-achievements-sheet-head');
+  if(head){head.addEventListener('touchstart',function(event){startY=event.touches[0].clientY;},{passive:true});head.addEventListener('touchend',function(event){var delta=event.changedTouches[0].clientY-startY;if(delta>90)closeMirrorAchievements();},{passive:true});}
+ }
  window.liniMirrorAwardStats={};
  var originalPaint=paintAwards;
  window.liniPaintMirrorAwards=function(stats){window.liniMirrorAwardStats=stats;originalPaint(stats);};
