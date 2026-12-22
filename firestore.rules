@@ -18,9 +18,9 @@ service cloud.firestore {
   function canReceiveGroupInvite(targetUid){
    let p=get(/databases/$(database)/documents/users/$(targetUid)).data;
    let mode=p.get('privacy',{}).get('addToGroups','everyone');
-   return !isBlockedEitherWay(request.auth.uid,targetUid) && (mode=='everyone' ||
+   return mode=='everyone' ||
     (mode=='contacts' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid))) ||
-    (mode=='mutual' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(targetUid))));
+    (mode=='mutual' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(targetUid)));
   }
   function canSendMessageInChat(chatId){
    // Stop new messages while an administrator is permanently deleting a group.
