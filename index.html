@@ -2194,7 +2194,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       audio.addEventListener('ended',function(){if(window.liniActiveVoiceAudio===audio)window.liniActiveVoiceAudio=null;});
       player.appendChild(play);player.appendChild(currentTime);player.appendChild(wave);player.appendChild(totalTime);b.appendChild(player);syncVoicePlayer();
     }
-    else if(m.type==='video'&&m.videoUrl){
+    else if((m.type==='video'||m.type==='circle'||m.type==='video_note'||m.type==='videonote')&&m.videoUrl){
       b.classList.add('video-message');
       var wrap=document.createElement('div');wrap.className='lini-video-message-player';
       var video=document.createElement('video');video.className='lini-video-circle';video.src=m.videoUrl;video.controls=false;video.playsInline=true;video.preload='metadata';video.muted=true;video.setAttribute('webkit-playsinline','true');video.setAttribute('aria-label','Видеосообщение');
