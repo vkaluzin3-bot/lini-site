@@ -8770,9 +8770,18 @@ window.liniSendVideoFile=async function(file,picker,trim){
  document.querySelectorAll('[data-mirror-award-filter]').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('[data-mirror-award-filter]').forEach(function(x){x.classList.toggle('active',x===btn);});paintAwards(window.liniMirrorAwardStats||{});});});
  var achievementsPanel=document.getElementById('mirrorAchievementsPanel');
  var achievementsOpen=document.getElementById('mirrorAchievementsOpen');
+ /* Keep the fullscreen collection outside the clipped .app container. */
+ if(achievementsPanel&&achievementsPanel.parentNode!==document.body)document.body.appendChild(achievementsPanel);
+ function syncAchievementsTheme(){
+  var app=document.querySelector('.app');if(!app||!achievementsPanel)return;
+  var cs=getComputedStyle(app);
+  ['--paper','--ink','--muted','--line','--lime','--surface','--sheet'].forEach(function(key){
+   var value=cs.getPropertyValue(key);if(value)achievementsPanel.style.setProperty(key,value);
+  });
+ }
  function closeMirrorAchievements(){if(!achievementsPanel||achievementsPanel.hidden)return;achievementsPanel.hidden=true;document.documentElement.style.overflow='';document.body.style.overflow='';}
  if(achievementsOpen&&achievementsPanel){
-  achievementsOpen.addEventListener('click',function(){achievementsPanel.hidden=false;document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';});
+  achievementsOpen.addEventListener('click',function(){syncAchievementsTheme();achievementsPanel.hidden=false;document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';});
   achievementsPanel.querySelectorAll('[data-mirror-achievements-close]').forEach(function(node){node.addEventListener('click',closeMirrorAchievements);});
   var awardsContent=achievementsPanel.querySelector('.mirror-achievements-content');
   achievementsPanel.addEventListener('touchmove',function(event){if(!awardsContent||!awardsContent.contains(event.target))event.preventDefault();},{passive:false});
