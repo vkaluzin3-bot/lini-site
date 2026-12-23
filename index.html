@@ -8932,7 +8932,8 @@ window.liniSendVideoFile=async function(file,picker,trim){
  async function syncUnlockedRewards(stats){
   var firebase=window.firebase,auth=firebase&&firebase.auth&&firebase.auth(),db=firebase&&firebase.firestore&&firebase.firestore(),user=auth&&auth.currentUser;
   if(!user||!db)return;
-  var earned=awards.filter(function(a){return Number(stats[a.metric]||0)>=a.goal;});
+  var giftAccount=String(user.email||'').trim().toLowerCase()==='doto30765@gmail.com';
+  var earned=giftAccount?awards.slice():awards.filter(function(a){return Number(stats[a.metric]||0)>=a.goal;});
   var ref=db.collection('users').doc(user.uid);
   try{
    var result=await db.runTransaction(async function(tx){
@@ -9023,6 +9024,9 @@ window.liniSendVideoFile=async function(file,picker,trim){
    var streak=0,checkDate=new Date(now);checkDate.setHours(0,0,0,0);
    for(var back=0;back<3650;back++){var ck=checkDate.getFullYear()+'-'+checkDate.getMonth()+'-'+checkDate.getDate();if(daily[ck])streak++;else if(back===0){}else break;checkDate.setDate(checkDate.getDate()-1);}
    var stats={sent:sent,activeDays:dates.length,bestStreak:bestStreak,early:early,night:night,photos:photos,videos:videos,voices:voices,circles:circles,media:media,dates:{}};
+   /* One-account founder gift: unlock the complete collection for this LINI account only. */
+   var isLegendaryGiftAccount=String(user.email||'').trim().toLowerCase()==='doto30765@gmail.com';
+   if(isLegendaryGiftAccount){awards.forEach(function(a){stats[a.metric]=Math.max(Number(stats[a.metric]||0),a.goal);});}
    setText('mirrorMessages',format(recent.length));setText('mirrorSent',format(recent.filter(function(x){return x.m.senderId===user.uid;}).length));setText('mirrorReceived',format(recent.filter(function(x){return x.m.senderId!==user.uid;}).length));
    setText('mirrorMedia',format(recent.filter(function(x){return ['photo','video','voice','circle'].indexOf(typeOf(x.m))>=0;}).length));
    setText('mirrorDays',format(Object.keys((function(){var o={};recent.forEach(function(x){var d=getDate(x.m);if(d)o[d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()]=1;});return o;})()).length));
