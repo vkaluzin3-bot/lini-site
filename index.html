@@ -9199,7 +9199,8 @@ window.liniSendVideoFile=async function(file,picker,trim){
 }
 #chatScreen.active .composer input#messageInput:focus{
   border-color:color-mix(in srgb,var(--lime) 68%,var(--line))!important;
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--lime) 15%,transparent)!important;
+  box-shadow:none!important;
+  outline:none!important;
 }
 @media(prefers-reduced-motion:reduce){
   #chatScreen.active .composer input#messageInput{transition:none!important}
