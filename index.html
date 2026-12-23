@@ -2535,6 +2535,10 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     sorted.forEach(function(doc){
       if(isMessageHiddenForMe(chatId,doc.id)){var hiddenExisting=findChatMessageBubble(box,doc.id);if(hiddenExisting)hiddenExisting.remove();delete messageBubbleMap[doc.id];return;}
       var existing=findChatMessageBubble(box,doc.id),fresh=buildChatMessageBubble(doc);
+      if(!fresh){
+        if(existing){existing.remove();delete messageBubbleMap[doc.id];}
+        return;
+      }
       if(existing){
         if(existing.dataset.renderSignature!==fresh.dataset.renderSignature){existing.parentNode.replaceChild(fresh,existing);messageBubbleMap[doc.id]=fresh;}
         return;
