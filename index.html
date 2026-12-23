@@ -1092,7 +1092,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   var presenceOwnerUid=null,presenceSessionId=null,lastPresenceWriteAt=0;
   var profileServerConfirmed=Object.create(null);
   var typingTimer=null,typingRetryTimer=null,typingHeartbeatTimer=null,typingLastAttemptAt=0,typingActive=false,typingChatId=null,typingPublished=false,typingRetryCount=0,typingSession=0,typingWriteQueue=Promise.resolve();
-  var PRESENCE_FRESH_MS=35000,TYPING_LEASE_MS=10000,TYPING_HEARTBEAT_MS=2800;
+  var PRESENCE_FRESH_MS=60000,TYPING_LEASE_MS=12000,TYPING_HEARTBEAT_MS=5000;
   function timestampMillis(value){
     if(!value)return 0;
     if(typeof value==='number')return value;
@@ -1181,7 +1181,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
   function resumePresenceTimers(){
     if(document.visibilityState==='hidden'||!presenceOwnerUid||!presenceSessionId)return;
-    if(!presenceTimer)presenceTimer=setInterval(publishPresence,12000);
+    if(!presenceTimer)presenceTimer=setInterval(publishPresence,25000);
     if(!presenceDisplayTimer)presenceDisplayTimer=setInterval(function(){renderChatPresence();renderChatListPresence();},2500);
   }
   function stopPresence(){
