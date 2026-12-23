@@ -9167,6 +9167,16 @@ window.liniSendVideoFile=async function(file,picker,trim){
 }
 </style>
 
+
+<style id="lini-navigation-micro-motion-v1">
+/* Smooth only the existing bottom-navigation icon state; screen and swipe logic stay untouched. */
+.app .bottom .navitem .nav-icon{
+  transition:transform .2s cubic-bezier(.2,.76,.22,1),background-color .2s ease,color .2s ease;
+}
+@media(prefers-reduced-motion:reduce){
+  .app .bottom .navitem .nav-icon{transition:none!important}
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
