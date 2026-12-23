@@ -11107,3 +11107,33 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   overflow:visible!important;
 }
 </style>
+
+
+<style id="lini-pinned-message-flow-override-v2">
+/* Override the older high-specificity floating rules: the pin is a real
+   flex row between the fixed chat header and the scrolling message list. */
+.app.chat-open #chatScreen.active #liniPinnedMessage{
+  position:relative!important;
+  inset:auto!important;
+  top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  z-index:12!important;
+  display:flex!important;
+  flex:0 0 48px!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+  margin:7px 16px 0!important;
+  box-sizing:border-box!important;
+}
+.app.chat-open #chatScreen.active.has-pinned-message #messages,
+#chatScreen.active.has-pinned-message #messages{
+  padding-top:8px!important;
+  scroll-padding-top:8px!important;
+}
+.app.chat-open #chatScreen.active #messages{
+  min-height:0!important;
+}
+</style>
