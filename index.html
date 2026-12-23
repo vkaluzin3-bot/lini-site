@@ -1398,43 +1398,99 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       row.append(decline,accept);panel.append(grip,kicker,title,copy,row);overlay.appendChild(panel);document.body.appendChild(overlay);
     });
   }
+  async function liniRespondToGroupInvite(inviteId,accept){
+    var stage='загрузки приглашения';
+    var inviteRef=db.collection('users').doc(uid).collection('groupInvites').doc(inviteId);
+    var chatRef=db.collection('chats').doc(inviteId);
+    try{
+      var inviteSnap=await inviteRef.get();
+      if(!inviteSnap.exists)throw new Error('Приглашение не найдено по UID текущего аккаунта.');
+      var invite=inviteSnap.data()||{};
+      if(invite.to!==uid)throw new Error('Приглашение адресовано другому аккаунту.');
+      if(invite.status!=='pending'){
+        if(invite.status==='accepted'){
+          stage='проверки уже принятого приглашения';
+          var alreadyChat=await chatRef.get();
+          if(alreadyChat.exists&&(alreadyChat.data().participants||[]).indexOf(uid)!==-1){
+            openRealChat(inviteId,null,alreadyChat.data().name||invite.groupName||'Группа');
+            return true;
+          }
+        }
+        throw new Error('Приглашение уже обработано. Его статус: '+String(invite.status||'не указан')+'.');
+      }
+      if(!accept){
+        stage='отклонения приглашения';
+        await inviteRef.update({status:'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        return true;
+      }
+      stage='чтения группы по приглашению';
+      var chatSnap=await chatRef.get();
+      if(!chatSnap.exists)throw new Error('Документ группы не найден.');
+      var group=chatSnap.data()||{};
+      if(group.isGroup!==true)throw new Error('Документ приглашения не связан с группой.');
+      var participants=Array.isArray(group.participants)?group.participants:[];
+      if(participants.indexOf(uid)!==-1){
+        stage='подтверждения уже существующего участия';
+        await inviteRef.update({status:'accepted',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        openRealChat(inviteId,null,group.name||invite.groupName||'Группа');
+        return true;
+      }
+      if(group.deleting===true)throw new Error('Группа закрывается и больше не принимает участников.');
+      stage='одновременного добавления участника и подтверждения приглашения';
+      var batch=db.batch();
+      batch.update(chatRef,{participants:firebase.firestore.FieldValue.arrayUnion(uid)});
+      batch.update(inviteRef,{status:'accepted',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      await batch.commit();
+      stage='открытия группового чата';
+      var joined=await chatRef.get();
+      if(!joined.exists||(joined.data().participants||[]).indexOf(uid)===-1)throw new Error('Firebase подтвердил запрос, но участник не появился в составе группы.');
+      openRealChat(inviteId,null,joined.data().name||invite.groupName||'Группа');
+      return true;
+    }catch(error){
+      error.liniGroupInviteStage=error.liniGroupInviteStage||stage;
+      throw error;
+    }
+  }
+  function liniShowGroupInviteFailure(inviteId,invite,accept,error){
+    var stage=error.liniGroupInviteStage||'обработки приглашения';
+    var details='Этап: '+stage+'\n'+(error.code?error.code+': ':'')+(error.message||'Неизвестная ошибка.');
+    console.error('Group invite failed:',{inviteId:inviteId,stage:stage,code:error.code,message:error.message,error:error});
+    var retry=function(){
+      liniRespondToGroupInvite(inviteId,accept).catch(function(nextError){
+        liniShowGroupInviteFailure(inviteId,invite,accept,nextError);
+      });
+    };
+    liniShowGroupNotice('Не удалось обработать приглашение',details+'\n\nПриглашение не принято. Можно повторить попытку.',true,'Повторить',retry);
+  }
   function watchGroupInvites(){
     if(groupInvitesUnsub)groupInvitesUnsub();
     groupInvitesUnsub=db.collection('users').doc(uid).collection('groupInvites').where('status','==','pending').onSnapshot(function(snapshot){
       snapshot.docChanges().forEach(function(change){
-        if(change.type!=='added')return;
+        if(change.type!=='added'&&change.type!=='modified')return;
         var invite=change.doc.data()||{},inviteId=change.doc.id;
-        if(seenGroupInvitePrompts[inviteId])return;
-        seenGroupInvitePrompts[inviteId]=true;
+        if(invite.status!=='pending')return;
+        var inviteVersion=String(invite.inviteToken||(
+          invite.createdAt&&typeof invite.createdAt.toMillis==='function'?invite.createdAt.toMillis():
+          invite.createdAt&&invite.createdAt.seconds?invite.createdAt.seconds:'legacy'
+        ));
+        if(seenGroupInvitePrompts[inviteId]===inviteVersion)return;
+        seenGroupInvitePrompts[inviteId]=inviteVersion;
         setTimeout(async function(){
           if(!uid||!inviteId)return;
           var accept=await showGroupInvitePrompt(invite);
           if(accept===null)return;
           try{
-            var inviteRef=db.collection('users').doc(uid).collection('groupInvites').doc(inviteId),chatRef=db.collection('chats').doc(inviteId),inviteStage=accept?'добавления участника в состав группы':'отклонения приглашения';
-            if(accept){
-              // Keep the invite pending until Firestore confirms the membership write.
-              await chatRef.update({participants:firebase.firestore.FieldValue.arrayUnion(uid)});
-              inviteStage='подтверждения приглашения';
-            }
-            await inviteRef.update({status:accept?'accepted':'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
-            if(accept){
-              try{
-                var chatSnap=await chatRef.get();
-                if(chatSnap.exists)openRealChat(inviteId,null,chatSnap.data().name||invite.groupName||'Группа');
-                else liniShowGroupNotice('Вы вступили в группу','Приглашение принято, но группа не найдена. Обнови список чатов.',true);
-              }catch(openError){
-                console.warn('Group invite accepted, chat opening failed:',openError);
-                liniShowGroupNotice('Вы вступили в группу','Приглашение принято, но чат не удалось открыть. Обнови список чатов и выбери группу.',true);
-              }
-            }
+            await liniRespondToGroupInvite(inviteId,accept);
+            if(!accept)liniShowGroupNotice('Приглашение отклонено','Ты не вступил(а) в эту группу.',false);
           }catch(error){
-            console.error('Group invite response failed at stage:',inviteStage,error);
-            liniShowGroupNotice('Не удалось обработать приглашение','Этап: '+inviteStage+'\n'+(error.code?error.code+': ':'')+(error.message||'Проверь подключение и повтори попытку.')+'\n\nПриглашение не принято.',true);
+            liniShowGroupInviteFailure(inviteId,invite,accept,error);
           }
         },250);
       });
-    },function(error){console.warn('Group invites listener:',error);});
+    },function(error){
+      console.error('Group invites listener failed:',error);
+      liniShowGroupNotice('Не удалось загрузить приглашения',(error.code?error.code+': ':'')+(error.message||'Проверь подключение и правила доступа Firestore.'),true);
+    });
   }
   function tryOpenNotificationChat(){
     var params=new URLSearchParams(window.location.search);
@@ -1863,7 +1919,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   if(groupSearch)groupSearch.addEventListener('input',function(){filterGroupContacts(groupSearch.value);});
   if(groupNameInput)groupNameInput.addEventListener('input',refreshGroupSelection);
   if(groupAvatarFile)groupAvatarFile.addEventListener('change',async function(){var file=groupAvatarFile.files&&groupAvatarFile.files[0];if(!file)return;try{groupAvatarDataUrl=await compressGroupAvatar(file);if(groupAvatarPreview){groupAvatarPreview.style.backgroundImage='url("'+groupAvatarDataUrl+'")';safeText(groupAvatarPreview,'');}}catch(e){alert(e.message);}});
-  function liniShowGroupNotice(title,message,isError){
+  function liniShowGroupNotice(title,message,isError,actionLabel,actionHandler){
     var old=document.getElementById('liniGroupNotice');if(old)old.remove();
     var overlay=document.createElement('div');overlay.id='liniGroupNotice';overlay.className='lini-dialog-backdrop lini-group-notice-backdrop';
     var appRoot=document.querySelector('.app'),themeSource=appRoot?getComputedStyle(appRoot):getComputedStyle(document.documentElement);
@@ -1874,13 +1930,89 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var heading=document.createElement('h2');heading.className='lini-dialog-title';safeText(heading,title);
     var copy=document.createElement('p');copy.className='lini-dialog-note';copy.style.cssText='font-size:13px;line-height:1.55;margin:0 4px 18px;overflow-wrap:anywhere;white-space:pre-wrap;';
     safeText(copy,message);
-    var button=document.createElement('button');button.type='button';button.className='auth-primary';button.style.width='100%';safeText(button,'Понятно');
+    panel.append(grabber,kicker,heading,copy);
+    if(actionLabel&&typeof actionHandler==='function'){
+      var action=document.createElement('button');action.type='button';action.className='auth-primary';action.style.cssText='width:100%;margin-bottom:9px;';safeText(action,actionLabel);
+      action.addEventListener('click',function(){overlay.remove();actionHandler();});
+      panel.appendChild(action);
+    }
+    var button=document.createElement('button');button.type='button';button.className='lini-group-submit';button.style.width='100%';safeText(button,'Понятно');
     button.addEventListener('click',function(){overlay.remove();});
-    panel.append(grabber,kicker,heading,copy,button);overlay.appendChild(panel);
+    panel.appendChild(button);overlay.appendChild(panel);
     overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
     document.body.appendChild(overlay);
   }
-  if(groupSubmit)groupSubmit.addEventListener('click',async function(){var name=(groupNameInput.value||'').trim(),selected=Object.keys(groupSelectedIds).filter(function(id){return groupSelectedIds[id];}),stage='проверки приватности',createdRef=null;if(!name){liniShowGroupNotice('Не указано название','Введи название группы.',true);return;}if(selected.length<1){liniShowGroupNotice('Нет участников','Выбери хотя бы одного контакта.',true);return;}groupSubmit.disabled=true;safeText(groupSubmit,'Проверяем приглашения…');try{var checks=await Promise.all(selected.map(function(id){return liniPrivacyAllowsIncoming(id,'addToGroups');}));var denied=selected.filter(function(id,index){return !checks[index];});if(denied.length){throw new Error('Некоторые участники запретили приглашения или не добавили тебя в контакты. Убери их из списка.');}stage='создания чата';safeText(groupSubmit,'Создаём группу…');var now=firebase.firestore.FieldValue.serverTimestamp(),profile=window.liniCurrentProfileData||{};createdRef=await db.collection('chats').add({isGroup:true,name:name,avatarDataUrl:groupAvatarDataUrl||'',createdBy:uid,admins:[uid],participants:[uid],unreadCounts:{},lastMessage:'',lastSenderId:uid,lastSenderName:profile.displayName||profile.username||'Создатель',createdAt:now,updatedAt:now,lastMessageAt:now});stage='отправки приглашений';safeText(groupSubmit,'Отправляем приглашения…');for(var targetUid of selected){var target=contactProfileCache[targetUid]||profileCache[targetUid]||{};await db.collection('users').doc(targetUid).collection('groupInvites').doc(createdRef.id).set({from:uid,to:targetUid,fromName:profile.displayName||profile.username||'Пользователь',groupName:name,status:'pending',createdAt:now});}closeGroupCreator();openRealChat(createdRef.id,null,name);liniShowGroupNotice('Группа создана','Участники получат приглашение и смогут вступить самостоятельно.',false);}catch(e){if(createdRef){closeGroupCreator();openRealChat(createdRef.id,null,name);liniShowGroupNotice('Группа создана, но есть ошибка','Не удалось отправить приглашение ('+stage+'): '+e.message+'\n\nГруппа оставлена в списке, ничего не потеряно.',true);}else{liniShowGroupNotice('Не удалось создать группу','Этап: '+stage+'\n'+e.message,true);}}finally{safeText(groupSubmit,'Создать группу ↗');refreshGroupSelection();}});
+  async function liniSendGroupInvite(chatId,targetUid){
+    if(!uid||!db)throw new Error('Аккаунт ещё загружается.');
+    if(!targetUid||targetUid===uid)throw new Error('Нельзя пригласить этот аккаунт.');
+    var chatRef=db.collection('chats').doc(chatId);
+    var chatSnap=await chatRef.get();
+    if(!chatSnap.exists)throw new Error('Группа не найдена.');
+    var group=chatSnap.data()||{};
+    if(group.isGroup!==true)throw new Error('Выбранный диалог не является группой.');
+    if(group.createdBy!==uid)throw new Error('Приглашать участников может только создатель группы.');
+    if((group.participants||[]).indexOf(targetUid)!==-1)throw new Error('Этот человек уже состоит в группе.');
+    var allowed=await liniPrivacyAllowsIncoming(targetUid,'addToGroups');
+    if(!allowed)throw new Error('Пользователь не разрешает приглашения в группы или не добавил тебя в контакты.');
+    var profile=window.liniCurrentProfileData||{};
+    var inviteData={
+      from:uid,to:targetUid,
+      fromName:profile.displayName||profile.username||'Пользователь',
+      groupName:group.name||'Группа',
+      status:'pending',
+      inviteToken:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    };
+    await db.collection('users').doc(targetUid).collection('groupInvites').doc(chatId).set(inviteData);
+    return group;
+  }
+  if(groupSubmit)groupSubmit.addEventListener('click',async function(){
+    var name=(groupNameInput.value||'').trim();
+    var selected=Object.keys(groupSelectedIds).filter(function(id){return groupSelectedIds[id]&&contactIds[id]&&id!==uid;});
+    var createdRef=null;
+    if(!name){liniShowGroupNotice('Не указано название','Введи название группы.',true);return;}
+    if(!selected.length){liniShowGroupNotice('Нет участников','Выбери хотя бы одного человека из контактов.',true);return;}
+    groupSubmit.disabled=true;safeText(groupSubmit,'Создаём группу…');
+    try{
+      var now=firebase.firestore.FieldValue.serverTimestamp(),profile=window.liniCurrentProfileData||{};
+      createdRef=await db.collection('chats').add({
+        isGroup:true,name:name,avatarDataUrl:groupAvatarDataUrl||'',
+        createdBy:uid,admins:[uid],participants:[uid],unreadCounts:{},
+        lastMessage:'',lastSenderId:uid,lastSenderName:profile.displayName||profile.username||'Создатель',
+        createdAt:now,updatedAt:now,lastMessageAt:now
+      });
+      safeText(groupSubmit,'Отправляем приглашения…');
+      var results=await Promise.all(selected.map(async function(targetUid){
+        var person=contactProfileCache[targetUid]||profileCache[targetUid]||{};
+        var personName=person.displayName||person.username||targetUid;
+        try{
+          await liniSendGroupInvite(createdRef.id,targetUid);
+          return {ok:true,name:personName};
+        }catch(error){
+          console.warn('Group invite creation failed:',targetUid,error);
+          return {ok:false,name:personName,error:(error.code?error.code+': ':'')+(error.message||'Не удалось отправить приглашение.')};
+        }
+      }));
+      var failed=results.filter(function(item){return !item.ok;});
+      closeGroupCreator();openRealChat(createdRef.id,null,name);
+      if(failed.length){
+        var detail=failed.map(function(item){return '• '+item.name+': '+item.error;}).join('\n');
+        liniShowGroupNotice('Группа создана не для всех','Группа уже создана. Не удалось отправить приглашения некоторым участникам:\n'+detail+'\n\nОткрой управление группой и попробуй пригласить их ещё раз.',true);
+      }else{
+        liniShowGroupNotice('Группа создана','Все приглашения отправлены. Участники смогут вступить самостоятельно.',false);
+      }
+    }catch(error){
+      console.error('Group creation failed:',error);
+      if(createdRef){
+        closeGroupCreator();openRealChat(createdRef.id,null,name);
+        liniShowGroupNotice('Группа создана, но возникла ошибка','Группа сохранена. Ошибка: '+(error.code?error.code+': ':'')+(error.message||'Не удалось завершить настройку группы.'),true);
+      }else{
+        liniShowGroupNotice('Не удалось создать группу',(error.code?error.code+': ':'')+(error.message||'Проверь подключение и повтори попытку.'),true);
+      }
+    }finally{
+      safeText(groupSubmit,'Создать группу ↗');refreshGroupSelection();
+    }
+  });
   window.liniOpenGroupSettings=async function(){
     if(!window.liniActiveChatIsGroup()||!activeChatId)return;
     var chatId=activeChatId,data=activeChatState||{},members=data.participants||[],isAdmin=data.createdBy===uid;
@@ -2033,16 +2165,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         inviteButton.addEventListener('click',async function(){
           inviteButton.disabled=true;safeText(inviteButton,'Отправляем…');
           try{
-            var fresh=await db.collection('chats').doc(chatId).get();
-            if(!fresh.exists||((fresh.data()||{}).createdBy!==uid))throw new Error('Только создатель группы может приглашать участников.');
-            var latest=fresh.data()||{};
-            if((latest.participants||[]).indexOf(targetUid)!==-1)throw new Error('Этот пользователь уже состоит в группе.');
-            var profile=window.liniCurrentProfileData||{};
-            await db.collection('users').doc(targetUid).collection('groupInvites').doc(chatId).set({
-              from:uid,to:targetUid,fromName:profile.displayName||profile.username||'Пользователь',
-              groupName:latest.name||data.name||'Группа',status:'pending',
-              createdAt:firebase.firestore.FieldValue.serverTimestamp()
-            });
+            var latest=await liniSendGroupInvite(chatId,targetUid);
             members=latest.participants||members;
             safeText(inviteButton,'Приглашено');
             inviteButton.disabled=true;
