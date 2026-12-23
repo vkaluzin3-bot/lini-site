@@ -9354,19 +9354,22 @@ html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message
 #chatScreen .lini-pending-video-remove{width:32px;height:32px;flex:none;border:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:24px;line-height:1}
 </style>
 
-<style id="lini-normal-message-receipts-final-v3">
-/* Normal outgoing text: timestamp and delivery checks form one stable unit. */
+<style id="lini-normal-message-receipts-final-v4">
+/* Put outgoing text metadata on its own bottom-right line, like a proper chat bubble. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted){
+  position:relative!important;
+  padding-bottom:7px!important;
+}
 html body .app.chat-open #chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small{
-  display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
-  flex-wrap:nowrap!important;gap:7px!important;width:max-content!important;max-width:100%!important;
-  white-space:nowrap!important;font-variant-numeric:tabular-nums!important;
-  line-height:1.15!important;vertical-align:baseline!important;text-align:left!important;
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex-wrap:nowrap!important;gap:5px!important;width:100%!important;max-width:100%!important;
+  margin:4px 0 0!important;padding:0!important;white-space:nowrap!important;
+  font-variant-numeric:tabular-nums!important;line-height:1.1!important;text-align:right!important;
 }
 html body .app.chat-open #chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small>.message-status{
   position:static!important;inset:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
   flex:0 0 18px!important;width:18px!important;min-width:18px!important;max-width:18px!important;height:14px!important;
-  margin:0!important;padding:0!important;transform:none!important;vertical-align:middle!important;
-  line-height:0!important;letter-spacing:0!important;opacity:1!important;
+  margin:0!important;padding:0!important;transform:none!important;line-height:0!important;opacity:1!important;
 }
 html body .app.chat-open #chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small>.message-status svg{
   display:block!important;width:18px!important;height:14px!important;overflow:visible!important;
