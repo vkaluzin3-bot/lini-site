@@ -1411,13 +1411,12 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
           var accept=await showGroupInvitePrompt(invite);
           if(accept===null)return;
           try{
-            var inviteRef=db.collection('users').doc(uid).collection('groupInvites').doc(inviteId),chatRef=db.collection('chats').doc(inviteId);
+            var inviteRef=db.collection('users').doc(uid).collection('groupInvites').doc(inviteId),chatRef=db.collection('chats').doc(inviteId),inviteStage=accept?'добавления участника в состав группы':'отклонения приглашения';
             if(accept){
-              // Add the member while the invite is still pending. Firestore rules
-              // validate the chat update against that pending invite.
+              // Keep the invite pending until Firestore confirms the membership write.
               await chatRef.update({participants:firebase.firestore.FieldValue.arrayUnion(uid)});
+              inviteStage='подтверждения приглашения';
             }
-            // Mark the invitation only after the membership update has succeeded.
             await inviteRef.update({status:accept?'accepted':'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
             if(accept){
               try{
@@ -1430,8 +1429,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
               }
             }
           }catch(error){
-            console.warn('Group invite response:',error);
-            liniShowGroupNotice('Не удалось обработать приглашение',(error.code?error.code+': ':'')+(error.message||'Проверь подключение и повтори попытку.')+'\n\nПриглашение не принято. После перезагрузки приложения можно попробовать снова.',true);
+            console.error('Group invite response failed at stage:',inviteStage,error);
+            liniShowGroupNotice('Не удалось обработать приглашение','Этап: '+inviteStage+'\n'+(error.code?error.code+': ':'')+(error.message||'Проверь подключение и повтори попытку.')+'\n\nПриглашение не принято.',true);
           }
         },250);
       });
