@@ -2725,7 +2725,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     payload.createdAt=now;batch.set(messageRef,payload);
     var preview=type==='image'?'📷 Фото':source.text;if(!isSaved){var targetPatch={lastMessage:preview,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};Object.assign(targetPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(targetData.participants||[],uid):{});batch.update(targetRef,targetPatch);}
     await batch.commit();
-    
+    if(!isSaved)window.liniNotifyPush(messageRef.id,targetChatId);
     if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
     return true;
   };
@@ -4566,6 +4566,7 @@ input, textarea {
         batch.update(chatRef,chatPatch);
       }
       await batch.commit();
+      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
       if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.remove();preview.style.opacity='1';}
       
     }catch(err){
@@ -8175,7 +8176,7 @@ window.liniSendVideoFile=async function(file,trim,caption){
     batch.update(chatRef,patch);
   }
   await batch.commit();
-  
+  if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
   if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
 };
 
@@ -9779,7 +9780,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
         var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
         Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});batch.update(chatRef,patch);
       }
-      await batch.commit();var messageId=ref.id;cleanup();if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();if(window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
+      await batch.commit();var messageId=ref.id;cleanup();if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageId,chatId);if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();if(window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
     }catch(e){
       busy=false;if(state!=='idle')state='preview';setStatus('НЕ УДАЛОСЬ ОТПРАВИТЬ');syncControls();if(finish)finish.disabled=false;
       alert('Не удалось отправить кружок: '+e.message);
