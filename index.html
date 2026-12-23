@@ -9111,7 +9111,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     if(composer)composer.classList.remove('video-mode');
     if(button){button.classList.remove('is-recording');button.disabled=false;button.setAttribute('aria-pressed','false');}
   }
-  function applyFacingStyle(){if(previewVideo){var mirror=facing==='user'?'scaleX(-1) ':'';previewVideo.style.setProperty('transform',mirror+'scale('+zoomFactor+')','important');}}
+  function applyFacingStyle(){if(previewVideo){previewVideo.style.setProperty('transform',facing==='user'?'scaleX(-1)':'none','important');previewVideo.style.setProperty('scale',String(zoomFactor),'important');}}
   function touchDistance(touches){var dx=touches[0].clientX-touches[1].clientX,dy=touches[0].clientY-touches[1].clientY;return Math.sqrt(dx*dx+dy*dy);}
   function setupPinchZoom(){
     if(!panel)return;var stage=panel.querySelector('.lini-video-stage');if(!stage)return;
@@ -10251,14 +10251,13 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
 </style>
 <style id="lini-mirror-reward-toast-v1">.lini-mirror-reward-toast{position:fixed;z-index:10020;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #d6ad45;border-radius:17px;background:var(--surface,#fff);color:var(--ink,#222);box-shadow:0 12px 36px #0002;opacity:0;transform:translateY(12px);transition:opacity .22s ease,transform .22s ease;pointer-events:none}.lini-mirror-reward-toast.is-visible{opacity:1;transform:translateY(0)}.lini-mirror-reward-toast b{font-size:13px}.lini-mirror-reward-toast span{font-size:11px;color:var(--muted)}</style>
 
-<style id="lini-video-zoom-release-1-8s-v4">
-/* Zoom follows the fingers immediately; only the reset to 1x eases out. */
+<style id="lini-video-separate-mirror-and-zoom-v5">
+/* Mirror and zoom are independent CSS properties: camera flips never animate
+   the mirror, while the zoom reset alone eases back to 1x. */
 html body .lini-video-panel .lini-video-stage video{
-  transition:transform 1.8s cubic-bezier(.16,.72,.2,1)!important;
+  transition:scale 1.8s cubic-bezier(.16,.72,.2,1)!important;
 }
-html body .lini-video-panel .lini-video-stage.is-pinching video{
-  transition:none!important;
-}
+html body .lini-video-panel .lini-video-stage.is-pinching video,
 html body .lini-video-panel.is-switching-camera .lini-video-stage video{
   transition:none!important;
 }
