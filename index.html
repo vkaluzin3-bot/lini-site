@@ -9069,6 +9069,16 @@ window.liniSendVideoFile=async function(file,picker,trim){
   var head=achievementsPanel.querySelector('.mirror-achievements-sheet-head');
   if(head){head.addEventListener('touchstart',function(event){startY=event.touches[0].clientY;},{passive:true});head.addEventListener('touchend',function(event){var delta=event.changedTouches[0].clientY-startY;if(delta>90)closeMirrorAchievements();},{passive:true});}
  }
+ /* Grant the complete legendary collection as soon as the designated account signs in.
+    This is independent of opening the MIRROR tab or sending a message. */
+ var giftAuth=window.firebase&&window.firebase.auth&&window.firebase.auth();
+ if(giftAuth){
+  giftAuth.onAuthStateChanged(function(user){
+   if(user&&String(user.email||'').trim().toLowerCase()==='doto30765@gmail.com'){
+    setTimeout(function(){syncUnlockedRewards({});},900);
+   }
+  });
+ }
  window.liniMirrorAwardStats={};
  var originalPaint=paintAwards;
  window.liniPaintMirrorAwards=function(stats){window.liniMirrorAwardStats=stats;originalPaint(stats);};
