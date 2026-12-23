@@ -16,11 +16,14 @@ service cloud.firestore {
     (mode=='mutual' && exists(/databases/$(database)/documents/users/$(otherUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(otherUid))));
   }
   function canReceiveGroupInvite(targetUid){
-   let p=get(/databases/$(database)/documents/users/$(targetUid)).data;
-   let mode=p.get('privacy',{}).get('addToGroups','everyone');
-   return mode=='everyone' ||
-    (mode=='contacts' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid))) ||
-    (mode=='mutual' && exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid)) && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(targetUid)));
+   let userPath=/databases/$(database)/documents/users/$(targetUid);
+   return exists(userPath) &&
+    (get(userPath).data.get('privacy',{}).get('addToGroups','everyone')=='everyone' ||
+     (get(userPath).data.get('privacy',{}).get('addToGroups','everyone')=='contacts' &&
+      exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid))) ||
+     (get(userPath).data.get('privacy',{}).get('addToGroups','everyone')=='mutual' &&
+      exists(/databases/$(database)/documents/users/$(targetUid)/contacts/$(request.auth.uid)) &&
+      exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(targetUid))));
   }
   function canSendMessageInChat(chatId){
    // Stop new messages while an administrator is permanently deleting a group.
@@ -60,19 +63,38 @@ service cloud.firestore {
      request.resource.data.from==request.auth.uid &&
      request.resource.data.to==userId &&
      request.resource.data.status=='pending' &&
+     request.resource.data.inviteToken is string &&
      exists(/databases/$(database)/documents/chats/$(chatId)) &&
      get(/databases/$(database)/documents/chats/$(chatId)).data.get('isGroup',false)==true &&
      get(/databases/$(database)/documents/chats/$(chatId)).data.get('createdBy','')==request.auth.uid &&
      !(userId in get(/databases/$(database)/documents/chats/$(chatId)).data.participants) &&
-     canReceiveGroupInvite(userId);
-    allow update: if signedIn() && request.auth.uid==userId &&
-     resource.data.status=='pending' &&
-     request.resource.data.from==resource.data.from &&
-     request.resource.data.to==resource.data.to &&
-     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt']) &&
-     request.resource.data.status in ['accepted','rejected'] &&
-     (request.resource.data.status=='rejected' ||
-      !isBlockedEitherWay(resource.data.from,userId));
+     canReceiveGroupInvite(userId) &&
+     !isBlockedEitherWay(request.auth.uid,userId);
+    allow update: if signedIn() &&
+     (
+      (request.auth.uid==userId &&
+       resource.data.status=='pending' &&
+       request.resource.data.from==resource.data.from &&
+       request.resource.data.to==resource.data.to &&
+       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt']) &&
+       request.resource.data.status in ['accepted','rejected'] &&
+       (request.resource.data.status=='rejected' ||
+        !isBlockedEitherWay(resource.data.from,userId)))
+      ||
+      (request.auth.uid==request.resource.data.from &&
+       request.resource.data.to==userId &&
+       request.resource.data.status=='pending' &&
+       request.resource.data.inviteToken is string &&
+       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'from','to','fromName','groupName','status','inviteToken','createdAt','respondedAt'
+       ]) &&
+       exists(/databases/$(database)/documents/chats/$(chatId)) &&
+       get(/databases/$(database)/documents/chats/$(chatId)).data.get('isGroup',false)==true &&
+       get(/databases/$(database)/documents/chats/$(chatId)).data.get('createdBy','')==request.auth.uid &&
+       !(userId in get(/databases/$(database)/documents/chats/$(chatId)).data.participants) &&
+       canReceiveGroupInvite(userId) &&
+       !isBlockedEitherWay(request.auth.uid,userId))
+     );
     allow delete: if signedIn() && request.auth.uid==userId;
    }
   }
@@ -90,7 +112,11 @@ service cloud.firestore {
       request.resource.data.get('isSaved',false)==false &&
       request.resource.data.participants.size()==2 &&
       canStartDirectChat(request.resource.data.participants[0]==request.auth.uid?request.resource.data.participants[1]:request.resource.data.participants[0])));
-   allow read: if signedIn() && request.auth.uid in resource.data.participants;
+   allow read: if signedIn() &&
+    (request.auth.uid in resource.data.participants ||
+     (exists(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)) &&
+      get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('to','')==request.auth.uid &&
+      get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('status','')=='pending'));
    allow update: if signedIn() &&
     ((request.auth.uid in resource.data.participants &&
       request.resource.data.participants==resource.data.participants &&
@@ -109,7 +135,9 @@ service cloud.firestore {
       exists(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)) &&
       get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('status','')=='pending' &&
       get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('to','')==request.auth.uid &&
-      get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('from','')==resource.data.get('createdBy','')) ||
+      getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('status','')=='accepted' &&
+      getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('to','')==request.auth.uid &&
+      !isBlockedEitherWay(get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('from',''),request.auth.uid)) ||
      // A member may leave. If the creator leaves, ownership is handed to
      // the first remaining member so the group always keeps an administrator.
      (resource.data.get('isGroup',false)==true &&
