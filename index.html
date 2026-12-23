@@ -9284,6 +9284,23 @@ html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message
 }
 </style>
 
+
+<style id="lini-inline-text-message-meta-v1">
+/* Keep timestamp and receipts in the text flow instead of forcing a second row.
+   This makes short text messages compact while long messages still wrap naturally. */
+html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small{
+  display:inline!important;
+  white-space:nowrap!important;
+  margin:0 0 0 6px!important;
+  padding:0!important;
+  line-height:1!important;
+  vertical-align:baseline!important;
+  opacity:.68!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>.message-status{
+  vertical-align:baseline!important;
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
