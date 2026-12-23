@@ -9063,7 +9063,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
   var button=document.getElementById('videoRecordButton'),composer=document.querySelector('#chatScreen .composer');
   var state='idle',cameraStream=null,recordingStream=null,canvasStream=null,canvas=null,ctx=null,drawFrame=0,audioTrack=null,switchingCamera=false;
   var recorder=null,chunks=[],timer=null,segmentStartedAt=0,elapsedBeforeSegment=0,videoDuration=0,blob=null,objectUrl=null,panel=null,busy=false;
-  var facing='user',previewVideo=null,torchEnabled=false,torchSupported=false,controlsTimer=null,uploadRequest=null,zoomFactor=1,pinchStartDistance=0,pinchStartZoom=1;
+  var facing='user',previewVideo=null,torchEnabled=false,torchSupported=false,controlsTimer=null,uploadRequest=null,zoomFactor=1,pinchStartDistance=0,pinchStartZoom=1,zoomResetFrame=0;
 
   function stopTracks(){
     if(drawFrame){cancelAnimationFrame(drawFrame);drawFrame=0;}
@@ -9124,6 +9124,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     return panel;
   }
   function cleanup(){
+    if(zoomResetFrame){cancelAnimationFrame(zoomResetFrame);zoomResetFrame=0;}
     zoomFactor=1;pinchStartDistance=0;
     if(timer){clearInterval(timer);timer=null;}if(controlsTimer){clearTimeout(controlsTimer);controlsTimer=null;}
     if(recorder&&(recorder.state==='recording'||recorder.state==='paused')){try{recorder.stop();}catch(e){}}
@@ -9135,12 +9136,26 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
   }
   function applyFacingStyle(){if(previewVideo){previewVideo.style.setProperty('transform',facing==='user'?'scaleX(-1)':'none','important');previewVideo.style.setProperty('scale',String(zoomFactor),'important');}}
   function touchDistance(touches){var dx=touches[0].clientX-touches[1].clientX,dy=touches[0].clientY-touches[1].clientY;return Math.sqrt(dx*dx+dy*dy);}
+  function cancelZoomReset(){if(zoomResetFrame){cancelAnimationFrame(zoomResetFrame);zoomResetFrame=0;}}
+  function animateZoomReset(stage){
+    cancelZoomReset();
+    var from=zoomFactor;if(from<=1.001){zoomFactor=1;applyFacingStyle();stage.classList.remove('is-pinching');return;}
+    var started=0,duration=1800;
+    function frame(now){
+      if(!started)started=now;
+      var progress=Math.min(1,(now-started)/duration),eased=1-Math.pow(1-progress,3);
+      zoomFactor=from+(1-from)*eased;applyFacingStyle();
+      if(progress<1&&state==='recording'){zoomResetFrame=requestAnimationFrame(frame);}
+      else{zoomFactor=1;applyFacingStyle();zoomResetFrame=0;stage.classList.remove('is-pinching');}
+    }
+    zoomResetFrame=requestAnimationFrame(frame);
+  }
   function setupPinchZoom(){
     if(!panel)return;var stage=panel.querySelector('.lini-video-stage');if(!stage)return;
     stage.style.touchAction='none';
     stage.addEventListener('touchstart',function(e){
       if(state!=='recording'||e.touches.length!==2)return;
-      e.preventDefault();stage.classList.add('is-pinching');
+      e.preventDefault();cancelZoomReset();stage.classList.add('is-pinching');
       pinchStartDistance=Math.max(1,touchDistance(e.touches));pinchStartZoom=zoomFactor;
     },{passive:false});
     stage.addEventListener('touchmove',function(e){
@@ -9149,8 +9164,8 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     },{passive:false});
     function resetPinch(e){
       if(!pinchStartDistance)return;
-      pinchStartDistance=0;stage.classList.remove('is-pinching');
-      zoomFactor=1;applyFacingStyle();
+      pinchStartDistance=0;
+      animateZoomReset(stage);
     }
     stage.addEventListener('touchend',resetPinch,{passive:true});stage.addEventListener('touchcancel',resetPinch,{passive:true});
   }
@@ -9218,7 +9233,8 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     catch(e){setStatus('Фонарик не поддерживается камерой');}
   }
   async function flipCamera(){
-    zoomFactor=1;pinchStartDistance=0;
+    cancelZoomReset();zoomFactor=1;pinchStartDistance=0;
+    var zoomStage=panel&&panel.querySelector('.lini-video-stage');if(zoomStage)zoomStage.classList.remove('is-pinching');
     if(switchingCamera||!cameraStream||!(state==='recording'||state==='paused'))return;
     switchingCamera=true;
     var flipButton=panel&&panel.querySelector('.lini-video-flip');
