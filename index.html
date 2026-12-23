@@ -8435,13 +8435,15 @@ window.liniSendVideoFile=async function(file,trim,caption){
       function fitVideoFrame(){
         if(!node.videoWidth||!node.videoHeight||p.classList.contains('is-fullscreen'))return;
         var ratio=node.videoWidth/node.videoHeight;
-        var maxW=Math.min(window.innerWidth*.88,430);
+        var stageWidth=stage.getBoundingClientRect().width;
+        var maxW=Math.min(window.innerWidth*.88,430,Math.max(180,stageWidth-18));
         var maxH=Math.min(window.innerHeight*.62,620);
         var width=maxW,height=width/ratio;
         if(height>maxH){height=maxH;width=height*ratio;}
-        videoFrame.style.width=Math.round(width)+'px';
-        videoFrame.style.height=Math.round(height)+'px';
-        videoFrame.style.aspectRatio=node.videoWidth+' / '+node.videoHeight;
+        videoFrame.style.setProperty('width',Math.round(width)+'px','important');
+        videoFrame.style.setProperty('height',Math.round(height)+'px','important');
+        videoFrame.style.setProperty('aspect-ratio',node.videoWidth+' / '+node.videoHeight,'important');
+        videoFrame.style.setProperty('box-sizing','border-box','important');
         videoFrame.dataset.videoRatio=String(ratio);
       }
       node.addEventListener('loadedmetadata',function(){total.textContent=stamp(node.duration);fitVideoFrame();paintProgress();});
@@ -11267,3 +11269,131 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   schedule();
 })();
 </script>
+
+
+<style id="lini-video-ratio-and-expand-position-v2">
+.lini-media-preview.is-compact .lini-video-preview-stage{
+  position:relative!important;
+  box-sizing:border-box!important;
+  align-items:center!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-frame{
+  aspect-ratio:auto!important;
+  flex:0 0 auto!important;
+  max-width:100%!important;
+  margin-inline:auto!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-topline{
+  position:absolute!important;
+  top:14px!important;
+  right:14px!important;
+  left:auto!important;
+  bottom:auto!important;
+  z-index:9!important;
+  display:flex!important;
+  width:auto!important;
+  height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  pointer-events:none!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-expand{
+  position:relative!important;
+  top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  display:grid!important;
+  flex:0 0 36px!important;
+  width:36px!important;height:36px!important;
+  margin:0!important;
+  transform:none!important;
+  pointer-events:auto!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-topline{
+  right:12px!important;left:64px!important;
+}
+</style>
+
+<style id="lini-pinned-message-force-anchor-v4">
+.app.chat-open #chatScreen.active #liniPinnedMessage{
+  position:absolute!important;
+  top:var(--lini-pin-top-v4,120px)!important;
+  right:16px!important;left:16px!important;bottom:auto!important;
+  z-index:40!important;
+  display:flex!important;
+  width:auto!important;height:48px!important;
+  min-height:48px!important;max-height:48px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+.app.chat-open #chatScreen.active.has-pinned-message #messages{
+  padding-top:var(--lini-pin-space-v4,184px)!important;
+  scroll-padding-top:var(--lini-pin-space-v4,184px)!important;
+}
+</style>
+<script id="lini-pinned-message-force-anchor-v4-script">
+(function(){
+  var scheduled=false;
+  function place(){
+    scheduled=false;
+    var screen=document.getElementById('chatScreen');
+    if(!screen||!screen.classList.contains('active'))return;
+    var pin=document.getElementById('liniPinnedMessage');
+    var messages=document.getElementById('messages');
+    var header=screen.querySelector('.chat-top');
+    if(!pin||!header){
+      if(messages&&screen.classList.contains('has-pinned-message')===false){
+        messages.style.removeProperty('padding-top');
+        messages.style.removeProperty('scroll-padding-top');
+      }
+      return;
+    }
+    var sr=screen.getBoundingClientRect(),hr=header.getBoundingClientRect();
+    var top=Math.max(0,Math.round(hr.bottom-sr.top+8));
+    screen.style.setProperty('--lini-pin-top-v4',top+'px');
+    screen.style.setProperty('--lini-pin-space-v4',(top+48+14)+'px');
+    pin.style.setProperty('position','absolute','important');
+    pin.style.setProperty('top',top+'px','important');
+    pin.style.setProperty('left','16px','important');
+    pin.style.setProperty('right','16px','important');
+    pin.style.setProperty('bottom','auto','important');
+    pin.style.setProperty('z-index','40','important');
+    pin.style.setProperty('height','48px','important');
+    pin.style.setProperty('min-height','48px','important');
+    pin.style.setProperty('max-height','48px','important');
+    pin.style.setProperty('margin','0','important');
+    if(messages){
+      var reserve=top+48+14;
+      messages.style.setProperty('padding-top',reserve+'px','important');
+      messages.style.setProperty('scroll-padding-top',reserve+'px','important');
+    }
+  }
+  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(place);}
+  if(window.MutationObserver){
+    var mo=new MutationObserver(schedule);
+    mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  }
+  if(window.ResizeObserver){
+    var ro=new ResizeObserver(schedule);
+    function observeHeader(){
+      var screen=document.getElementById('chatScreen'),header=screen&&screen.querySelector('.chat-top');
+      if(screen)ro.observe(screen);
+      if(header)ro.observe(header);
+    }
+    observeHeader();
+  }
+  window.addEventListener('resize',schedule,{passive:true});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',schedule,{passive:true});
+    window.visualViewport.addEventListener('scroll',schedule,{passive:true});
+  }
+  schedule();
+})();
+</script>
+<style id="lini-message-receipt-gap-v2">
+#chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small{
+  gap:8px!important;
+}
+#chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small>.message-status{
+  flex-basis:18px!important;width:18px!important;min-width:18px!important;
+}
+</style>
