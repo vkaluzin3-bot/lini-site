@@ -109,7 +109,7 @@ service cloud.firestore {
       exists(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)) &&
       get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('status','')=='pending' &&
       get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('to','')==request.auth.uid &&
-      !isBlockedEitherWay(resource.data.get('createdBy',''),request.auth.uid)) ||
+      get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('from','')==resource.data.get('createdBy','')) ||
      // A member may leave. If the creator leaves, ownership is handed to
      // the first remaining member so the group always keeps an administrator.
      (resource.data.get('isGroup',false)==true &&
