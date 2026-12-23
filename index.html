@@ -2882,7 +2882,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       var progress=Math.max(0,Math.min(1,currentX/width));
       var remaining=Math.max(0,1-progress);
       var remainingPx=Math.max(0,width-currentX);
-      var duration=reduced?1:Math.max(260,Math.min(520,remainingPx/Math.max(.75,speed*1.35)));
+      var duration=reduced?1:(options.fromGesture?Math.max(260,Math.min(520,remainingPx/Math.max(.75,speed*1.35))):300);
       app.classList.add('lini-chat-peeking');
       screen.style.pointerEvents='none';
       screen.style.setProperty('will-change','transform');
