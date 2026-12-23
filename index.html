@@ -3542,8 +3542,10 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
   window.liniScrollLatest=function(){
     var box=document.getElementById('messages');
     if(!box) return;
-    requestAnimationFrame(function(){box.scrollTop=box.scrollHeight;});
-    setTimeout(function(){box.scrollTop=box.scrollHeight;},80);
+    requestAnimationFrame(function(){
+      if(!box.isConnected||!document.getElementById('chatScreen')?.classList.contains('active'))return;
+      box.scrollTop=box.scrollHeight;
+    });
   };
   var input=document.getElementById('messageInput');
   if(input){
