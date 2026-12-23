@@ -8432,7 +8432,20 @@ window.liniSendVideoFile=async function(file,trim,caption){
       node.addEventListener('play',function(){syncPlay();startProgressAnimation();});
       node.addEventListener('pause',function(){syncPlay();stopProgressAnimation();});
       node.addEventListener('ended',function(){syncPlay();stopProgressAnimation();});
-      node.addEventListener('loadedmetadata',function(){total.textContent=stamp(node.duration);paintProgress();});
+      function fitVideoFrame(){
+        if(!node.videoWidth||!node.videoHeight||p.classList.contains('is-fullscreen'))return;
+        var ratio=node.videoWidth/node.videoHeight;
+        var maxW=Math.min(window.innerWidth*.88,430);
+        var maxH=Math.min(window.innerHeight*.62,620);
+        var width=maxW,height=width/ratio;
+        if(height>maxH){height=maxH;width=height*ratio;}
+        videoFrame.style.width=Math.round(width)+'px';
+        videoFrame.style.height=Math.round(height)+'px';
+        videoFrame.style.aspectRatio=node.videoWidth+' / '+node.videoHeight;
+        videoFrame.dataset.videoRatio=String(ratio);
+      }
+      node.addEventListener('loadedmetadata',function(){total.textContent=stamp(node.duration);fitVideoFrame();paintProgress();});
+      window.addEventListener('resize',fitVideoFrame,{passive:true});
       node.addEventListener('timeupdate',function(){if(!seeking&&!progressFrame)paintProgress();});
       node.addEventListener('seeked',function(){if(!seeking){lastDisplayedTime=-1;paintProgress();}});
       expand.onclick=function(e){e.stopPropagation();p.classList.toggle('is-fullscreen');expand.setAttribute('aria-label',p.classList.contains('is-fullscreen')?'Обычный размер':'На весь экран');};
@@ -11135,5 +11148,41 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
 }
 .app.chat-open #chatScreen.active #messages{
   min-height:0!important;
+}
+</style>
+
+
+<style id="lini-video-frame-native-ratio-v1">
+/* The frame follows the actual media ratio instead of forcing every video square. */
+.lini-media-preview.is-compact .lini-video-preview-stage{
+  align-items:center!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-frame{
+  width:min(88vw,430px);
+  height:auto;
+  aspect-ratio:16 / 9;
+  flex:0 0 auto!important;
+  max-width:100%!important;
+  max-height:62dvh!important;
+  margin-inline:auto!important;
+  overflow:hidden!important;
+  background:#050505!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-player{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-height:none!important;
+  object-fit:contain!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-topline,
+.lini-media-preview.is-compact .lini-video-preview-controls{
+  width:100%!important;
+  max-width:min(88vw,430px)!important;
+  align-self:center!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-frame{
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
 }
 </style>
