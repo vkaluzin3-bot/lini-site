@@ -9196,7 +9196,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     catch(e){setStatus('Фонарик не поддерживается камерой');}
   }
   async function flipCamera(){
-    zoomFactor=1;pinchStartDistance=0;applyFacingStyle();
+    zoomFactor=1;pinchStartDistance=0;
     if(switchingCamera||!cameraStream||!(state==='recording'||state==='paused'))return;
     switchingCamera=true;
     var flipButton=panel&&panel.querySelector('.lini-video-flip');
@@ -10258,10 +10258,13 @@ html body .lini-video-panel .lini-video-stage video{
 }
 </style>
 
-<style id="lini-video-no-rotation-on-camera-switch-v1">
-/* Camera changes instantly; the slow transform easing is reserved for zoom release. */
+<style id="lini-video-no-flash-on-camera-switch-v2">
+/* Keep the preview hidden while iOS replaces the camera stream, then reveal it
+   only after the new facing transform has been applied. */
 html body .lini-video-panel.is-switching-camera .lini-video-stage video{
-  transition:opacity .14s ease,filter .14s ease!important;
+  opacity:0!important;
+  transition:none!important;
+  filter:none!important;
 }
 </style>
 
