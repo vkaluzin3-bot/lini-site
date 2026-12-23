@@ -9177,6 +9177,20 @@ window.liniSendVideoFile=async function(file,picker,trim){
   .app .bottom .navitem .nav-icon{transition:none!important}
 }
 </style>
+
+<style id="lini-tab-transition-v1">
+/* LINI tab transition: animate only the newly activated base screen. Chat gestures keep their own motion. */
+@keyframes liniTabEnter{
+  from{opacity:.94;transform:translate3d(0,7px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+.app:not(.chat-open) > .screen.active:not(#chatScreen){
+  animation:liniTabEnter .2s cubic-bezier(.2,.76,.22,1) both;
+}
+@media(prefers-reduced-motion:reduce){
+  .app:not(.chat-open) > .screen.active:not(#chatScreen){animation:none!important}
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
