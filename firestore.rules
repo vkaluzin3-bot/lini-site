@@ -106,7 +106,11 @@ service cloud.firestore {
       request.resource.data.participants.size()==resource.data.participants.size()+1 &&
       request.resource.data.participants.hasAll(resource.data.participants) &&
       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants']) &&
-      getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.status=='accepted') ||
+      exists(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)) &&
+      get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('status','')=='pending' &&
+      get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('to','')==request.auth.uid &&
+      get(/databases/$(database)/documents/users/$(request.auth.uid)/groupInvites/$(chatId)).data.get('from','')==resource.data.get('createdBy','') &&
+      !isBlockedEitherWay(resource.data.get('createdBy',''),request.auth.uid)) ||
      // A member may leave. If the creator leaves, ownership is handed to
      // the first remaining member so the group always keeps an administrator.
      (resource.data.get('isGroup',false)==true &&
