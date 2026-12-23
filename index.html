@@ -9118,13 +9118,18 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     stage.style.touchAction='none';
     stage.addEventListener('touchstart',function(e){
       if(state!=='recording'||e.touches.length!==2)return;
-      e.preventDefault();pinchStartDistance=Math.max(1,touchDistance(e.touches));pinchStartZoom=zoomFactor;
+      e.preventDefault();stage.classList.add('is-pinching');
+      pinchStartDistance=Math.max(1,touchDistance(e.touches));pinchStartZoom=zoomFactor;
     },{passive:false});
     stage.addEventListener('touchmove',function(e){
       if(state!=='recording'||e.touches.length!==2||!pinchStartDistance)return;
       e.preventDefault();zoomFactor=Math.max(1,Math.min(3,pinchStartZoom*touchDistance(e.touches)/pinchStartDistance));applyFacingStyle();
     },{passive:false});
-    function resetPinch(e){if(!pinchStartDistance)return;pinchStartDistance=0;zoomFactor=1;applyFacingStyle();}
+    function resetPinch(e){
+      if(!pinchStartDistance)return;
+      pinchStartDistance=0;stage.classList.remove('is-pinching');
+      zoomFactor=1;applyFacingStyle();
+    }
     stage.addEventListener('touchend',resetPinch,{passive:true});stage.addEventListener('touchcancel',resetPinch,{passive:true});
   }
   function waitForVideo(video){
@@ -9582,14 +9587,18 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
   max-width:min(calc(100vw - 42px),calc(100dvh - 260px))!important;
   max-height:min(calc(100vw - 42px),calc(100dvh - 260px))!important;
   flex:0 1 auto!important;aspect-ratio:1/1!important;display:block!important;
-  overflow:visible!important;border:0!important;border-radius:50%!important;background:#101718!important;
+  overflow:hidden!important;clip-path:circle(50%)!important;contain:paint!important;isolation:isolate!important;
+  border:0!important;border-radius:50%!important;background:#101718!important;
   box-shadow:0 22px 65px rgba(0,0,0,.42)!important;
 }
 .lini-video-stage video{
   position:absolute!important;inset:0!important;display:block!important;
   width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;
   border-radius:50%!important;background:#0b1112!important;transform:none!important;
+  transform-origin:50% 50%!important;transition:transform .28s cubic-bezier(.2,.76,.22,1)!important;
+  will-change:transform;backface-visibility:hidden;
 }
+.lini-video-stage.is-pinching video{transition:none!important}
 .lini-video-panel[data-state="preview"] .lini-video-stage video{transform:none!important}
 .lini-video-ring{
   position:absolute!important;z-index:3!important;inset:-5px!important;width:calc(100% + 10px)!important;height:calc(100% + 10px)!important;
