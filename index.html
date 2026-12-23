@@ -10705,3 +10705,55 @@ html body .lini-video-panel.is-switching-camera .lini-video-stage video{
   .app :where(.iconbtn,.more,.modal-close,#headerProfileAvatar)::after{inset:-2px;}
 }
 </style>
+
+
+<style id="lini-composer-consistent-controls-v1">
+/* One final composer geometry layer: preserve the current dock position,
+   but make its controls share stable dimensions in every keyboard state. */
+html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode){
+  box-sizing:border-box!important;display:grid!important;
+  grid-template-columns:40px minmax(0,1fr) 40px 40px!important;
+  grid-template-rows:auto 44px!important;
+  grid-template-areas:"reply reply reply reply" "attach input video voice"!important;
+  align-items:center!important;align-content:center!important;justify-items:stretch!important;
+  column-gap:7px!important;row-gap:0!important;min-width:0!important;overflow:visible!important;
+}
+html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>.attach{
+  grid-area:attach!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+  margin:0!important;justify-self:center!important;align-self:center!important;
+}
+html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>#messageInput{
+  grid-area:input!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;align-self:center!important;
+  box-shadow:none!important;transition:border-color .16s ease,background-color .16s ease!important;
+}
+html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>#messageInput:focus{
+  box-shadow:none!important;outline:none!important;
+}
+html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>.video-record,
+html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>.voice-record{
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+  margin:0!important;justify-self:center!important;align-self:center!important;
+}
+html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:not(.voice-mode){
+  grid-template-columns:40px minmax(0,1fr) 44px!important;
+  grid-template-areas:"reply reply reply" "attach input send"!important;
+}
+html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:not(.voice-mode)>.send{
+  grid-area:send!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  margin:0!important;justify-self:center!important;align-self:center!important;
+}
+html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:not(.voice-mode)>.video-record,
+html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:not(.voice-mode)>.voice-record{display:none!important}
+@media(max-width:390px){
+  html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode){grid-template-columns:36px minmax(0,1fr) 36px 36px!important;column-gap:5px!important}
+  html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>.attach,
+  html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>.video-record,
+  html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>.voice-record{
+    width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  }
+  html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:not(.voice-mode){grid-template-columns:36px minmax(0,1fr) 42px!important}
+  html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:not(.voice-mode)>.send{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}
+}
+@media(prefers-reduced-motion:reduce){html body .app.chat-open #chatScreen.chat-screen.active .composer #messageInput{transition:none!important}}
+</style>
