@@ -71,11 +71,26 @@ function doPost(e) {
       return json_({ ok: true, sent: 0, reason: 'no-enabled-recipient-token' });
     }
 
+    const activeAt = recipient.activeChatUpdatedAt instanceof Date
+      ? recipient.activeChatUpdatedAt.getTime()
+      : 0;
+    const viewingThisChat = recipient.activeChatId === chatId &&
+      activeAt > 0 && Date.now() - activeAt < 120000;
+    if (viewingThisChat) {
+      return json_({ ok: true, sent: 0, reason: 'recipient-viewing-chat' });
+    }
+
     const sender = firestoreGet_('users/' + senderId, accessToken) || {};
     const title = String(sender.displayName || sender.username || 'Новое сообщение').slice(0, 80);
     const text = message.type === 'image'
       ? 'Отправил(а) фотографию'
-      : String(message.text || 'Новое сообщение').slice(0, 140);
+      : message.type === 'video_file'
+        ? 'Отправил(а) видео'
+        : message.type === 'circle'
+          ? 'Отправил(а) видеокружок'
+          : message.type === 'audio'
+            ? 'Отправил(а) голосовое сообщение'
+            : String(message.text || 'Новое сообщение').slice(0, 140);
 
     let sent = 0;
     const failures = [];
@@ -142,6 +157,7 @@ function decodeFirestoreValue_(v) {
   if (v.booleanValue !== undefined) return v.booleanValue;
   if (v.integerValue !== undefined) return Number(v.integerValue);
   if (v.doubleValue !== undefined) return Number(v.doubleValue);
+  if (v.timestampValue !== undefined) return new Date(v.timestampValue);
   if (v.arrayValue) return (v.arrayValue.values || []).map(decodeFirestoreValue_);
   if (v.mapValue) {
     const out = {};
