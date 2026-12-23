@@ -1792,25 +1792,24 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var panel=groupOverlay.querySelector('.lini-group-panel');
     var header=groupOverlay.querySelector('.modal-head');
     if(!panel||!header)return;
-    var startY=0,lastY=0,dragging=false,pointerId=null;
-    function down(e){
-      if(e.pointerType==='mouse'&&e.button!==0)return;
-      if(!groupOverlay.classList.contains('active')||e.target.closest('button'))return;
-      startY=lastY=e.clientY;dragging=true;pointerId=e.pointerId;
+    var startY=0,lastY=0,dragging=false,touchId=null;
+    function begin(y,target){
+      if(!groupOverlay.classList.contains('active')||(target&&target.closest&&target.closest('button')))return false;
+      startY=lastY=y;dragging=true;
       panel.style.transition='none';groupOverlay.style.transition='none';
-      try{header.setPointerCapture(pointerId);}catch(err){}
+      return true;
     }
-    function move(e){
-      if(!dragging||e.pointerId!==pointerId)return;
-      lastY=e.clientY;
+    function update(y,prevent){
+      if(!dragging)return;
+      lastY=y;
       var dy=Math.max(0,lastY-startY);
-      if(dy>4)e.preventDefault();
+      if(dy>3&&prevent)prevent();
       panel.style.transform='translate3d(0,'+dy+'px,0)';
       groupOverlay.style.opacity=String(Math.max(.25,1-dy/420));
     }
-    function finish(e){
-      if(!dragging||e.pointerId!==pointerId)return;
-      dragging=false;pointerId=null;
+    function finish(){
+      if(!dragging)return;
+      dragging=false;touchId=null;
       var dy=Math.max(0,lastY-startY);
       panel.style.transition='transform .22s ease';
       groupOverlay.style.transition='opacity .18s ease';
@@ -1825,10 +1824,34 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       }
     }
     header.style.touchAction='none';
-    header.addEventListener('pointerdown',down);
-    header.addEventListener('pointermove',move);
-    header.addEventListener('pointerup',finish);
-    header.addEventListener('pointercancel',finish);
+    header.addEventListener('touchstart',function(e){
+      if(!e.changedTouches||!e.changedTouches.length)return;
+      var t=e.changedTouches[0];
+      if(begin(t.clientY,e.target)){touchId=t.identifier;e.preventDefault();}
+    },{passive:false});
+    header.addEventListener('touchmove',function(e){
+      if(!dragging)return;
+      for(var i=0;i<e.changedTouches.length;i++){
+        var t=e.changedTouches[i];
+        if(t.identifier===touchId){update(t.clientY,function(){e.preventDefault();});break;}
+      }
+    },{passive:false});
+    header.addEventListener('touchend',function(e){
+      if(!dragging)return;
+      for(var i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===touchId){lastY=e.changedTouches[i].clientY;finish();break;}
+    },{passive:false});
+    header.addEventListener('touchcancel',finish,{passive:true});
+    header.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='touch'||(e.pointerType==='mouse'&&e.button!==0))return;
+      if(!begin(e.clientY,e.target))return;
+      try{header.setPointerCapture(e.pointerId);}catch(err){}
+    });
+    header.addEventListener('pointermove',function(e){
+      if(e.pointerType==='touch')return;
+      update(e.clientY,function(){e.preventDefault();});
+    });
+    header.addEventListener('pointerup',function(e){if(e.pointerType!=='touch')finish();});
+    header.addEventListener('pointercancel',function(e){if(e.pointerType!=='touch')finish();});
   }
   enableGroupCreatorSwipe();
   window.liniOpenGroupCreator=function(){if(!uid){alert('Аккаунт ещё загружается.');return;}groupSelectedIds=Object.create(null);groupAvatarDataUrl='';if(groupNameInput)groupNameInput.value='';if(groupSearch)groupSearch.value='';if(groupAvatarFile)groupAvatarFile.value='';if(groupAvatarPreview){groupAvatarPreview.style.backgroundImage='';safeText(groupAvatarPreview,'＋');}renderGroupContactChoices();if(groupOverlay){groupOverlay.classList.add('active');groupOverlay.setAttribute('aria-hidden','false');}};
