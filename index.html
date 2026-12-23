@@ -11208,3 +11208,62 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   }
 }
 </style>
+
+
+<style id="lini-pinned-message-header-anchor-v3">
+/* The chat message lane is an absolute overlay. Anchor the pin directly below
+   the measured header instead of placing it in normal flow behind that lane. */
+.app.chat-open #chatScreen.active #liniPinnedMessage{
+  position:absolute!important;
+  top:var(--lini-pinned-top,140px)!important;
+  right:16px!important;
+  left:16px!important;
+  bottom:auto!important;
+  z-index:36!important;
+  display:flex!important;
+  width:auto!important;
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+.app.chat-open #chatScreen.active.has-pinned-message #messages{
+  padding-top:var(--lini-pinned-space,204px)!important;
+  scroll-padding-top:var(--lini-pinned-space,204px)!important;
+}
+</style>
+<script id="lini-pinned-message-header-anchor-v3-script">
+(function(){
+  var screen=document.getElementById('chatScreen');
+  if(!screen||screen.dataset.liniPinAnchorV3==='1')return;
+  screen.dataset.liniPinAnchorV3='1';
+  var queued=false,ro=null,mo=null;
+  function place(){
+    queued=false;
+    if(!screen.classList.contains('active'))return;
+    var pin=document.getElementById('liniPinnedMessage');
+    if(!pin)return;
+    var header=screen.querySelector('.chat-top');
+    if(!header)return;
+    var sr=screen.getBoundingClientRect(),hr=header.getBoundingClientRect();
+    var top=Math.max(0,Math.round(hr.bottom-sr.top+8));
+    screen.style.setProperty('--lini-pinned-top',top+'px');
+    screen.style.setProperty('--lini-pinned-space',(top+58)+'px');
+  }
+  function schedule(){if(queued)return;queued=true;requestAnimationFrame(place);}
+  if(window.ResizeObserver){
+    ro=new ResizeObserver(schedule);
+    var header=screen.querySelector('.chat-top');
+    if(header)ro.observe(header);
+    ro.observe(screen);
+  }
+  if(window.MutationObserver){
+    mo=new MutationObserver(schedule);
+    mo.observe(screen,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  }
+  window.addEventListener('resize',schedule,{passive:true});
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',schedule,{passive:true});
+  schedule();
+})();
+</script>
