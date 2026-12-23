@@ -9901,7 +9901,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     var input=document.getElementById("messageInput");
     var composer=document.querySelector("#chatScreen .composer");
     if(!input||!composer)return;
-    composer.classList.toggle("has-message",!!input.value.trim());
+    composer.classList.toggle("has-message",!!input.value.trim()||!!window.liniPendingVideoFile);
   }
   window.liniSyncComposer=sync;
   document.addEventListener("input",function(e){if(e.target&&e.target.id==="messageInput")sync();},true);
