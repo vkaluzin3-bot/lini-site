@@ -10251,12 +10251,11 @@ body .app.chat-open #chatScreen.chat-screen.active #messages.lini-group-chat{
 </style>
 <style id="lini-mirror-reward-toast-v1">.lini-mirror-reward-toast{position:fixed;z-index:10020;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #d6ad45;border-radius:17px;background:var(--surface,#fff);color:var(--ink,#222);box-shadow:0 12px 36px #0002;opacity:0;transform:translateY(12px);transition:opacity .22s ease,transform .22s ease;pointer-events:none}.lini-mirror-reward-toast.is-visible{opacity:1;transform:translateY(0)}.lini-mirror-reward-toast b{font-size:13px}.lini-mirror-reward-toast span{font-size:11px;color:var(--muted)}</style>
 
-<style id="lini-video-zoom-release-slower-v2">
-/* Keep the live pinch responsive, but make the return to 1x clearly gradual. */
-html body .lini-video-panel .lini-video-stage:not(.is-pinching) video{
-  transition:transform 1.8s cubic-bezier(.16,.72,.2,1)!important;
+<style id="lini-video-zoom-no-transform-animation-v3">
+/* Pinch zoom and reset are immediate; never animate the preview scale. */
+html body .lini-video-panel .lini-video-stage video{
+  transition:opacity .14s ease,filter .14s ease!important;
 }
-html body .lini-video-panel .lini-video-stage.is-pinching video{transition:none!important}
 </style>
 
 <style id="lini-video-no-rotation-on-camera-switch-v1">
