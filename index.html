@@ -11047,3 +11047,63 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   text-overflow:ellipsis!important;
 }
 </style>
+
+
+<style id="lini-message-receipts-aligned-v1">
+/* Keep timestamp and read state as one compact unit at the message edge. */
+#chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  white-space:nowrap!important;
+  vertical-align:baseline!important;
+  line-height:1.15!important;
+}
+#chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small>.message-status{
+  position:static!important;
+  display:inline-flex!important;
+  flex:0 0 19px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:19px!important;
+  min-width:19px!important;
+  height:14px!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  vertical-align:middle!important;
+  line-height:0!important;
+  letter-spacing:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+#chatScreen.active #messages>.bubble.mine.video-file-message>small{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:5px!important;
+  white-space:nowrap!important;
+}
+#chatScreen.active #messages>.bubble.mine.video-file-message>small>.message-status{
+  position:static!important;
+  display:inline-flex!important;
+  flex:0 0 19px!important;
+  width:19px!important;
+  min-width:19px!important;
+  height:14px!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  vertical-align:middle!important;
+  background:transparent!important;
+  border:0!important;
+}
+#chatScreen.active #messages>.bubble.mine .message-status svg{
+  display:block!important;
+  width:19px!important;
+  height:14px!important;
+  overflow:visible!important;
+}
+</style>
