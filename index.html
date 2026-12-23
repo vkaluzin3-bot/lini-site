@@ -9248,6 +9248,20 @@ window.liniSendVideoFile=async function(file,picker,trim){
   .app.chat-open #chatScreen.active .chat-top :is(.chat-tool,.more){transition:none!important}
 }
 </style>
+
+<style id="lini-compact-text-bubbles-v1">
+/* Compact text bubbles: keep the chosen message font size, remove excess vertical air. */
+html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted){
+  padding:9px 13px 7px!important;
+  line-height:1.28!important;
+  box-sizing:border-box!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small{
+  margin-top:2px!important;
+  line-height:1.05!important;
+}
+</style>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
