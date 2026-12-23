@@ -9388,11 +9388,15 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.mine:not(.photo-me
 #chatList .chat-meta{align-items:flex-end!important}
 #chatList .chat-list-message-meta{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;min-height:14px!important;white-space:nowrap!important}
 #chatList .chat-list-receipt{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 17px!important;width:17px!important;min-width:17px!important;height:13px!important;margin:0!important;padding:0!important;line-height:0!important}
+#chatList .chat-list-receipt{color:var(--muted)!important}
 #chatList .chat-list-receipt svg{display:block!important;width:17px!important;height:13px!important;overflow:visible!important}
+#chatList .chat-list-receipt svg path{fill:none!important;stroke:var(--muted)!important;stroke-width:2.2!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:1!important}
 #chatList .chat-list-receipt.is-read{color:var(--lime)!important}
-body.lini-theme-rose #chatList .chat-list-receipt.is-read{color:#ff8bc5!important}
-body.lini-theme-teal #chatList .chat-list-receipt.is-read{color:#65e4d4!important}
-#chatList .chat-list-receipt:not(.is-read){color:var(--muted)!important}
+#chatList .chat-list-receipt.is-read svg path{stroke:var(--lime)!important}
+body.lini-theme-rose #chatList .chat-list-receipt.is-read,
+body.lini-theme-rose #chatList .chat-list-receipt.is-read svg path{color:#ff8bc5!important;stroke:#ff8bc5!important}
+body.lini-theme-teal #chatList .chat-list-receipt.is-read,
+body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4!important;stroke:#65e4d4!important}
 </style>
 </body></html>
 
