@@ -1122,7 +1122,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
   function getPeerPresenceProfile(userId){var primary=profileCache[userId]||{},contact=contactProfileCache[userId]||{};return presenceLastSeenMillis(contact)>presenceLastSeenMillis(primary)?contact:primary;}
     function isUserOnline(userId,profile){
-    if(!userId||profileServerConfirmed[userId]!==true||!profile)return false;
+    if(!userId||!profile)return false;
     var sessions=profile.presenceSessions||{},now=Date.now(),online=false;
     Object.keys(sessions).some(function(id){
       var session=sessions[id]||{};
@@ -1232,7 +1232,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.addEventListener('pageshow',onPresenceResume);
   window.addEventListener('online',onPresenceResume);
   window.addEventListener('pagehide',function(){pausePresenceTimers();schedulePresenceOffline();if(activeChatId)stopTyping(activeChatId);});
-  window.addEventListener('beforeunload',publishPresenceOffline);
+  window.removeEventListener('beforeunload',publishPresenceOffline);
   var privacyPermissionCache=Object.create(null);
   function liniCanShowPrivateField(targetUid,key){
     var profile=profileCache[targetUid]||contactProfileCache[targetUid]||{},privacy=profile.privacy||{},mode=privacy[key]||'everyone';
