@@ -9213,9 +9213,12 @@ window.liniSendVideoFile=async function(file,picker,trim){
   box-shadow:none!important;
   -webkit-tap-highlight-color:transparent!important;
 }
-.app.chat-open #chatScreen.active .chat-top :is(.chat-tool,.more):focus:not(:focus-visible){
+.app.chat-open #chatScreen.active .chat-top :is(.chat-tool,.more):focus,
+.app.chat-open #chatScreen.active .chat-top :is(.chat-tool,.more):focus-visible{
   outline:none!important;
+  outline-offset:0!important;
   box-shadow:none!important;
+  filter:none!important;
 }
 .app.chat-open #chatScreen.active .chat-top :is(.chat-tool,.more):active{
   background:color-mix(in srgb,var(--ink) 7%,var(--surface))!important;
