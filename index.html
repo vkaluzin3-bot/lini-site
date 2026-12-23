@@ -9213,6 +9213,10 @@ window.liniSendVideoFile=async function(file,picker,trim){
   box-shadow:none!important;
   -webkit-tap-highlight-color:transparent!important;
 }
+.app.chat-open #chatScreen.active .chat-top :is(.chat-tool,.more):focus:not(:focus-visible){
+  outline:none!important;
+  box-shadow:none!important;
+}
 .app.chat-open #chatScreen.active .chat-top :is(.chat-tool,.more):active{
   background:color-mix(in srgb,var(--ink) 7%,var(--surface))!important;
   border-color:color-mix(in srgb,var(--ink) 12%,var(--line))!important;
