@@ -10580,4 +10580,22 @@ html body .lini-video-panel.is-switching-camera .lini-video-stage video{
     animation-duration:.01ms!important;
   }
 }
+
+/* LINI touch targets: expand small standalone controls without changing layout. */
+.app :where(.iconbtn,.more,.modal-close,#headerProfileAvatar){
+  position:relative;
+  overflow:visible;
+}
+.app :where(.iconbtn,.more,.modal-close,#headerProfileAvatar)::after{
+  content:"";
+  position:absolute;
+  inset:-5px;
+  min-width:100%;
+  min-height:100%;
+  background:transparent;
+  pointer-events:auto;
+}
+@media(hover:hover) and (pointer:fine){
+  .app :where(.iconbtn,.more,.modal-close,#headerProfileAvatar)::after{inset:-2px;}
+}
 </style>
