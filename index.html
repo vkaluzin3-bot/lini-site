@@ -9130,6 +9130,30 @@ window.liniSendVideoFile=async function(file,picker,trim){
   else window.addEventListener('load',registerLiniWorker,{once:true});
 })();
 </script>
+
+<style id="lini-panel-entry-motion-v1">
+/* Smooth entry for the existing in-chat sheets; no display, layout or gesture changes. */
+@keyframes liniToolOverlayIn{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes liniToolPanelIn{
+  from{opacity:.92;transform:translate3d(0,14px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.app .lini-tool-overlay{
+  animation:liniToolOverlayIn .18s ease-out both;
+}
+.app .lini-tool-overlay .lini-tool-panel{
+  animation:liniToolPanelIn .24s cubic-bezier(.2,.76,.22,1) both;
+  transform-origin:50% 100%;
+}
+@media(prefers-reduced-motion:reduce){
+  .app .lini-tool-overlay,
+  .app .lini-tool-overlay .lini-tool-panel{animation:none!important}
+}
+</style>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
