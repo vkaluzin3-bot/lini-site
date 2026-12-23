@@ -9191,6 +9191,20 @@ window.liniSendVideoFile=async function(file,picker,trim){
   .app:not(.chat-open) > .screen.active:not(#chatScreen){animation:none!important}
 }
 </style>
+
+<style id="lini-composer-focus-feedback-v1">
+/* Clear, theme-aware focus feedback for the message field. */
+#chatScreen.active .composer input#messageInput{
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+#chatScreen.active .composer input#messageInput:focus{
+  border-color:color-mix(in srgb,var(--lime) 68%,var(--line))!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--lime) 15%,transparent)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen.active .composer input#messageInput{transition:none!important}
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
