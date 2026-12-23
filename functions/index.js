@@ -34,26 +34,13 @@ exports.notifyNewChatMessage = onDocumentCreated(
     const senderName = sender.displayName || sender.username || "Новое сообщение";
     const isGroup = chatSnap.get("isGroup") === true;
     const title = isGroup ? (chatSnap.get("name") || "Группа") : senderName;
-    const messageBody =
-      message.type === "image" ? "Отправил(а) фотографию" :
-      message.type === "video_file" ? "Отправил(а) видео" :
-      message.type === "circle" ? "Отправил(а) видеокружок" :
-      message.type === "audio" ? "Отправил(а) голосовое сообщение" :
-      String(message.text || "Новое сообщение").slice(0, 120);
+    const messageBody = message.type === "image" ? "Отправил(а) фотографию" : String(message.text || "Новое сообщение").slice(0, 120);
     const body = ((isGroup ? senderName + ": " : "") + messageBody).slice(0, 140);
     await Promise.all(recipientSnaps.map(async (recipientSnap, index) => {
       if (!recipientSnap.exists) return;
       const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
       const recipient = recipientSnap.data() || {};
       if (recipient.pushEnabled === false) return;
-      const activeAt = recipient.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
-        ? recipient.activeChatUpdatedAt.toMillis() : 0;
-      const isViewingThisChat = recipient.activeChatId === event.params.chatId &&
-        activeAt > 0 && Date.now() - activeAt < 120000;
-      if (isViewingThisChat) {
-        logger.info("Push skipped because recipient is viewing this chat", { recipientId, chatId: event.params.chatId });
-        return;
-      }
       const tokens = Array.isArray(recipient.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
       if (!tokens.length) { logger.info("Recipient has no registered push tokens", { recipientId, pushEnabled: recipient.pushEnabled }); return; }
       const response = await getMessaging().sendEachForMulticast({
