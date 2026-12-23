@@ -10259,4 +10259,11 @@ html body .lini-video-panel .lini-video-stage:not(.is-pinching) video{
 html body .lini-video-panel .lini-video-stage.is-pinching video{transition:none!important}
 </style>
 
+<style id="lini-video-no-rotation-on-camera-switch-v1">
+/* Camera changes instantly; the slow transform easing is reserved for zoom release. */
+html body .lini-video-panel.is-switching-camera .lini-video-stage video{
+  transition:opacity .14s ease,filter .14s ease!important;
+}
+</style>
+
 <style id="lini-mirror-equipped-reward-style-v1">.profile-avatar-wrap[data-lini-reward]:after{content:attr(data-lini-reward);position:absolute;right:2px;top:0;z-index:3;width:25px;height:25px;display:grid;place-items:center;border:2px solid var(--paper);border-radius:50%;background:var(--surface);color:var(--ink);font-size:12px;box-shadow:0 3px 10px #0002}.profile-avatar-wrap{position:relative}#headerProfileAvatar{cursor:pointer;-webkit-appearance:none;appearance:none;padding:0;outline-offset:4px}#headerProfileAvatar:focus-visible{outline:2px solid var(--lime)}.lini-person-head .lini-person-avatar-wrap{position:relative;display:block;flex:none;gap:0;margin:0}.lini-person-head .avatar{transition:border .2s,box-shadow .2s}.lini-person-name{transition:color .2s,text-shadow .2s}</style>
