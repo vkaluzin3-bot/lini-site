@@ -2725,7 +2725,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     payload.createdAt=now;batch.set(messageRef,payload);
     var preview=type==='image'?'📷 Фото':source.text;if(!isSaved){var targetPatch={lastMessage:preview,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};Object.assign(targetPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(targetData.participants||[],uid):{});batch.update(targetRef,targetPatch);}
     await batch.commit();
-    if(!isSaved)window.liniNotifyPush(messageRef.id,targetChatId);
+    
     if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
     return true;
   };
@@ -4567,7 +4567,7 @@ input, textarea {
       }
       await batch.commit();
       if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.remove();preview.style.opacity='1';}
-      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
+      
     }catch(err){
       if(preview)preview.remove();
       if(messageId&&typeof messageBubbleMap!=='undefined')delete messageBubbleMap[messageId];
@@ -7519,7 +7519,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       }
       await batch.commit();
       placeholder.remove();
-      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+      if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
     }catch(err){placeholder.remove();throw err;}
   }
   function resetVoiceUI(){
@@ -8175,7 +8175,7 @@ window.liniSendVideoFile=async function(file,trim,caption){
     batch.update(chatRef,patch);
   }
   await batch.commit();
-  if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
+  
   if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
 };
 
@@ -9779,7 +9779,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
         var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
         Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});batch.update(chatRef,patch);
       }
-      await batch.commit();var messageId=ref.id;cleanup();if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageId,chatId);if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();if(window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
+      await batch.commit();var messageId=ref.id;cleanup();if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();if(window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
     }catch(e){
       busy=false;if(state!=='idle')state='preview';setStatus('НЕ УДАЛОСЬ ОТПРАВИТЬ');syncControls();if(finish)finish.disabled=false;
       alert('Не удалось отправить кружок: '+e.message);
@@ -11396,4 +11396,85 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
 #chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted)>small>.message-status{
   flex-basis:18px!important;width:18px!important;min-width:18px!important;
 }
+</style>
+
+
+<style id="lini-chat-viewport-and-bubble-fit-v2">
+.app.chat-open #chatScreen.active #messages{
+  padding-bottom:calc(var(--lini-composer-space,112px) + env(safe-area-inset-bottom) + 12px)!important;
+  scroll-padding-bottom:calc(var(--lini-composer-space,112px) + env(safe-area-inset-bottom) + 12px)!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted){
+  width:fit-content!important;max-width:58%!important;min-width:0!important;flex:0 0 auto!important;
+}
+@media(max-width:390px){
+  html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted){max-width:62%!important}
+}
+</style>
+<script id="lini-chat-viewport-and-push-presence-v2">
+(function(){
+  var screen=document.getElementById('chatScreen'),lastPushChat=null,queued=false,ro=null;
+  if(!screen)return;
+  function activeChat(){
+    if(document.visibilityState==='hidden'||!screen.classList.contains('active'))return null;
+    return window.liniActiveChatId||screen.dataset.chatId||null;
+  }
+  function syncPushChat(){
+    queued=false;
+    var auth=window.liniAuth,db=window.liniDb,user=auth&&auth.currentUser,next=activeChat();
+    if(!user||!db||next===lastPushChat)return;
+    lastPushChat=next;
+    db.collection('users').doc(user.uid).set({
+      activeChatId:next,
+      activeChatUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    },{merge:true}).catch(function(err){console.warn('Push active-chat sync:',err);lastPushChat=null;});
+  }
+  function schedule(){if(queued)return;queued=true;requestAnimationFrame(syncPushChat);}
+  if(window.MutationObserver){
+    var mo=new MutationObserver(schedule);
+    mo.observe(screen,{attributes:true,attributeFilter:['class','data-chat-id']});
+  }
+  if(window.ResizeObserver){
+    ro=new ResizeObserver(function(){
+      var composer=screen.querySelector('.composer');
+      if(composer)screen.style.setProperty('--lini-composer-space',Math.ceil(composer.getBoundingClientRect().height+12)+'px');
+    });
+    var composer=screen.querySelector('.composer');if(composer)ro.observe(composer);
+  }
+  function measureComposer(){
+    var composer=screen.querySelector('.composer');
+    if(composer)screen.style.setProperty('--lini-composer-space',Math.ceil(composer.getBoundingClientRect().height+12)+'px');
+    schedule();
+  }
+  document.addEventListener('visibilitychange',measureComposer);
+  window.addEventListener('resize',measureComposer,{passive:true});
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',measureComposer,{passive:true});
+  window.addEventListener('pageshow',measureComposer);
+  var videoObserver=new MutationObserver(function(records){
+    records.forEach(function(record){
+      (record.addedNodes||[]).forEach(function(node){
+        if(!node||node.nodeType!==1)return;
+        var videos=[];
+        if(node.matches&&node.matches('video.lini-video-circle'))videos.push(node);
+        if(node.querySelectorAll)videos=videos.concat(Array.from(node.querySelectorAll('video.lini-video-circle')));
+        videos.forEach(function(video){
+          video.preload='auto';
+          video.addEventListener('loadeddata',function(){video.classList.add('lini-video-frame-ready');},{once:true});
+          video.addEventListener('error',function(){video.classList.add('lini-video-frame-error');});
+          try{video.load();}catch(e){}
+        });
+      });
+    });
+  });
+  var messageBox=document.getElementById('messages');
+  if(messageBox)videoObserver.observe(messageBox,{childList:true,subtree:true});
+  measureComposer();
+  setTimeout(measureComposer,500);
+  setTimeout(measureComposer,1600);
+})();
+</script>
+<style id="lini-circle-video-first-frame-v2">
+#chatScreen.active #messages .bubble.video-message .lini-video-circle{background:#080808!important;object-fit:cover!important}
+#chatScreen.active #messages .bubble.video-message .lini-video-circle.lini-video-frame-ready{background:transparent!important}
+#chatScreen.active #messages .bubble.video-message .lini-video-circle.lini-video-frame-error{opacity:.45!important}
 </style>
