@@ -11186,3 +11186,25 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
 }
 </style>
+
+
+<style id="lini-text-bubble-natural-width-v1">
+/* Text-only bubbles should not occupy most of the chat lane just because the
+   unwrapped sentence is long. Let the text wrap a little earlier so the card
+   follows the visible lines instead of leaving a large empty tail. */
+.app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted){
+  width:fit-content!important;
+  max-width:68%!important;
+  min-width:0!important;
+  flex:0 0 auto!important;
+  align-self:flex-start!important;
+}
+.app.chat-open #chatScreen.active #messages>.bubble.mine:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted){
+  align-self:flex-end!important;
+}
+@media(max-width:390px){
+  .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message):not(.voice-message):not(.video-message):not(.video-file-message):not(.message-deleted){
+    max-width:72%!important;
+  }
+}
+</style>
