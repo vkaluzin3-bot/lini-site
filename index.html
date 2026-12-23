@@ -5055,11 +5055,37 @@ body{display:flex!important;justify-content:center!important;align-items:stretch
 (function(){
  var screen=document.getElementById('chatScreen'),box=document.getElementById('messages');if(!screen||!box)return;
  var btn=document.createElement('button');btn.id='liniChatLatest';btn.type='button';btn.setAttribute('aria-label','К последним сообщениям');btn.title='К последним сообщениям';btn.textContent='↓';screen.appendChild(btn);
- function update(){var away=box.scrollHeight-box.scrollTop-box.clientHeight>180;btn.classList.toggle('visible',away&&screen.classList.contains('active')&&!screen.dataset.liniChatOpening);}
+ var updateQueued=false;
+ function update(){
+   if(updateQueued)return;updateQueued=true;
+   requestAnimationFrame(function(){
+     updateQueued=false;
+     var away=box.scrollHeight-box.scrollTop-box.clientHeight>180;
+     var visible=away&&screen.classList.contains('active')&&!screen.dataset.liniChatOpening&&!screen.classList.contains('keyboard-open');
+     btn.classList.toggle('visible',visible);
+     btn.setAttribute('aria-hidden',visible?'false':'true');
+     btn.tabIndex=visible?0:-1;
+   });
+ }
  box.addEventListener('scroll',update,{passive:true});
- btn.addEventListener('click',function(){box.scrollTo({top:box.scrollHeight,behavior:'smooth'});});
- new MutationObserver(update).observe(screen,{attributes:true,attributeFilter:['class']});
+ btn.addEventListener('click',function(){
+   if(!screen.classList.contains('active'))return;
+   box.scrollTo({top:box.scrollHeight,behavior:'smooth'});
+   update();
+ });
+ new MutationObserver(update).observe(screen,{attributes:true,attributeFilter:['class','data-lini-chat-opening']});
  new MutationObserver(update).observe(box,{childList:true,subtree:true});
+ if(typeof ResizeObserver!=='undefined'){
+   var sizeObserver=new ResizeObserver(update);
+   sizeObserver.observe(box);
+   Array.prototype.forEach.call(box.children,function(node){sizeObserver.observe(node);});
+   new MutationObserver(function(records){
+     records.forEach(function(record){record.addedNodes&&record.addedNodes.forEach(function(node){if(node.nodeType===1)sizeObserver.observe(node);});});
+     update();
+   }).observe(box,{childList:true});
+ }
+ window.addEventListener('resize',update,{passive:true});
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',update,{passive:true});
  setTimeout(update,250);
 })();
 </script>
