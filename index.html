@@ -11010,3 +11010,40 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   .lini-video-preview-stage,.lini-video-preview-controls{transition:none!important}
 }
 </style>
+
+
+<style id="lini-pinned-message-in-flow-v1">
+/* The pinned preview belongs between the chat header and the message list.
+   Keeping it in normal flow prevents it from covering messages while scrolling. */
+#chatScreen.active #liniPinnedMessage{
+  position:relative!important;
+  top:auto!important;
+  left:auto!important;
+  right:auto!important;
+  z-index:6!important;
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-self:stretch!important;
+  width:auto!important;
+  max-width:none!important;
+  height:auto!important;
+  min-height:58px!important;
+  max-height:76px!important;
+  margin:8px 16px 6px!important;
+  box-sizing:border-box!important;
+}
+#chatScreen.active.has-pinned-message #messages,
+.app.chat-open #chatScreen.active.has-pinned-message #messages{
+  padding-top:8px!important;
+  scroll-padding-top:8px!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy{
+  min-width:0!important;
+}
+#chatScreen.active #liniPinnedMessage .pin-copy span{
+  display:block!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+}
+</style>
