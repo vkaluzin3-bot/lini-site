@@ -4057,6 +4057,26 @@ input, textarea {
     handle.addEventListener('pointerup',finish);
     handle.addEventListener('pointercancel',finish);
   }
+  var lastTapTarget=null,lastTapAt=0,lastTapX=0,lastTapY=0,lastTouchReactionAt=0;
+  function quickHeart(bubble){
+    if(!bubble||!bubble.dataset.messageId||bubble.dataset.messageType==='deleted')return;
+    if(window.liniToggleReaction)window.liniToggleReaction(bubble.dataset.messageId,'❤️');
+    if(navigator.vibrate)navigator.vibrate(8);
+  }
+  document.addEventListener('dblclick',function(e){
+    if(Date.now()-lastTouchReactionAt<650)return;
+    var bubble=e.target.closest('#messages .bubble[data-message-id]');
+    if(!bubble||e.target.closest('button,a,input,textarea,[contenteditable="true"]'))return;
+    e.preventDefault();e.stopPropagation();quickHeart(bubble);
+  },true);
+  document.addEventListener('touchend',function(e){
+    if(!e.changedTouches||e.changedTouches.length!==1)return;
+    var touch=e.changedTouches[0],bubble=e.target.closest&&e.target.closest('#messages .bubble[data-message-id]');
+    if(!bubble||e.target.closest('button,a,input,textarea,[contenteditable="true"]')){lastTapTarget=null;return;}
+    var now=Date.now(),closeTap=lastTapTarget===bubble&&now-lastTapAt<340&&Math.abs(touch.clientX-lastTapX)<32&&Math.abs(touch.clientY-lastTapY)<32;
+    lastTapTarget=bubble;lastTapAt=now;lastTapX=touch.clientX;lastTapY=touch.clientY;
+    if(closeTap){lastTapTarget=null;lastTouchReactionAt=now;e.preventDefault();e.stopPropagation();quickHeart(bubble);}
+  },{capture:true,passive:false});
   document.addEventListener('contextmenu',function(e){
     var bubble=e.target.closest('#messages .bubble');
     if(bubble){e.preventDefault();e.stopPropagation();showMessageActions(bubble);}
