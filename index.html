@@ -1346,12 +1346,10 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function applyReceiptStatus(status,sentAt,receipt){
     if(!status)return;
     status.style.visibility='visible';
-    var readMs=receipt&&receipt.readMs||0,deliveredMs=receipt&&receipt.deliveredMs||0;
+    var readMs=receipt&&receipt.readMs||0;
     var singleCheck='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M2 8.5 5.7 12.2 12.5 3.8"/></svg>';
     var doubleCheck='<svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1.5 8.5 5.2 12.2 12.2 3.8M8.5 8.5 12.2 12.2 19.8 3.8"/></svg>';
-    if(!Number.isFinite(sentAt)||sentAt<=0){status.innerHTML=singleCheck;status.classList.remove('is-read');status.title='Отправлено';}
-    else if(readMs>0&&readMs>=sentAt){status.innerHTML=doubleCheck;status.classList.add('is-read');status.title='Прочитано';}
-    else if(deliveredMs>0&&deliveredMs>=sentAt){status.innerHTML=doubleCheck;status.classList.remove('is-read');status.title='Доставлено';}
+    if(readMs>0&&Number.isFinite(sentAt)&&sentAt>0&&readMs>=sentAt){status.innerHTML=doubleCheck;status.classList.add('is-read');status.title='Прочитано';}
     else{status.innerHTML=singleCheck;status.classList.remove('is-read');status.title='Отправлено';}
   }
 
