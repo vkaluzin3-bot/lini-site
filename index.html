@@ -2560,42 +2560,33 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       if(cached.length){
         insertOlderMessageDocs(chatId,makeCachedMessageSnapshot(cached).docs);
         button.textContent='Предыдущие сообщения';button.disabled=false;
+        olderMessagesLoading=false;
         return;
       }
-      var cursorSnap=await messageCollectionFor(chatId).doc(oldest.dataset.messageId).get();
+      var cursorMs=Number(oldest.dataset.createdAtMs)||0;
+      if(!cursorMs)throw new Error('У старого сообщения отсутствует дата. Обнови чат и повтори загрузку.');
+      var olderQuery=messageCollectionFor(chatId)
+        .orderBy('createdAt','asc')
+        .orderBy(firebase.firestore.FieldPath.documentId(),'asc')
+        .endBefore(new Date(cursorMs),oldest.dataset.messageId)
+        .limitToLast(50);
+      var pageSnap=await olderQuery.get();
       if(activeChatId!==chatId)return;
-      if(!cursorSnap.exists)throw new Error('Не удалось найти границу истории. Повтори загрузку.');
-      var olderQuery=messageCollectionFor(chatId).orderBy('createdAt','asc').endBefore(cursorSnap).limitToLast(50);
-      var firstPageCallback=true,pageListenerStarted=false,pageUnsub=null;
-      pageUnsub=olderQuery.onSnapshot({includeMetadataChanges:true},function(pageSnap){
-        if(activeChatId!==chatId)return;
-        var pageChanges=pageSnap.docChanges();
-        if(firstPageCallback||pageChanges.length){
-          if(pageSnap.docs.length){
-            saveChatMessageCache(chatId,pageSnap.docs,true);
-            insertOlderMessageDocs(chatId,pageSnap.docs);
-          }
-        }
-        if(!pageSnap.metadata||!pageSnap.metadata.fromCache){
-          if(pageSnap.docs.length===0||pageSnap.docs.length<50)olderMessagesExhausted=true;
-          button.textContent=olderMessagesExhausted?'Начало переписки':'Предыдущие сообщения';
-          button.disabled=olderMessagesExhausted;
-        }else if(firstPageCallback){
-          button.textContent=pageSnap.docs.length?'Предыдущие сообщения':'Ожидаем соединение…';
-          button.disabled=!pageSnap.docs.length;
-        }
-        firstPageCallback=false;
-        if(!pageSnap.metadata||!pageSnap.metadata.fromCache||pageSnap.docs.length)olderMessagesLoading=false;
-      },function(err){
-        if(activeChatId!==chatId)return;
-        console.warn('Older message page listener:',err);
-        olderMessagesLoading=false;button.disabled=false;button.textContent='Повторить загрузку';
-        if(pageUnsub){pageUnsub();historyPageUnsubs=historyPageUnsubs.filter(function(unsub){return unsub!==pageUnsub;});}
-      });
-      pageListenerStarted=true;historyPageUnsubs.push(pageUnsub);
+      if(pageSnap.docs.length){
+        saveChatMessageCache(chatId,pageSnap.docs,true);
+        insertOlderMessageDocs(chatId,pageSnap.docs);
+      }
+      if(pageSnap.docs.length<50)olderMessagesExhausted=true;
+      button.textContent=olderMessagesExhausted?'Начало переписки':'Предыдущие сообщения';
+      button.disabled=olderMessagesExhausted;
     }catch(err){
-      if(activeChatId===chatId){console.warn('Load older messages:',err);button.disabled=false;button.textContent='Повторить загрузку';}
-    }finally{if(activeChatId===chatId&&!pageListenerStarted)olderMessagesLoading=false;}
+      if(activeChatId===chatId){
+        console.warn('Load older messages:',err);
+        button.disabled=false;button.textContent='Повторить загрузку';
+      }
+    }finally{
+      if(activeChatId===chatId)olderMessagesLoading=false;
+    }
   };
   function installOlderMessageScroll(box){
     if(box.dataset.liniPagingReady==='1')return;
