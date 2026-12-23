@@ -1728,9 +1728,11 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         preview=document.createElement('div');preview.className='chat-preview';
         main.append(name,preview);
         meta=document.createElement('div');meta.className='chat-meta';
-        time=document.createElement('span');meta.appendChild(time);
+        var metaLine=document.createElement('div');metaLine.className='chat-list-message-meta';
+        var receipt=document.createElement('span');receipt.className='message-status chat-list-receipt';receipt.setAttribute('aria-label','Статус сообщения');
+        time=document.createElement('span');metaLine.append(receipt,time);meta.appendChild(metaLine);
         item.append(av,main,meta);
-        item._liniNodes={avatar:av,name:name,preview:preview,time:time,meta:meta,badge:null};
+        item._liniNodes={avatar:av,name:name,preview:preview,time:time,meta:meta,metaLine:metaLine,receipt:receipt,badge:null};
         liniBindChatLongPress(item,r);
         item.addEventListener('click',function(){
           if(item.dataset.longPressed==='1'){item.dataset.longPressed='0';return;}
@@ -1741,6 +1743,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       item._liniChatData=r;
       var nodes=item._liniNodes;
       av=nodes.avatar;name=nodes.name;preview=nodes.preview;time=nodes.time;meta=nodes.meta;
+      if(!nodes.metaLine){var metaLine=document.createElement('div'),receipt=document.createElement('span');metaLine.className='chat-list-message-meta';receipt.className='message-status chat-list-receipt';receipt.setAttribute('aria-label','Статус сообщения');metaLine.append(receipt,time);meta.insertBefore(metaLine,meta.firstChild);nodes.metaLine=metaLine;nodes.receipt=receipt;}
+      var receiptNode=nodes.receipt;
       item.className='chat'+(r.isSaved?' saved-chat-row':'');
       item.dataset.name=(r.name||'').toLowerCase();
       item.dataset.type=r.isGroup?'group':'personal';
@@ -1764,6 +1768,12 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       preview.classList.toggle('is-typing-preview',isTyping);
       safeText(preview,isTyping?'печатает':(senderPrefix?senderPrefix+': '+lastText:lastText));
       safeText(time,r.isSaved?'ЛИЧНОЕ':timeOf(r.data&&r.data.updatedAt));
+      var chatData=r.data||{},isOwnLastMessage=!r.isSaved&&!r.isGroup&&!!r.other&&chatData.lastSenderId===uid;
+      if(isOwnLastMessage){
+        var sentAt=receiptMillis(chatData.lastMessageAt)||receiptMillis(chatData.updatedAt);
+        var receiptData={deliveredMs:receiptMillis(chatData.lastDeliveredAt&&chatData.lastDeliveredAt[r.other]),readMs:receiptMillis(chatData.lastReadAt&&chatData.lastReadAt[r.other])};
+        applyReceiptStatus(receiptNode,sentAt,receiptData);receiptNode.style.display='inline-flex';
+      }else{receiptNode.style.display='none';receiptNode.innerHTML='';receiptNode.classList.remove('is-read');}
       var unreadCount=r.isSaved?0:Number(((r.data||{}).unreadCounts||{})[uid]||0);
       item.dataset.unread=unreadCount>0?'1':'0';
       badge=nodes.badge;
@@ -9376,6 +9386,16 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.mine:not(.photo-me
 }
 </style>
 
+<style id="lini-chat-list-read-receipts-v1">
+#chatList .chat-meta{align-items:flex-end!important}
+#chatList .chat-list-message-meta{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;min-height:14px!important;white-space:nowrap!important}
+#chatList .chat-list-receipt{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 17px!important;width:17px!important;min-width:17px!important;height:13px!important;margin:0!important;padding:0!important;line-height:0!important}
+#chatList .chat-list-receipt svg{display:block!important;width:17px!important;height:13px!important;overflow:visible!important}
+#chatList .chat-list-receipt.is-read{color:var(--lime)!important}
+body.lini-theme-rose #chatList .chat-list-receipt.is-read{color:#ff8bc5!important}
+body.lini-theme-teal #chatList .chat-list-receipt.is-read{color:#65e4d4!important}
+#chatList .chat-list-receipt:not(.is-read){color:var(--muted)!important}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
