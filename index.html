@@ -2162,7 +2162,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         var avatar=document.createElement('span');avatar.className='avatar a1';paintAvatar(avatar,person.avatarUrl||person.avatarKey,personName);
         var copy=document.createElement('span');var nm=document.createElement('b');safeText(nm,personName);var sub=document.createElement('small');safeText(sub,person.username?'@'+person.username:'Контакт');copy.append(nm,sub);
         var inviteButton=document.createElement('button');inviteButton.type='button';inviteButton.className='lini-group-submit';inviteButton.style.cssText='margin-left:auto;padding:8px 11px;white-space:nowrap;';safeText(inviteButton,'Пригласить');
-        inviteButton.addEventListener('click',async function(){
+        async function sendGroupInviteFromSettings(){
           inviteButton.disabled=true;safeText(inviteButton,'Отправляем…');
           try{
             var latest=await liniSendGroupInvite(chatId,targetUid);
@@ -2171,9 +2171,11 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
             inviteButton.disabled=true;
           }catch(err){
             inviteButton.disabled=false;safeText(inviteButton,'Повторить');
-            liniShowGroupNotice('Не удалось пригласить участника',err.message||'Проверь настройки приватности и попробуй снова.',true);
+            var details=(err.code?err.code+': ':'')+(err.message||'Проверь настройки приватности и попробуй снова.');
+            liniShowGroupNotice('Не удалось пригласить участника',details,true,'Повторить',sendGroupInviteFromSettings);
           }
-        });
+        }
+        inviteButton.addEventListener('click',sendGroupInviteFromSettings);
         row.append(avatar,copy,inviteButton);addMembersPanel.appendChild(row);
       });
     }
