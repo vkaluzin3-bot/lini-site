@@ -8878,6 +8878,28 @@ window.liniSendVideoFile=async function(file,picker,trim){
  document.querySelectorAll('.navitem').forEach(function(btn){if(btn.getAttribute('onclick')&&btn.getAttribute('onclick').indexOf("showScreen('mirror'")>=0)btn.addEventListener('click',function(){setTimeout(function(){window.liniLoadMirrorStats(false);},80);});});
 })();
 </script>
+
+<script id="lini-pwa-auto-update-v1">
+(function(){
+  if(!('serviceWorker' in navigator))return;
+  var hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!hadController)return;
+    if(window.__liniPwaReloading)return;
+    window.__liniPwaReloading=true;
+    window.location.reload();
+  });
+  function registerLiniWorker(){
+    navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./',updateViaCache:'none'})
+      .then(function(registration){
+        return registration.update().catch(function(){});
+      })
+      .catch(function(error){console.warn('LINI service worker update check failed',error);});
+  }
+  if(document.readyState==='complete')registerLiniWorker();
+  else window.addEventListener('load',registerLiniWorker,{once:true});
+})();
+</script>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
