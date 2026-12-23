@@ -1786,7 +1786,55 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function refreshGroupSelection(){var count=Object.keys(groupSelectedIds).filter(function(id){return groupSelectedIds[id];}).length;if(groupCount)safeText(groupCount,count+' выбрано');if(groupSubmit)groupSubmit.disabled=count<1||!groupNameInput||!groupNameInput.value.trim();}
   function filterGroupContacts(value){var q=String(value||'').trim().toLowerCase();if(!groupContactList)return;groupContactList.querySelectorAll('[data-group-member]').forEach(function(node){node.style.display=!q||node.dataset.search.indexOf(q)>=0?'flex':'none';});}
   function renderGroupContactChoices(){if(!groupContactList)return;groupContactList.innerHTML='';var ids=Object.keys(contactIds);if(!ids.length){var empty=document.createElement('div');empty.className='modal-note';empty.textContent='Сначала добавь людей в контакты. Здесь появятся твои контакты.';groupContactList.appendChild(empty);refreshGroupSelection();return;}ids.sort(function(a,b){var pa=contactProfileCache[a]||{},pb=contactProfileCache[b]||{};return String(pa.displayName||pa.username||'').localeCompare(String(pb.displayName||pb.username||''),'ru');}).forEach(function(id){var person=contactProfileCache[id]||profileCache[id]||{},name=person.displayName||person.username||'Участник',button=document.createElement('button');button.type='button';button.className='lini-group-contact'+(groupSelectedIds[id]?' selected':'');button.dataset.groupMember=id;button.dataset.search=(name+' '+(person.username||'')).toLowerCase();button.setAttribute('aria-pressed',groupSelectedIds[id]?'true':'false');var avatar=document.createElement('span');avatar.className='avatar a1';paintAvatar(avatar,person.avatarUrl||person.avatarKey,name);var label=document.createElement('span');label.className='lini-group-contact-label';var strong=document.createElement('b');safeText(strong,name);var nick=document.createElement('small');safeText(nick,person.username?'@'+person.username:'Участник LINI');label.append(strong,nick);var check=document.createElement('span');check.className='lini-group-contact-check';safeText(check,groupSelectedIds[id]?'✓':'＋');button.append(avatar,label,check);groupContactList.appendChild(button);});refreshGroupSelection();if(groupSearch)filterGroupContacts(groupSearch.value);}
-  function closeGroupCreator(){if(!groupOverlay)return;groupOverlay.classList.remove('active');groupOverlay.setAttribute('aria-hidden','true');}
+  function closeGroupCreator(){if(!groupOverlay)return;groupOverlay.classList.remove('active');groupOverlay.setAttribute('aria-hidden','true');var panel=groupOverlay.querySelector('.lini-group-panel');if(panel){panel.style.transform='';panel.style.transition='';}groupOverlay.style.opacity='';groupOverlay.style.transition='';}
+  function enableGroupCreatorSwipe(){
+    if(!groupOverlay)return;
+    var panel=groupOverlay.querySelector('.lini-group-panel');
+    var handle=groupOverlay.querySelector('.modal-grabber');
+    if(!panel||!handle)return;
+    var startY=0,lastY=0,dragging=false,pointerId=null;
+    function down(e){
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      if(!groupOverlay.classList.contains('active'))return;
+      startY=lastY=e.clientY;dragging=true;pointerId=e.pointerId;
+      panel.style.transition='none';groupOverlay.style.transition='none';
+      try{handle.setPointerCapture(pointerId);}catch(err){}
+      e.preventDefault();
+    }
+    function move(e){
+      if(!dragging||e.pointerId!==pointerId)return;
+      lastY=e.clientY;
+      var dy=Math.max(0,lastY-startY);
+      panel.style.transform='translate3d(0,'+dy+'px,0)';
+      groupOverlay.style.opacity=String(Math.max(.25,1-dy/420));
+      e.preventDefault();
+    }
+    function finish(e){
+      if(!dragging||e.pointerId!==pointerId)return;
+      dragging=false;pointerId=null;
+      var dy=Math.max(0,lastY-startY);
+      panel.style.transition='transform .22s ease';
+      groupOverlay.style.transition='opacity .18s ease';
+      if(dy>75){
+        panel.style.transform='translate3d(0,120%,0)';
+        groupOverlay.style.opacity='0';
+        setTimeout(closeGroupCreator,180);
+      }else{
+        panel.style.transform='';
+        groupOverlay.style.opacity='';
+        setTimeout(function(){panel.style.transition='';groupOverlay.style.transition='';},230);
+      }
+    }
+    handle.style.touchAction='none';
+    handle.style.minHeight='30px';
+    handle.style.padding='10px 0';
+    handle.style.boxSizing='content-box';
+    handle.addEventListener('pointerdown',down);
+    handle.addEventListener('pointermove',move);
+    handle.addEventListener('pointerup',finish);
+    handle.addEventListener('pointercancel',finish);
+  }
+  enableGroupCreatorSwipe();
   window.liniOpenGroupCreator=function(){if(!uid){alert('Аккаунт ещё загружается.');return;}groupSelectedIds=Object.create(null);groupAvatarDataUrl='';if(groupNameInput)groupNameInput.value='';if(groupSearch)groupSearch.value='';if(groupAvatarFile)groupAvatarFile.value='';if(groupAvatarPreview){groupAvatarPreview.style.backgroundImage='';safeText(groupAvatarPreview,'＋');}renderGroupContactChoices();if(groupOverlay){groupOverlay.classList.add('active');groupOverlay.setAttribute('aria-hidden','false');}};
   if(groupOverlay)groupOverlay.addEventListener('click',function(e){if(e.target===groupOverlay||e.target.closest('[data-group-close]'))closeGroupCreator();});
   if(groupContactList)groupContactList.addEventListener('click',function(e){var button=e.target.closest('[data-group-member]');if(!button)return;var id=button.dataset.groupMember;groupSelectedIds[id]=!groupSelectedIds[id];button.classList.toggle('selected',!!groupSelectedIds[id]);button.setAttribute('aria-pressed',groupSelectedIds[id]?'true':'false');safeText(button.querySelector('.lini-group-contact-check'),groupSelectedIds[id]?'✓':'＋');refreshGroupSelection();});
