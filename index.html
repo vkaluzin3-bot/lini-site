@@ -866,7 +866,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
   <div id="messageSizeSettings" class="message-size-card" aria-label="Размер сообщений" style="display:block!important;visibility:visible!important;width:100%;min-height:190px;position:relative;clear:both;">
    <div class="message-size-top"><div><div class="settings-account-kicker">ЧАТЫ</div><div class="message-size-title">Размер текста</div><p>Настрой удобный размер букв в переписке.</p></div><output id="messageSizeValue" for="messageSize">100%</output></div>
    <div class="message-size-demo" aria-live="polite"><span class="message-size-demo-label">ПРИМЕР В ЧАТЕ</span><div class="message-size-demo-bubble" id="messageSizeDemo">Привет! Как дела?<small>12:34</small></div></div>
-   <div class="message-size-control"><span class="size-sample small">А</span><input id="messageSize" type="range" min="85" max="140" step="5" value="100" aria-label="Размер текста сообщений"><span class="size-sample large">А</span></div>
+   <div class="message-size-control"><span class="size-sample small">А</span><input id="messageSize" type="range" min="85" max="190" step="5" value="100" aria-label="Размер текста сообщений"><span class="size-sample large">А</span></div>
    <div class="message-size-labels"><span>Меньше</span><span>Больше</span></div>
   </div>
 
@@ -4989,7 +4989,7 @@ body.lini-theme-teal .message-size-control input{accent-color:#65e4d4}
     var saved=100;
     try{saved=parseInt(localStorage.getItem('lini-message-size')||'100',10);}catch(e){}
     if(!Number.isFinite(saved))saved=100;
-    saved=Math.max(85,Math.min(140,Math.round(saved/5)*5));
+    saved=Math.max(85,Math.min(190,Math.round(saved/5)*5));
     function apply(n){
       var scale=n/100;
       document.documentElement.style.setProperty('--lini-message-scale',String(scale));
