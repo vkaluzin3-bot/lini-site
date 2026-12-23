@@ -1,6 +1,6 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v11';
+const LINI_SHELL_CACHE = 'lini-shell-v12';
 const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v1';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
@@ -58,19 +58,29 @@ self.addEventListener('fetch', function(event) {
 
   /* Prefer the latest deployed app shell on every launch. The cached copy is
      only a fallback when the network is unavailable, not the normal response. */
+  var shellNetworkPromise = fetch(request, { cache: 'no-store' }).then(function(response) {
+    if (response && response.ok) {
+      caches.open(LINI_SHELL_CACHE).then(function(cache) {
+        return cache.put(LINI_SHELL_URL, response.clone());
+      }).catch(function() {});
+    }
+    return response;
+  });
+  event.waitUntil(shellNetworkPromise.then(function() {}).catch(function() {}));
   event.respondWith((async function() {
     var cache = await caches.open(LINI_SHELL_CACHE);
-    try {
-      var response = await fetch(request, { cache: 'no-store' });
-      if (response && response.ok) {
-        cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
-      }
-      return response;
-    } catch (error) {
-      var cached = await cache.match(LINI_SHELL_URL);
-      if (cached) return cached;
-      throw error;
+    var cached = await cache.match(LINI_SHELL_URL);
+    if (cached) {
+      var fallbackTimer = new Promise(function(resolve) {
+        setTimeout(function() { resolve(cached); }, 2200);
+      });
+      return Promise.race([shellNetworkPromise, fallbackTimer]).then(function(response) {
+        return response && response.ok ? response : cached;
+      }).catch(function() { return cached; });
     }
+    var firstResponse = await shellNetworkPromise;
+    if (firstResponse) return firstResponse;
+    throw new Error('LINI app shell is not available on network or in cache');
   })());
 });
 
