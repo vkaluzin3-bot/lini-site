@@ -10541,4 +10541,43 @@ html body .lini-video-panel.is-switching-camera .lini-video-stage video{
 }
 </style>
 
-<style id="lini-mirror-equipped-reward-style-v1">.profile-avatar-wrap[data-lini-reward]:after{content:attr(data-lini-reward);position:absolute;right:2px;top:0;z-index:3;width:25px;height:25px;display:grid;place-items:center;border:2px solid var(--paper);border-radius:50%;background:var(--surface);color:var(--ink);font-size:12px;box-shadow:0 3px 10px #0002}.profile-avatar-wrap{position:relative}#headerProfileAvatar{cursor:pointer;-webkit-appearance:none;appearance:none;padding:0;outline-offset:4px}#headerProfileAvatar:focus-visible{outline:2px solid var(--lime)}.lini-person-head .lini-person-avatar-wrap{position:relative;display:block;flex:none;gap:0;margin:0}.lini-person-head .avatar{transition:border .2s,box-shadow .2s}.lini-person-name{transition:color .2s,text-shadow .2s}</style>
+<style id="lini-mirror-equipped-reward-style-v1">.profile-avatar-wrap[data-lini-reward]:after{content:attr(data-lini-reward);position:absolute;right:2px;top:0;z-index:3;width:25px;height:25px;display:grid;place-items:center;border:2px solid var(--paper);border-radius:50%;background:var(--surface);color:var(--ink);font-size:12px;box-shadow:0 3px 10px #0002}.profile-avatar-wrap{position:relative}#headerProfileAvatar{cursor:pointer;-webkit-appearance:none;appearance:none;padding:0;outline-offset:4px}#headerProfileAvatar:focus-visible{outline:2px solid var(--lime)}.lini-person-head .lini-person-avatar-wrap{position:relative;display:block;flex:none;gap:0;margin:0}.lini-person-head .avatar{transition:border .2s,box-shadow .2s}.lini-person-name{transition:color .2s,text-shadow .2s}
+/* LINI UX polish: consistent tactile feedback, touch behavior and focus states. */
+.app :where(button,[role="button"],.chat,.navitem,.filter,.lini-people-tab){
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.app :where(.iconbtn,.compose,.chat-tool,.back,.more,.send,.attach,.voice-record,.video-record,.modal-close,.filter,.lini-people-tab,.message-action,.navitem){
+  transition-property:background-color,color,border-color,box-shadow,opacity,transform;
+  transition-duration:.18s;
+  transition-timing-function:cubic-bezier(.2,.76,.22,1);
+}
+.app :where(button,.navitem,.filter,.lini-people-tab):active{
+  transform:scale(.965);
+}
+.app .navitem:active .nav-icon{
+  transform:scale(.93);
+}
+.app .chat{
+  transition:background-color .18s ease,transform .18s cubic-bezier(.2,.76,.22,1);
+}
+.app .chat:active{
+  transform:scale(.993);
+  background:color-mix(in srgb,var(--surface,var(--paper)) 72%,var(--line));
+}
+.app :where(.chat-tool,.voice-record,.video-record,.attach,.send,.iconbtn,.compose,.back,.more):focus-visible,
+.app :where(.navitem,.filter,.lini-people-tab):focus-visible{
+  outline:2px solid color-mix(in srgb,var(--lime) 78%,var(--ink));
+  outline-offset:3px;
+}
+.app :where(.chat-tool,.voice-record,.video-record,.attach,.send,.iconbtn,.compose,.back,.more){
+  -webkit-user-select:none;
+  user-select:none;
+}
+@media(prefers-reduced-motion:reduce){
+  .app :where(button,[role="button"],.chat,.navitem,.filter,.lini-people-tab,.iconbtn,.compose,.chat-tool,.back,.more,.send,.attach,.voice-record,.video-record,.modal-close,.message-action){
+    transition-duration:.01ms!important;
+    animation-duration:.01ms!important;
+  }
+}
+</style>
