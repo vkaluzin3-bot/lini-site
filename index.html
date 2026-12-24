@@ -3203,9 +3203,10 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(window.__liniSendingMessage)return;
     if(pending&&activeChatId&&uid){
       window.__liniSendingMessage=true;
+      if(text){input.value='';if(window.liniSyncComposer)window.liniSyncComposer();}
       if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
-      try{await window.liniSendVideoFile(pending.file,pending.trim,text);input.value='';window.liniClearPendingVideo();if(window.liniSyncComposer)window.liniSyncComposer();input.focus({preventScroll:true});}
-      catch(e){alert('Не удалось отправить видео: '+(e.message||'Проверь подключение.'));}
+      try{await window.liniSendVideoFile(pending.file,pending.trim,text);window.liniClearPendingVideo();input.focus({preventScroll:true});}
+      catch(e){if(text&&!input.value){input.value=text;if(window.liniSyncComposer)window.liniSyncComposer();}alert('Не удалось отправить видео: '+(e.message||'Проверь подключение.'));}
       finally{window.__liniSendingMessage=false;if(sendButton){sendButton.disabled=false;sendButton.textContent='↗';}}
       return;
     }
@@ -3213,6 +3214,8 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(!activeChatId||!uid||!db||window.liniOfflineMode){alert('Чат ещё не подключён к серверу. Подожди восстановления соединения и повтори отправку.');return;}
     var sentChatId=activeChatId,isSaved=sentChatId===SAVED_CHAT_ID;
     window.__liniSendingMessage=true;
+    input.value='';
+    if(window.liniSyncComposer)window.liniSyncComposer();
     if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
     try{
       stopTyping(sentChatId,true);
@@ -3231,7 +3234,6 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
         // Message persistence must not depend on the chat preview/unread counter update.
         db.collection('chats').doc(sentChatId).update(chatPatch).catch(function(metaError){console.warn('LINI chat preview update failed after message save:',metaError);});
       }
-      if(input.value.trim()===text)input.value='';
       if(window.liniSyncComposer)window.liniSyncComposer();
       if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
       if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,sentChatId);
@@ -3239,7 +3241,8 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
       input.focus({preventScroll:true});
     }catch(e){
       console.error('LINI message send failed:',e);
-      alert('Сообщение не отправлено: '+(e&&e.message?e.message:'нет ответа от сервера')+'. Текст остался в поле, повтори отправку после восстановления связи.');
+      if(!input.value.trim()){input.value=text;if(window.liniSyncComposer)window.liniSyncComposer();}
+      alert('Сообщение не отправлено: '+(e&&e.message?e.message:'нет ответа от сервера')+'. Текст восстановлен в поле.');
     }finally{
       window.__liniSendingMessage=false;
       if(sendButton){sendButton.disabled=false;sendButton.textContent='↗';}
