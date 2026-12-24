@@ -576,6 +576,7 @@ html.lini-auth-pending body:before,html.lini-auth-pending body:after{content:non
 html.lini-auth-pending #liniBootLogo{display:flex}
 #liniBootLogo .brand-mark{display:inline-flex;width:32px;height:32px;flex:0 0 32px;margin:0;align-items:center;justify-content:center}
 #liniBootLogo svg{display:block;width:32px;height:32px}
+#liniBootStatus{position:absolute;top:calc(50% + 35px);left:20px;right:20px;text-align:center;font:500 11px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:0;color:rgba(237,242,235,.62)}
 .brand.lini-brand,.auth-brand.lini-brand{display:flex;align-items:center;gap:7px;font-family:Manrope,sans-serif;font-size:25px;font-weight:800;letter-spacing:-2px;line-height:1}
 .brand.lini-brand>span:first-child,.auth-brand.lini-brand>span:first-child{display:inline!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;flex:0 0 auto!important;background:transparent!important;border-radius:0!important;margin:0!important;padding:0!important;vertical-align:baseline!important}
 .brand.lini-brand .brand-mark,.auth-brand.lini-brand .auth-brand-mark{width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px;margin:0 0 0 1px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;box-shadow:none}
@@ -744,7 +745,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
 
 </head>
 <body>
-<div id="liniBootLogo" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span></div>
+<div id="liniBootLogo" aria-label="Lini"><span>lini</span><span class="brand-dot" aria-hidden="true"></span><small id="liniBootStatus">Запуск…</small></div>
 <div class="app">
 
 <div class="auth-screen" id="authScreen">
@@ -4165,6 +4166,8 @@ input, textarea {
     messagingSenderId:"332555890216",
     appId:"1:332555890216:web:a2fb9d3705cd1c45444f1d"
   };
+  function setBootStage(stage){window.liniBootStage=stage;var node=document.getElementById('liniBootStatus');if(node)node.textContent=stage;}
+  setBootStage('Подключаем Firebase…');
   function load(src){return new Promise(function(resolve,reject){var x=document.createElement('script'),done=false,timer=setTimeout(function(){if(done)return;done=true;x.onload=x.onerror=null;if(x.parentNode)x.parentNode.removeChild(x);reject(new Error('Firebase load timeout'));},18000);x.async=true;x.crossOrigin='anonymous';x.onload=function(){if(done)return;done=true;clearTimeout(timer);resolve();};x.onerror=function(){if(done)return;done=true;clearTimeout(timer);reject(new Error('Firebase network error'));};x.src=src;document.head.appendChild(x);});}
   var messagingSdkPromise=null;
   function ensureMessagingSdk(){
@@ -4184,6 +4187,7 @@ input, textarea {
     ]);
   })().catch(function(error){firebaseCoreError=error;});
   document.addEventListener('DOMContentLoaded',async function(){
+    setBootStage('Подготавливаем вход…');
     var message=document.getElementById('authMessage'),form=document.getElementById('authForm');
     var submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword');
     var confirm=document.getElementById('authConfirm'),confirmWrap=document.getElementById('authConfirmWrap'),usernameInput=document.getElementById('authUsername'),usernameWrap=document.getElementById('authUsernameWrap');
@@ -4222,6 +4226,7 @@ input, textarea {
     try{
       await firebaseCoreReady;
       if(firebaseCoreError)throw firebaseCoreError;
+      setBootStage('Firebase загружен. Проверяем авторизацию…');
       if(!firebase.apps.length)firebase.initializeApp(config);
       window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
       // Keep the signed-in session across Safari/PWA launches and page reloads.
@@ -4368,7 +4373,11 @@ input, textarea {
     }
     window.addEventListener('focus',autoCheckVerification);
     document.addEventListener('visibilitychange',autoCheckVerification);
+    var authStateReceived=false;
+    setBootStage('Восстанавливаем сессию…');
+    setTimeout(function(){if(!authStateReceived&&document.documentElement.classList.contains('lini-auth-pending'))setBootStage('Задержка: Firebase не вернул состояние входа.');},12000);
     liniAuth.onAuthStateChanged(async function(user){
+      authStateReceived=true;
       document.documentElement.classList.remove('lini-auth-pending');
       if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);if(window.liniShowPushOnboarding)window.liniShowPushOnboarding(user);}
       else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
