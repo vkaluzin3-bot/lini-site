@@ -3217,16 +3217,14 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     try{
       stopTyping(sentChatId,true);
       var chatRef=isSaved?null:db.collection('chats').doc(sentChatId),messageRef=messageCollectionFor(sentChatId).doc();
-      var now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
+      var now=firebase.firestore.FieldValue.serverTimestamp();
       var payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;
       if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};
-      batch.set(messageRef,payload);
       if(!isSaved){
         var chatPatch={lastMessage:text,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
         chatPatch['typing.'+uid]=false;chatPatch['typingAt.'+uid]=now;
         var activeMembers=(activeChatState&&activeChatState.participants)||((chatRows.find(function(r){return r.id===sentChatId;})||{}).data||{}).participants||[];
         Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(activeMembers,uid):{});
-        batch.update(chatRef,chatPatch);
       }
       await messageRef.set(payload);
       if(!isSaved){
