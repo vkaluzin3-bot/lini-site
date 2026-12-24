@@ -826,6 +826,17 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
     setMode(mode);
     window.liniLogout=async function(){if(!window.liniAuth){say('Сервис входа ещё загружается.',true);return;}if(!window.confirm('Выйти из аккаунта LINI на этом устройстве?'))return;try{if(window.liniSetPresenceOffline){try{await window.liniSetPresenceOffline();}catch(e){}}await window.liniAuth.signOut();password.value='';confirm.value='';setMode('login');verifyPanel.style.display='none';authScreen.style.display='flex';authScreen.classList.remove('hidden');}catch(err){alert('Не удалось выйти: '+(err.message||'ошибка авторизации'));}};
     document.getElementById('authEye').addEventListener('click',function(){password.type=password.type==='password'?'text':'password';});
+    // Render the last locally saved chat list immediately, without waiting for Firebase.
+    // The auth listener below still restores the real session and switches to live data.
+    var earlyOfflineBootShown=false;
+    try{
+      if(window.liniStartOfflineCache&&window.liniStartOfflineCache()){
+        earlyOfflineBootShown=true;
+        document.documentElement.classList.remove('lini-auth-pending');
+        authScreen.classList.add('hidden');
+        authScreen.style.display='none';
+      }
+    }catch(offlineBootError){console.warn('LINI early cached startup:',offlineBootError);}
     try{
       await firebaseCoreReady;
       if(firebaseCoreError)throw firebaseCoreError;
