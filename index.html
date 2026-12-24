@@ -4,9 +4,19 @@
 <script>
 document.documentElement.classList.add('lini-auth-pending');
 window.__liniBootStartedAt=Date.now();
+/* Keep the branded splash visible for at least 1.5 seconds, even on very fast auth restores. */
+window.__liniFinishBoot=(function(){
+  var scheduled=false;
+  return function(){
+    if(scheduled)return;
+    scheduled=true;
+    var remaining=Math.max(0,1500-(Date.now()-window.__liniBootStartedAt));
+    setTimeout(function(){document.documentElement.classList.remove('lini-auth-pending');},remaining);
+  };
+})();
 window.__liniBootFallback=setTimeout(function(){
   if(!document.documentElement.classList.contains('lini-auth-pending'))return;
-  document.documentElement.classList.remove('lini-auth-pending');
+  window.__liniFinishBoot();
   try{
     if(window.liniStartOfflineCache&&window.liniStartOfflineCache()){
       var auth=document.getElementById('authScreen');
@@ -832,7 +842,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
     try{
       if(window.liniStartOfflineCache&&window.liniStartOfflineCache()){
         earlyOfflineBootShown=true;
-        document.documentElement.classList.remove('lini-auth-pending');
+        window.__liniFinishBoot();
         authScreen.classList.add('hidden');
         authScreen.style.display='none';
       }
@@ -927,7 +937,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
           else{box.select();document.execCommand('copy');e.target.textContent='Скопировано';}
         }
       });
-    }catch(e){document.documentElement.classList.remove('lini-auth-pending');authScreen.style.display='flex';authScreen.classList.remove('hidden');say('Не удалось подключиться к сервисам LINI. Проверь интернет и нажми «Повторить загрузку».',true);submit.disabled=false;submit.innerHTML='Повторить загрузку <span>↻</span>';form.addEventListener('submit',function(retryEvent){retryEvent.preventDefault();window.location.reload();},{once:true});return;}
+    }catch(e){window.__liniFinishBoot();authScreen.style.display='flex';authScreen.classList.remove('hidden');say('Не удалось подключиться к сервисам LINI. Проверь интернет и нажми «Повторить загрузку».',true);submit.disabled=false;submit.innerHTML='Повторить загрузку <span>↻</span>';form.addEventListener('submit',function(retryEvent){retryEvent.preventDefault();window.location.reload();},{once:true});return;}
     form.addEventListener('submit',async function(e){
       e.preventDefault();var email=document.getElementById('authEmail').value.trim().toLowerCase();
       var pass=password.value,username=usernameInput.value.trim().replace(/^@/,''); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Проверь адрес электронной почты.',true);return;}
@@ -996,12 +1006,12 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       /* Use cached read-only mode only when the browser actually reports offline.
          A slow online session restore must not flash a false "no connection" state. */
       if(!navigator.onLine&&window.liniStartOfflineCache&&window.liniStartOfflineCache()){
-        document.documentElement.classList.remove('lini-auth-pending');
+        window.__liniFinishBoot();
         showApp();
         return;
       }
       if(!navigator.onLine){
-        document.documentElement.classList.remove('lini-auth-pending');
+        window.__liniFinishBoot();
         authScreen.style.display='flex';
         authScreen.classList.remove('hidden');
         setMode('login');
@@ -1013,7 +1023,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       if(authRestoreFallbackTimer)clearTimeout(authRestoreFallbackTimer);
       if(window.__liniBootFallback)clearTimeout(window.__liniBootFallback);
       window.liniOfflineMode=false;var offlineBanner=document.getElementById('liniOfflineBanner');if(offlineBanner)offlineBanner.remove();
-      document.documentElement.classList.remove('lini-auth-pending');
+      window.__liniFinishBoot();
       if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);if(window.liniShowPushOnboarding)window.liniShowPushOnboarding(user);}
       else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
       else{if(window.liniStopBackendPresence)window.liniStopBackendPresence();authScreen.style.display='flex';authScreen.classList.remove('hidden');}
