@@ -900,7 +900,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       };
       window.liniShowPushOnboarding=function(user){
         if(!user||!user.uid||!('Notification' in window))return;
-        if(Notification.permission==='granted'){setTimeout(function(){window.liniEnablePush(true);},4500);return;}
+        if(Notification.permission==='granted'){/* Push token refresh is background maintenance; keep it off the critical first-load network path. */setTimeout(function(){if(document.visibilityState==='visible'&&navigator.onLine)window.liniEnablePush(true);},12000);return;}
         if(Notification.permission==='denied')return;
         var key='lini_push_prompt_v1_'+user.uid;
         try{if(localStorage.getItem(key)==='done')return;}catch(e){}
