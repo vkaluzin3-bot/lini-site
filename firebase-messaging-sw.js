@@ -58,26 +58,25 @@ self.addEventListener('fetch', function(event) {
 
   /* Cache-first navigation: return the last working app shell immediately.
      Refresh the cache in the background so weak mobile data never blocks launch. */
-  event.respondWith((async function() {
-    var cache = await caches.open(LINI_SHELL_CACHE);
-    var cached = await cache.match(LINI_SHELL_URL);
-
-    var refresh = fetch(request, { cache: 'no-store' }).then(function(response) {
+  var cachePromise = caches.open(LINI_SHELL_CACHE);
+  var refreshPromise = cachePromise.then(function(cache) {
+    return fetch(request, { cache: 'no-store' }).then(function(response) {
       if (response && response.ok) {
         cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
       }
       return response;
     }).catch(function() { return null; });
-
-    if (cached) {
-      event.waitUntil(refresh.then(function() {}));
-      return cached;
-    }
-
-    var firstResponse = await refresh;
-    if (firstResponse) return firstResponse;
-    throw new Error('LINI app shell is not available on network or in cache');
-  })());
+  });
+  event.waitUntil(refreshPromise.then(function() {}));
+  event.respondWith(cachePromise.then(function(cache) {
+    return cache.match(LINI_SHELL_URL).then(function(cached) {
+      if (cached) return cached;
+      return refreshPromise.then(function(response) {
+        if (response) return response;
+        throw new Error('LINI app shell is not available on network or in cache');
+      });
+    });
+  }));
 });
 
 /* LINI Firebase Cloud Messaging service worker.
