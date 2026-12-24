@@ -11550,3 +11550,18 @@ html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message
 #chatScreen.active #messages .bubble.video-message .lini-video-circle.lini-video-frame-ready{background:transparent!important}
 #chatScreen.active #messages .bubble.video-message .lini-video-circle.lini-video-frame-error{opacity:.45!important}
 </style>
+<style id="lini-wallpaper-sheet-motion-v2">
+#chatScreen .lini-wallpaper-overlay{animation:liniWallpaperBackdropIn .22s ease-out both!important}
+#chatScreen .lini-wallpaper-panel{transform:translateY(0);transform-origin:50% 100%;animation:liniWallpaperSheetIn .38s cubic-bezier(.18,.82,.22,1) both!important;will-change:transform,opacity}
+#chatScreen .lini-wallpaper-choice{animation:liniWallpaperChoiceIn .28s cubic-bezier(.2,.75,.25,1) both}
+#chatScreen .lini-wallpaper-choice:nth-of-type(1){animation-delay:.035s}
+#chatScreen .lini-wallpaper-choice:nth-of-type(2){animation-delay:.065s}
+#chatScreen .lini-wallpaper-choice:nth-of-type(3){animation-delay:.095s}
+#chatScreen .lini-wallpaper-choice:nth-of-type(4){animation-delay:.125s}
+#chatScreen .lini-wallpaper-choice:nth-of-type(5){animation-delay:.155s}
+#chatScreen .lini-wallpaper-choice:nth-of-type(6){animation-delay:.185s}
+@keyframes liniWallpaperBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes liniWallpaperSheetIn{0%{transform:translate3d(0,34px,0) scale(.985);opacity:.55}72%{transform:translate3d(0,-2px,0) scale(1)}100%{transform:translate3d(0,0,0) scale(1);opacity:1}}
+@keyframes liniWallpaperChoiceIn{from{opacity:0;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media(prefers-reduced-motion:reduce){#chatScreen .lini-wallpaper-overlay,#chatScreen .lini-wallpaper-panel,#chatScreen .lini-wallpaper-choice{animation:none!important}}
+</style>
