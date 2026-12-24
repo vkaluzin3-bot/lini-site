@@ -993,19 +993,21 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
     setBootStage('Восстанавливаем сессию…');
     authRestoreFallbackTimer=setTimeout(function(){
       if(authStateReceived)return;
-      /* Open the last locally cached account in read-only mode; never replace
-         a slow session restore with the registration screen. The auth listener
-         remains active and will switch to live mode when Firebase responds. */
-      document.documentElement.classList.remove('lini-auth-pending');
-      if(window.liniStartOfflineCache&&window.liniStartOfflineCache()){
+      /* Use cached read-only mode only when the browser actually reports offline.
+         A slow online session restore must not flash a false "no connection" state. */
+      if(!navigator.onLine&&window.liniStartOfflineCache&&window.liniStartOfflineCache()){
+        document.documentElement.classList.remove('lini-auth-pending');
         showApp();
         return;
       }
-      authScreen.style.display='flex';
-      authScreen.classList.remove('hidden');
-      setMode('login');
-      say('Нет связи с сервисом входа. Попробуй подключиться ещё раз.',true);
-    },6000);
+      if(!navigator.onLine){
+        document.documentElement.classList.remove('lini-auth-pending');
+        authScreen.style.display='flex';
+        authScreen.classList.remove('hidden');
+        setMode('login');
+        say('Нет подключения к интернету. Проверь сеть и повтори вход.',true);
+      }
+    },10000);
     liniAuth.onAuthStateChanged(async function(user){
       authStateReceived=true;
       if(authRestoreFallbackTimer)clearTimeout(authRestoreFallbackTimer);
@@ -1623,7 +1625,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function initials(name){return (name||'?').trim().charAt(0).toUpperCase();}
   function safeText(node,text){node.textContent=text==null?'':String(text);}
   function paintAvatar(node,url,name){if(!node)return;if(url&&window.liniApplyAvatar){window.liniApplyAvatar(node,url);}else{node.style.backgroundImage='';node.style.backgroundSize='';safeText(node,initials(name));}}
-  function showIncomingNotice(row,name,message){var note=el('liniIncomingNotice');if(!note){note=document.createElement('button');note.id='liniIncomingNotice';note.type='button';note.style.cssText='position:fixed;z-index:200;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));padding:14px 16px;border:1px solid #53634d;border-radius:17px;background:#202a22;color:#eef2ec;text-align:left;box-shadow:0 12px 35px #0005;font:500 13px/1.4 -apple-system,BlinkMacSystemFont,sans-serif';document.body.appendChild(note);}note.textContent=name+': '+(message||'Новое сообщение');note.onclick=function(){if(row)openRealChat(row.id,row.other,name);note.remove();};note.style.display='block';clearTimeout(chatNoticeTimer);chatNoticeTimer=setTimeout(function(){note.style.display='none';},4200);}
+  /* In-app message banners are disabled; incoming messages remain in the chat list and push notifications are unchanged. */
+  function showIncomingNotice(row,name,message){return;}
   function timeOf(ts){try{return ts&&ts.toDate?ts.toDate().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'сейчас';}catch(e){return 'сейчас';}}
 
   function receiptMillis(value){
@@ -4835,12 +4838,8 @@ input, textarea {
       else await ref.update(field,emoji);
     }catch(err){
       console.error('LINI reaction error:',err);
-      var note=document.getElementById('liniReactionNotice');
-      if(!note){note=document.createElement('div');note.id='liniReactionNotice';note.className='lini-reaction-notice';document.body.appendChild(note);}
-      note.textContent='Не удалось сохранить реакцию: '+((err&&err.code)||'ошибка Firebase');
-      note.classList.add('visible');
-      clearTimeout(note._hideTimer);
-      note._hideTimer=setTimeout(function(){note.classList.remove('visible');},2300);
+      /* Keep the failure in the console without showing an intrusive in-app toast. */
+      console.warn('LINI: reaction was not saved',err&&err.code||err);
     }finally{
       delete locks[lockKey];
     }
