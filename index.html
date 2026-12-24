@@ -2909,7 +2909,6 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       if(!cursorSnap||!cursorSnap.exists)throw new Error('Не удалось найти границу истории. Повтори загрузку.');
       var olderQuery=messageCollectionFor(chatId)
         .orderBy('createdAt','asc')
-        .orderBy(firebase.firestore.FieldPath.documentId(),'asc')
         .endBefore(cursorSnap)
         .limitToLast(50);
       var pageSnap=await olderQuery.get();
