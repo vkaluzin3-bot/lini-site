@@ -964,10 +964,21 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
     window.addEventListener('focus',autoCheckVerification);
     document.addEventListener('visibilitychange',autoCheckVerification);
     var authStateReceived=false;
+    var authRestoreFallbackTimer=null;
     setBootStage('Восстанавливаем сессию…');
-    setTimeout(function(){if(!authStateReceived&&document.documentElement.classList.contains('lini-auth-pending'))setBootStage('Задержка: Firebase не вернул состояние входа.');},12000);
+    authRestoreFallbackTimer=setTimeout(function(){
+      if(authStateReceived)return;
+      /* Never trap the user on the splash screen while Firebase restores auth.
+         Keep the auth listener alive: if the saved session arrives later, its
+         callback will still open the account automatically. */
+      document.documentElement.classList.remove('lini-auth-pending');
+      authScreen.style.display='flex';
+      authScreen.classList.remove('hidden');
+      say('Восстановление сессии задерживается. Можно войти вручную, если аккаунт не откроется сам.',true);
+    },10000);
     liniAuth.onAuthStateChanged(async function(user){
       authStateReceived=true;
+      if(authRestoreFallbackTimer)clearTimeout(authRestoreFallbackTimer);
       document.documentElement.classList.remove('lini-auth-pending');
       if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);if(window.liniShowPushOnboarding)window.liniShowPushOnboarding(user);}
       else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
