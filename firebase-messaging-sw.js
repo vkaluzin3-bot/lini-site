@@ -1,6 +1,6 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v12';
+const LINI_SHELL_CACHE = 'lini-shell-v13';
 const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v1';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
@@ -56,29 +56,25 @@ self.addEventListener('fetch', function(event) {
   var scopeUrl = new URL(self.registration.scope);
   if (url.origin !== scopeUrl.origin || url.pathname.indexOf(scopeUrl.pathname) !== 0) return;
 
-  /* Prefer the latest deployed app shell on every launch. The cached copy is
-     only a fallback when the network is unavailable, not the normal response. */
-  var shellNetworkPromise = fetch(request, { cache: 'no-store' }).then(function(response) {
-    if (response && response.ok) {
-      caches.open(LINI_SHELL_CACHE).then(function(cache) {
-        return cache.put(LINI_SHELL_URL, response.clone());
-      }).catch(function() {});
-    }
-    return response;
-  });
-  event.waitUntil(shellNetworkPromise.then(function() {}).catch(function() {}));
+  /* Cache-first navigation: return the last working app shell immediately.
+     Refresh the cache in the background so weak mobile data never blocks launch. */
   event.respondWith((async function() {
     var cache = await caches.open(LINI_SHELL_CACHE);
     var cached = await cache.match(LINI_SHELL_URL);
+
+    var refresh = fetch(request, { cache: 'no-store' }).then(function(response) {
+      if (response && response.ok) {
+        cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
+      }
+      return response;
+    }).catch(function() { return null; });
+
     if (cached) {
-      var fallbackTimer = new Promise(function(resolve) {
-        setTimeout(function() { resolve(cached); }, 2200);
-      });
-      return Promise.race([shellNetworkPromise, fallbackTimer]).then(function(response) {
-        return response && response.ok ? response : cached;
-      }).catch(function() { return cached; });
+      event.waitUntil(refresh.then(function() {}));
+      return cached;
     }
-    var firstResponse = await shellNetworkPromise;
+
+    var firstResponse = await refresh;
     if (firstResponse) return firstResponse;
     throw new Error('LINI app shell is not available on network or in cache');
   })());
