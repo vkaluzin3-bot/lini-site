@@ -1273,7 +1273,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 (function(){
   var uid=null,activeChatId=null,activeOther=null,messageUnsub=null,chatsUnsub=null,chatStateUnsub=null,activeChatState=null;
   window.liniGetActiveChatId=function(){return activeChatId;};
-  window.liniGetActiveChatState=function(){return activeChatState||{};};
+
   window.liniGetActiveOtherId=function(){return activeOther;};
   window.liniCloseChatState=function(){if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}if(messageUnsub){messageUnsub();messageUnsub=null;}clearHistoryPageListeners();messageBubbleMap=Object.create(null);activeChatState=null;lastMessageReceiptSignature=null;var pin=el('liniPinnedMessage');if(pin)pin.remove();};
   window.liniRetryActiveChat=function(){if(activeChatId&&activeOther){var id=activeChatId,other=activeOther,name=el('chatTitle').textContent||'Диалог';openRealChat(id,other,name,true);}};
