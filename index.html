@@ -2595,12 +2595,16 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       /* Local cache can contain a sparse set of older messages. Never treat
          cached rows as a complete history page: doing so skips messages that
          were not cached. Firestore remains the source of truth for pagination. */
-      var cursorMs=Number(oldest.dataset.createdAtMs)||0;
-      if(!cursorMs)throw new Error('У старого сообщения отсутствует дата. Обнови чат и повтори загрузку.');
+      /* Use the actual Firestore document as the pagination cursor.
+         createdAtMillis is only millisecond precision; converting it back to
+         Date can move a nanosecond timestamp boundary and skip same-ms rows. */
+      var cursorSnap=await messageCollectionFor(chatId).doc(oldest.dataset.messageId).get();
+      if(activeChatId!==chatId)return;
+      if(!cursorSnap.exists)throw new Error('Не удалось найти границу истории. Повтори загрузку.');
       var olderQuery=messageCollectionFor(chatId)
         .orderBy('createdAt','asc')
         .orderBy(firebase.firestore.FieldPath.documentId(),'asc')
-        .endBefore(new Date(cursorMs),oldest.dataset.messageId)
+        .endBefore(cursorSnap)
         .limitToLast(50);
       var pageSnap=await olderQuery.get();
       if(activeChatId!==chatId)return;
