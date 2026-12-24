@@ -2153,14 +2153,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     document.body.appendChild(overlay);
   }
   function renderChats(rows){
-    /* Do not show one-to-one threads created only by opening a profile/chat.
-       A direct conversation becomes visible after its first real message. */
-    rows=(rows||[]).filter(function(r){
-      if(!r||r.isSaved||r.isGroup)return true;
-      var data=r.data||{},lastMessage=String(data.lastMessage||'').trim();
-      var unread=Number((data.unreadCounts||{})[uid]||0);
-      return !!lastMessage||unread>0;
-    });
+    /* Every real conversation must remain visible, including a newly created
+       direct chat whose preview metadata has not reached Firestore yet. */
+    rows=Array.isArray(rows)?rows:[];
     var list=el('chatList');
     var count=el('home').querySelector('.section-count');
     if(count)count.textContent=String(rows.length).padStart(2,'0')+' ДИАЛОГОВ';
