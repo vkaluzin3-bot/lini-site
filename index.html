@@ -4734,35 +4734,6 @@ input, textarea {
       xhr.send(form);
     });
   };
-  window.liniUploadFirebaseMedia=async function(file,filename,mediaKind,onProgress,timeout){
-    var user=window.liniAuth&&window.liniAuth.currentUser,chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId();
-    if(!user||!chatId)throw new Error('Нет активного аккаунта или чата.');
-    if(!file||!file.size)throw new Error('Файл пустой.');
-    if(file.size>20*1024*1024)throw new Error('Файл слишком большой. Максимум 20 МБ.');
-    var token=await user.getIdToken(),name='chat-media/'+user.uid+'/'+chatId+'/'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+'-'+(filename||'media');
-    var bucket='lini-a1bcf.firebasestorage.app';
-    var endpoint='https://firebasestorage.googleapis.com/v0/b/'+bucket+'/o?uploadType=media&name='+encodeURIComponent(name);
-    return new Promise(function(resolve,reject){
-      var xhr=new XMLHttpRequest(),settled=false;
-      function fail(error){if(settled)return;settled=true;reject(error instanceof Error?error:new Error(String(error)));}
-      xhr.open('POST',endpoint,true);xhr.timeout=timeout||120000;
-      xhr.setRequestHeader('Authorization','Firebase '+token);
-      xhr.setRequestHeader('Content-Type',file.type|| (mediaKind==='audio'?'audio/mp4':'video/webm'));
-      xhr.upload.onprogress=function(event){if(onProgress&&event.lengthComputable)onProgress(event.loaded,event.total);};
-      xhr.onload=function(){
-        var data={};try{data=JSON.parse(xhr.responseText||'{}');}catch(e){}
-        if(xhr.status<200||xhr.status>=300){fail(new Error(data.error&&data.error.message||('Firebase Storage ответил ошибкой '+xhr.status+'.')));return;}
-        var downloadToken=data.downloadTokens;
-        if(Array.isArray(downloadToken))downloadToken=downloadToken[0];
-        if(!downloadToken){fail(new Error('Firebase Storage не вернул токен файла.'));return;}
-        settled=true;resolve('https://firebasestorage.googleapis.com/v0/b/'+bucket+'/o/'+encodeURIComponent(name)+'?alt=media&token='+encodeURIComponent(downloadToken));
-      };
-      xhr.onerror=function(){fail(new Error('Не удалось соединиться с Firebase Storage.'));};
-      xhr.ontimeout=function(){fail(new Error('Загрузка файла превысила 2 минуты.'));};
-      xhr.onabort=function(){fail(new Error('Загрузка файла отменена.'));};
-      xhr.send(file);
-    });
-  };
   async function uploadImage(file){
     return window.liniUploadCloudinaryMedia(file,file.name||'lini-photo.jpg','image',null,90000);
   }
@@ -7819,7 +7790,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   }
   async function uploadAudio(blob){
     if(!window.liniUploadFirebaseMedia)throw new Error('Хранилище LINI ещё не загружено.');
-    return window.liniUploadFirebaseMedia(blob,'voice.'+(blob.type.indexOf('mp4')!==-1?'m4a':'webm'),'audio',null,120000);
+    return window.liniUploadCloudinaryMedia(blob,'lini-voice.'+(blob.type.indexOf('mp4')!==-1?'m4a':'webm'),'video',null,120000);
   }
   async function sendBlob(blob,duration){
     var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
@@ -10115,7 +10086,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     panel.querySelector('.lini-video-timer').textContent='00:00 / '+fmt(videoDuration*1000);setRing(0);syncControls();
   }
   function uploadVideo(file){
-    return window.liniUploadFirebaseMedia(file,'circle.'+(file.type.indexOf('mp4')!==-1?'mp4':'webm'),'video',function(loaded,total){
+    return window.liniUploadCloudinaryMedia(file,'lini-circle.'+(file.type.indexOf('mp4')!==-1?'mp4':'webm'),'video',function(loaded,total){
       if(!panel)return;
       var pct=Math.max(0,Math.min(100,Math.round(loaded/total*100)));
       setStatus('ЗАГРУЗКА '+pct+'%');
