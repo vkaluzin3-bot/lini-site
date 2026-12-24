@@ -1273,6 +1273,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 (function(){
   var uid=null,activeChatId=null,activeOther=null,messageUnsub=null,chatsUnsub=null,chatStateUnsub=null,activeChatState=null;
   window.liniGetActiveChatId=function(){return activeChatId;};
+  window.liniGetActiveChatState=function(){return activeChatState||{};};
   window.liniGetActiveOtherId=function(){return activeOther;};
   window.liniCloseChatState=function(){if(chatStateUnsub){chatStateUnsub();chatStateUnsub=null;}if(messageUnsub){messageUnsub();messageUnsub=null;}clearHistoryPageListeners();messageBubbleMap=Object.create(null);activeChatState=null;lastMessageReceiptSignature=null;var pin=el('liniPinnedMessage');if(pin)pin.remove();};
   window.liniRetryActiveChat=function(){if(activeChatId&&activeOther){var id=activeChatId,other=activeOther,name=el('chatTitle').textContent||'Диалог';openRealChat(id,other,name,true);}};
@@ -4733,6 +4734,35 @@ input, textarea {
       xhr.ontimeout=function(){reject(new Error('Загрузка файла превысила лимит времени. Проверь интернет и попробуй снова.'));};
       xhr.onabort=function(){reject(new Error('Загрузка файла была прервана.'));};
       xhr.send(form);
+    });
+  };
+  window.liniUploadFirebaseMedia=async function(file,filename,mediaKind,onProgress,timeout){
+    var user=window.liniAuth&&window.liniAuth.currentUser,chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId();
+    if(!user||!chatId)throw new Error('Нет активного аккаунта или чата.');
+    if(!file||!file.size)throw new Error('Файл пустой.');
+    if(file.size>20*1024*1024)throw new Error('Файл слишком большой. Максимум 20 МБ.');
+    var token=await user.getIdToken(),name='chat-media/'+user.uid+'/'+chatId+'/'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+'-'+(filename||'media');
+    var bucket='lini-a1bcf.firebasestorage.app';
+    var endpoint='https://firebasestorage.googleapis.com/v0/b/'+bucket+'/o?uploadType=media&name='+encodeURIComponent(name);
+    return new Promise(function(resolve,reject){
+      var xhr=new XMLHttpRequest(),settled=false;
+      function fail(error){if(settled)return;settled=true;reject(error instanceof Error?error:new Error(String(error)));}
+      xhr.open('POST',endpoint,true);xhr.timeout=timeout||120000;
+      xhr.setRequestHeader('Authorization','Firebase '+token);
+      xhr.setRequestHeader('Content-Type',file.type|| (mediaKind==='audio'?'audio/mp4':'video/webm'));
+      xhr.upload.onprogress=function(event){if(onProgress&&event.lengthComputable)onProgress(event.loaded,event.total);};
+      xhr.onload=function(){
+        var data={};try{data=JSON.parse(xhr.responseText||'{}');}catch(e){}
+        if(xhr.status<200||xhr.status>=300){fail(new Error(data.error&&data.error.message||('Firebase Storage ответил ошибкой '+xhr.status+'.')));return;}
+        var downloadToken=data.downloadTokens;
+        if(Array.isArray(downloadToken))downloadToken=downloadToken[0];
+        if(!downloadToken){fail(new Error('Firebase Storage не вернул токен файла.'));return;}
+        settled=true;resolve('https://firebasestorage.googleapis.com/v0/b/'+bucket+'/o/'+encodeURIComponent(name)+'?alt=media&token='+encodeURIComponent(downloadToken));
+      };
+      xhr.onerror=function(){fail(new Error('Не удалось соединиться с Firebase Storage.'));};
+      xhr.ontimeout=function(){fail(new Error('Загрузка файла превысила 2 минуты.'));};
+      xhr.onabort=function(){fail(new Error('Загрузка файла отменена.'));};
+      xhr.send(file);
     });
   };
   async function uploadImage(file){
