@@ -2266,7 +2266,35 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(rule==='mutual')return !!contactIds[targetUid];
     return false;
   }
-  async function createOrOpenChat(other,name){try{var cached=chatRows.find(function(c){return c.other===other&&(c.data.participants||[]).length===2;});if(cached){closeNewChat();openRealChat(cached.id,other,name);return;}var allowed=await liniPrivacyAllowsIncoming(other,'sendMessages');if(!allowed){var target=(await db.collection('users').doc(other).get()).data()||{},mode=((target.privacy||{}).sendMessages)||'everyone';liniShowGroupNotice('Нельзя начать переписку',mode==='mutual'?'Этому человеку могут писать только взаимные контакты. Сначала добавьте друг друга в контакты.':mode==='contacts'?'Этому человеку могут писать только пользователи из его контактов.':'Этот человек ограничил входящие сообщения.',false);return;}var existing=await db.collection('chats').where('participants','array-contains',uid).get();var match=existing.docs.find(function(d){var data=d.data(),p=data.participants||[];return !data.isGroup&&p.includes(other)&&p.length===2;});var id;if(match)id=match.id;else{var ref=await db.collection('chats').add({participants:[uid,other],createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),lastMessage:'',lastMessageAt:firebase.firestore.FieldValue.serverTimestamp()});id=ref.id;}closeNewChat();openRealChat(id,other,name);}catch(e){if(e&&e.code==='permission-denied'){liniShowGroupNotice('Нельзя начать переписку','Этому человеку могут писать только взаимные контакты. Сначала добавьте друг друга в контакты.',false);}else{liniShowGroupNotice('Не удалось открыть диалог',e.message||'Проверь подключение и повтори попытку.',true);}}}
+  var directChatOpenPromises=Object.create(null);
+  async function createOrOpenChat(other,name){
+    if(!other||other===uid||!uid||!db){liniShowGroupNotice('Не удалось открыть диалог','Аккаунт ещё подключается. Подожди немного и повтори.',true);return;}
+    if(directChatOpenPromises[other])return directChatOpenPromises[other];
+    directChatOpenPromises[other]=(async function(){
+      try{
+        var cached=chatRows.find(function(c){var p=c.data&&c.data.participants||[];return c.other===other&&!c.isGroup&&p.length===2;});
+        if(cached){var cachedSnap=await db.collection('chats').doc(cached.id).get();if(cachedSnap.exists&&(cachedSnap.data().participants||[]).indexOf(uid)!==-1){closeNewChat();openRealChat(cached.id,other,name);return;}}
+        var targetSnap=await db.collection('users').doc(other).get();
+        if(!targetSnap.exists)throw new Error('Пользователь больше не найден.');
+        var target=targetSnap.data()||{},privacy=target.privacy||{},mode=privacy.sendMessages||'everyone';
+        var blockedByMe=await db.collection('users').doc(uid).collection('blockedUsers').doc(other).get().then(function(x){return x.exists;});
+        var blockedMe=await db.collection('users').doc(other).collection('blockedUsers').doc(uid).get().then(function(x){return x.exists;}).catch(function(){return false;});
+        if(blockedByMe||blockedMe){liniShowGroupNotice('Нельзя начать переписку',blockedByMe?'Сначала разблокируй этого пользователя.':'Этот пользователь ограничил взаимодействие с тобой.',false);return;}
+        var targetHasMe=await db.collection('users').doc(other).collection('contacts').doc(uid).get().then(function(x){return x.exists;});
+        var mutual=!!contactIds[other]&&targetHasMe;
+        if(mode==='contacts'&&!targetHasMe){liniShowGroupNotice('Нельзя начать переписку','Этому человеку могут писать только пользователи из его контактов.',false);return;}
+        if(mode==='mutual'&&!mutual){liniShowGroupNotice('Нельзя начать переписку','Для начала переписки вы должны добавить друг друга в контакты.',false);return;}
+        var existing=await db.collection('chats').where('participants','array-contains',uid).get();
+        var match=existing.docs.find(function(d){var data=d.data()||{},p=data.participants||[];return !data.isGroup&&!data.isSaved&&p.length===2&&p.indexOf(uid)!==-1&&p.indexOf(other)!==-1;});
+        var id;
+        if(match)id=match.id;
+        else{var now=firebase.firestore.FieldValue.serverTimestamp(),ref=db.collection('chats').doc();await ref.set({participants:[uid,other],isGroup:false,isSaved:false,createdAt:now,updatedAt:now,lastMessage:'',lastMessageAt:now});id=ref.id;}
+        closeNewChat();openRealChat(id,other,name||target.displayName||target.username||'Пользователь');
+      }catch(e){console.error('LINI direct chat open failed:',e);var message=e&&e.code==='permission-denied'?'Firebase отклонил создание диалога. Проверь ограничения приватности и блокировки у обоих пользователей.':(e.message||'Проверь подключение и повтори попытку.');liniShowGroupNotice('Не удалось открыть диалог',message,true);}
+      finally{delete directChatOpenPromises[other];}
+    })();
+    return directChatOpenPromises[other];
+  }
   window.liniBuildUnreadCountsPatch=function(participants,senderId){var patch={};(participants||[]).forEach(function(id){if(id&&id!==senderId)patch['unreadCounts.'+id]=firebase.firestore.FieldValue.increment(1);});return patch;};
   window.liniActiveChatIsGroup=function(){var row=chatRows.find(function(r){return r.id===activeChatId;});return !!((activeChatState&&activeChatState.isGroup)||(row&&row.isGroup));};
   window.liniOpenChatHeaderMenu=function(event){if(event){event.preventDefault();event.stopPropagation();}if(!activeChatId)return;window.liniShowChatOptions&&window.liniShowChatOptions();};
@@ -3288,47 +3316,13 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     liniEnablePersonSheetSwipe(overlay);
   };
   function liniEnablePersonSheetSwipe(overlay){
-    var panel=overlay.querySelector('.lini-dialog');
-    var handle=overlay.querySelector('.lini-dialog-grabber');
+    var panel=overlay.querySelector('.lini-dialog'),handle=overlay.querySelector('.lini-dialog-grabber'),head=overlay.querySelector('.lini-person-head');
     if(!panel||!handle)return;
-    var startY=0,lastY=0,dragging=false,pointerId=null;
-    function down(e){
-      if(e.pointerType==='mouse'&&e.button!==0)return;
-      startY=lastY=e.clientY;dragging=true;pointerId=e.pointerId;
-      panel.style.transition='none';
-      try{handle.setPointerCapture(pointerId);}catch(err){}
-      e.preventDefault();
-    }
-    function move(e){
-      if(!dragging||e.pointerId!==pointerId)return;
-      lastY=e.clientY;
-      var dy=Math.max(0,lastY-startY);
-      panel.style.transform='translate3d(0,'+dy+'px,0)';
-      e.preventDefault();
-    }
-    function finish(e){
-      if(!dragging||e.pointerId!==pointerId)return;
-      dragging=false;pointerId=null;
-      var dy=lastY-startY;
-      panel.style.transition='transform .22s ease';
-      if(dy>75){
-        panel.style.transform='translate3d(0,120%,0)';
-        overlay.style.transition='opacity .18s ease';
-        overlay.style.opacity='0';
-        setTimeout(function(){overlay.remove();},180);
-      }else{
-        panel.style.transform='';
-        setTimeout(function(){panel.style.transition='';},230);
-      }
-    }
-    handle.style.touchAction='none';
-    handle.style.minHeight='30px';
-    handle.style.padding='10px 0';
-    handle.style.boxSizing='content-box';
-    handle.addEventListener('pointerdown',down);
-    handle.addEventListener('pointermove',move);
-    handle.addEventListener('pointerup',finish);
-    handle.addEventListener('pointercancel',finish);
+    var startY=0,startX=0,lastY=0,dragging=false,armed=false;
+    function start(e){if(!e.touches||e.touches.length!==1)return;var t=e.touches[0];startY=lastY=t.clientY;startX=t.clientX;dragging=true;armed=false;panel.style.transition='none';}
+    function move(e){if(!dragging||!e.touches||e.touches.length!==1)return;var t=e.touches[0],dy=t.clientY-startY,dx=t.clientX-startX;if(dy<0||Math.abs(dx)>Math.abs(dy)*1.15)return;if(dy>7)armed=true;if(!armed)return;lastY=t.clientY;panel.style.transform='translate3d(0,'+Math.max(0,dy)+'px,0)';if(e.cancelable)e.preventDefault();}
+    function finish(){if(!dragging)return;dragging=false;var distance=armed?Math.max(0,lastY-startY):0;panel.style.transition='transform .22s ease';if(distance>85){panel.style.transform='translate3d(0,120%,0)';overlay.style.transition='opacity .18s ease';overlay.style.opacity='0';setTimeout(function(){overlay.remove();},180);}else{panel.style.transform='';setTimeout(function(){panel.style.transition='';},230);}armed=false;}
+    [handle,head].filter(Boolean).forEach(function(zone){zone.style.touchAction='pan-y';zone.addEventListener('touchstart',start,{passive:true});zone.addEventListener('touchmove',move,{passive:false});zone.addEventListener('touchend',finish,{passive:true});zone.addEventListener('touchcancel',finish,{passive:true});});
   }
   window.liniShowCurrentPersonProfile=function(){
     if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||'',avatarUrl:d.avatarUrl||d.avatarKey||'',role:d.role||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
