@@ -854,7 +854,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       if(!firebase.apps.length)firebase.initializeApp(config);
       window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
       // Prefer adaptive long polling on mobile networks that interrupt Firestore streams.
-      try{window.liniDb.settings({experimentalAutoDetectLongPolling:true});}catch(firestoreSettingsError){console.warn('LINI Firestore transport settings:',firestoreSettingsError);}
+      try{window.liniDb.settings({experimentalForceLongPolling:true});}catch(firestoreSettingsError){console.warn('LINI Firestore transport settings:',firestoreSettingsError);}
       // Keep the signed-in session across Safari/PWA launches and page reloads.
       try{window.liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);});}catch(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);}
       // LINI maintains its own lightweight localStorage cache for chats/messages.
