@@ -1627,6 +1627,35 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function paintAvatar(node,url,name){if(!node)return;if(url&&window.liniApplyAvatar){window.liniApplyAvatar(node,url);}else{node.style.backgroundImage='';node.style.backgroundSize='';safeText(node,initials(name));}}
   /* In-app message banners are disabled; incoming messages remain in the chat list and push notifications are unchanged. */
   function showIncomingNotice(row,name,message){return;}
+  /* Show network state only after a short outage, so brief mobile-network handoffs do not flash an error. */
+  (function(){
+    var offlineTimer=null,hideTimer=null,wasOfflineShown=false;
+    function networkPill(message){
+      var pill=document.getElementById('liniNetworkStatus');
+      if(!pill){
+        pill=document.createElement('div');pill.id='liniNetworkStatus';
+        pill.style.cssText='position:fixed;z-index:10030;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(-6px);padding:9px 14px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:18px;background:var(--surface,#252825);color:var(--ink,#fff);font:600 11px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.16);opacity:0;transition:opacity .18s ease,transform .18s ease;pointer-events:none;white-space:nowrap';
+        document.body.appendChild(pill);
+      }
+      pill.textContent=message;pill.style.opacity='1';pill.style.transform='translateX(-50%) translateY(0)';
+      clearTimeout(hideTimer);
+      if(message==='Подключение восстановлено'){
+        hideTimer=setTimeout(function(){pill.style.opacity='0';pill.style.transform='translateX(-50%) translateY(-6px)';},1900);
+      }
+    }
+    function scheduleOffline(){
+      clearTimeout(offlineTimer);
+      offlineTimer=setTimeout(function(){
+        if(!navigator.onLine){wasOfflineShown=true;networkPill('Нет подключения к интернету');}
+      },1800);
+    }
+    window.addEventListener('offline',scheduleOffline);
+    window.addEventListener('online',function(){
+      clearTimeout(offlineTimer);
+      if(wasOfflineShown){wasOfflineShown=false;networkPill('Подключение восстановлено');}
+    });
+    if(!navigator.onLine)scheduleOffline();
+  })();
   function timeOf(ts){try{return ts&&ts.toDate?ts.toDate().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'сейчас';}catch(e){return 'сейчас';}}
 
   function receiptMillis(value){
@@ -1683,13 +1712,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     liniRestoreLocalData();
     paintRows();
     if(!chatRows.length)return false;
-    var banner=document.getElementById('liniOfflineBanner');
-    if(!banner){
-      banner=document.createElement('div');banner.id='liniOfflineBanner';
-      banner.textContent='Нет подключения · показаны сохранённые сообщения';
-      banner.style.cssText='position:fixed;z-index:10020;top:calc(env(safe-area-inset-top) + 7px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:9px 14px;border-radius:20px;background:rgba(28,31,29,.9);color:#fff;font:600 11px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-shadow:0 5px 20px rgba(0,0,0,.18);pointer-events:none;';
-      document.body.appendChild(banner);
-    }
+    /* Network state is shown by the shared, delayed network indicator. */
     return true;
   };
   var groupInvitesUnsub=null,seenGroupInvitePrompts=Object.create(null);
