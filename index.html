@@ -853,6 +853,8 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       setBootStage('Firebase загружен. Проверяем авторизацию…');
       if(!firebase.apps.length)firebase.initializeApp(config);
       window.liniAuth=firebase.auth();window.liniDb=firebase.firestore();
+      // Prefer adaptive long polling on mobile networks that interrupt Firestore streams.
+      try{window.liniDb.settings({experimentalAutoDetectLongPolling:true});}catch(firestoreSettingsError){console.warn('LINI Firestore transport settings:',firestoreSettingsError);}
       // Keep the signed-in session across Safari/PWA launches and page reloads.
       try{window.liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);});}catch(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);}
       // LINI maintains its own lightweight localStorage cache for chats/messages.
@@ -1207,7 +1209,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
    <input type="file" id="photoPicker" accept="image/*,video/*" multiple hidden onchange="sendMedia(this)">
    <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()"><svg class="lini-attach-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
    <input id="messageInput" placeholder="Сообщение..." oninput="window.liniSyncComposer&&window.liniSyncComposer()" onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
-   <button class="send" type="button" onclick="sendMessage()" onpointerdown="this.dataset.keepFocus='1';event.preventDefault()">↗</button>
+   <button class="send" type="button" onclick="sendMessage()" onpointerdown="if(event.pointerType==='mouse'){this.dataset.keepFocus='1';event.preventDefault()}">↗</button>
    <button class="voice-record" id="voiceRecordButton" type="button" aria-label="Записать голосовое сообщение" aria-pressed="false" onclick="window.liniToggleVoiceRecording&&window.liniToggleVoiceRecording()"><svg class="voice-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"></path></svg></button>
    <button class="video-record" id="videoRecordButton" type="button" aria-label="Записать кружок" aria-pressed="false" onclick="window.liniToggleVideoRecording&&window.liniToggleVideoRecording()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"></rect><path d="m16 10 5-3v10l-5-3z"></path></svg></button>
   </div>
@@ -3147,15 +3149,50 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
   };
   window.sendMessage=async function(){
     var input=el('messageInput'),text=input.value.trim(),pending=window.liniPendingVideoFile;
+    var sendButton=document.querySelector('#chatScreen .send');
+    if(window.__liniSendingMessage)return;
     if(pending&&activeChatId&&uid){
-      var sendButton=document.querySelector('#chatScreen .send');if(sendButton)sendButton.disabled=true;
+      window.__liniSendingMessage=true;
+      if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
       try{await window.liniSendVideoFile(pending.file,pending.trim,text);input.value='';window.liniClearPendingVideo();if(window.liniSyncComposer)window.liniSyncComposer();input.focus({preventScroll:true});}
-      catch(e){alert('Не удалось отправить видео: '+e.message);}
-      finally{if(sendButton)sendButton.disabled=false;}
+      catch(e){alert('Не удалось отправить видео: '+(e.message||'Проверь подключение.'));}
+      finally{window.__liniSendingMessage=false;if(sendButton){sendButton.disabled=false;sendButton.textContent='↗';}}
       return;
     }
-    if(!text||!activeChatId||!uid)return;var sentChatId=activeChatId;stopTyping(sentChatId,true);var isSaved=sentChatId===SAVED_CHAT_ID,chatRef=isSaved?null:db.collection('chats').doc(sentChatId),messageRef=messageCollectionFor(sentChatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch(),payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};batch.set(messageRef,payload);if(!isSaved){var chatPatch={lastMessage:text,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};chatPatch['typing.'+uid]=false;chatPatch['typingAt.'+uid]=now;var activeMembers=(activeChatState&&activeChatState.participants)||((chatRows.find(function(r){return r.id===sentChatId;})||{}).data||{}).participants||[];Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(activeMembers,uid):{});batch.update(chatRef,chatPatch);}input.value='';if(window.liniSyncComposer)window.liniSyncComposer();if(replySnapshot){pendingReply=null;replyPreview();}input.focus({preventScroll:true});batch.commit().then(function(){if(!isSaved)window.liniNotifyPush(messageRef.id,sentChatId);if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();}).catch(function(e){if(!input.value)input.value=text;if(window.liniSyncComposer)window.liniSyncComposer();if(replySnapshot&&!pendingReply){pendingReply=replySnapshot;replyPreview();}alert('Сообщение не сохранено: '+e.message);});
-  }
+    if(!text)return;
+    if(!activeChatId||!uid||!db||window.liniOfflineMode){alert('Чат ещё не подключён к серверу. Подожди восстановления соединения и повтори отправку.');return;}
+    var sentChatId=activeChatId,isSaved=sentChatId===SAVED_CHAT_ID;
+    window.__liniSendingMessage=true;
+    if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
+    try{
+      stopTyping(sentChatId,true);
+      var chatRef=isSaved?null:db.collection('chats').doc(sentChatId),messageRef=messageCollectionFor(sentChatId).doc();
+      var now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
+      var payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;
+      if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};
+      batch.set(messageRef,payload);
+      if(!isSaved){
+        var chatPatch={lastMessage:text,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
+        chatPatch['typing.'+uid]=false;chatPatch['typingAt.'+uid]=now;
+        var activeMembers=(activeChatState&&activeChatState.participants)||((chatRows.find(function(r){return r.id===sentChatId;})||{}).data||{}).participants||[];
+        Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(activeMembers,uid):{});
+        batch.update(chatRef,chatPatch);
+      }
+      await batch.commit();
+      if(input.value.trim()===text)input.value='';
+      if(window.liniSyncComposer)window.liniSyncComposer();
+      if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
+      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,sentChatId);
+      if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+      input.focus({preventScroll:true});
+    }catch(e){
+      console.error('LINI message send failed:',e);
+      alert('Сообщение не отправлено: '+(e&&e.message?e.message:'нет ответа от сервера')+'. Текст остался в поле, повтори отправку после восстановления связи.');
+    }finally{
+      window.__liniSendingMessage=false;
+      if(sendButton){sendButton.disabled=false;sendButton.textContent='↗';}
+    }
+  };
   window.sendPhoto=function(picker){alert('Отправка фотографий подключается отдельно. Сейчас работают текстовые сообщения.');picker.value='';};
   var selectedPerson=null;
   window.liniOpenPersonProfile=function(person){
@@ -9392,7 +9429,9 @@ window.liniSendVideoFile=async function(file,trim,caption){
     if(!hadController)return;
     if(window.__liniPwaReloading)return;
     window.__liniPwaReloading=true;
-    window.location.reload();
+    var notice=document.getElementById('liniUpdateNotice');
+    if(!notice){notice=document.createElement('div');notice.id='liniUpdateNotice';notice.textContent='Обновляем LINI…';notice.style.cssText='position:fixed;z-index:100500;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:18px;background:#202820;color:#f5f7f1;font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.22);white-space:nowrap';document.body.appendChild(notice);}
+    setTimeout(function(){window.location.reload();},650);
   });
   function registerLiniWorker(){
     navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./',updateViaCache:'none'})
