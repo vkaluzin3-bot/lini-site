@@ -2267,8 +2267,20 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(directChatOpenPromises[other])return directChatOpenPromises[other];
     directChatOpenPromises[other]=(async function(){
       try{
-        var cached=chatRows.find(function(c){var p=c.data&&c.data.participants||[];return c.other===other&&!c.isGroup&&p.length===2;});
-        if(cached){var cachedSnap=await db.collection('chats').doc(cached.id).get();if(cachedSnap.exists&&(cachedSnap.data().participants||[]).indexOf(uid)!==-1){closeNewChat();openRealChat(cached.id,other,name);return;}}
+        /* Never trust a cached peer label alone: verify the exact two
+           participant IDs against the server before reusing a direct chat. */
+        var cached=chatRows.find(function(c){
+          var p=c.data&&c.data.participants||[];
+          return !c.isGroup&&!c.isSaved&&p.length===2&&p.indexOf(uid)!==-1&&p.indexOf(other)!==-1;
+        });
+        if(cached){
+          var cachedSnap=await db.collection('chats').doc(cached.id).get();
+          var cachedData=cachedSnap.exists?cachedSnap.data()||{}:{};
+          var cachedMembers=cachedData.participants||[];
+          if(cachedSnap.exists&&cachedData.isGroup!==true&&cachedData.isSaved!==true&&cachedMembers.length===2&&cachedMembers.indexOf(uid)!==-1&&cachedMembers.indexOf(other)!==-1){
+            closeNewChat();openRealChat(cached.id,other,name);return;
+          }
+        }
         var targetSnap=await db.collection('users').doc(other).get();
         if(!targetSnap.exists)throw new Error('Пользователь больше не найден.');
         var target=targetSnap.data()||{},privacy=target.privacy||{},mode=privacy.sendMessages||'everyone';
@@ -2280,7 +2292,19 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         if(mode==='contacts'&&!targetHasMe){liniShowGroupNotice('Нельзя начать переписку','Этому человеку могут писать только пользователи из его контактов.',false);return;}
         if(mode==='mutual'&&!mutual){liniShowGroupNotice('Нельзя начать переписку','Для начала переписки вы должны добавить друг друга в контакты.',false);return;}
         var existing=await db.collection('chats').where('participants','array-contains',uid).get();
-        var match=existing.docs.find(function(d){var data=d.data()||{},p=data.participants||[];return !data.isGroup&&!data.isSaved&&p.length===2&&p.indexOf(uid)!==-1&&p.indexOf(other)!==-1;});
+        var matches=existing.docs.filter(function(d){
+          var data=d.data()||{},p=data.participants||[];
+          return data.isGroup!==true&&data.isSaved!==true&&p.length===2&&p.indexOf(uid)!==-1&&p.indexOf(other)!==-1;
+        });
+        /* If old duplicate threads exist, reuse the most recently active exact
+           match instead of whichever document Firestore happens to return first. */
+        matches.sort(function(a,b){
+          var ad=a.data()||{},bd=b.data()||{};
+          var at=ad.updatedAt&&ad.updatedAt.toMillis?ad.updatedAt.toMillis():0;
+          var bt=bd.updatedAt&&bd.updatedAt.toMillis?bd.updatedAt.toMillis():0;
+          return bt-at;
+        });
+        var match=matches[0];
         var id;
         if(match)id=match.id;
         else{var now=firebase.firestore.FieldValue.serverTimestamp(),ref=db.collection('chats').doc();await ref.set({participants:[uid,other],isGroup:false,isSaved:false,createdAt:now,updatedAt:now,lastMessage:'',lastMessageAt:now});id=ref.id;}
