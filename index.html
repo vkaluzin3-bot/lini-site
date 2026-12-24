@@ -7789,7 +7789,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
     updateWave(0,readAmplitude());
   }
   async function uploadAudio(blob){
-    if(!window.liniUploadFirebaseMedia)throw new Error('Хранилище LINI ещё не загружено.');
+    if(typeof window.liniUploadCloudinaryMedia!=='function')throw new Error('Сервис отправки голосовых пока недоступен.');
     return window.liniUploadCloudinaryMedia(blob,'lini-voice.'+(blob.type.indexOf('mp4')!==-1?'m4a':'webm'),'video',null,120000);
   }
   async function sendBlob(blob,duration){
