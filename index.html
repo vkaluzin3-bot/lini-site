@@ -5299,6 +5299,12 @@ body.lini-theme-teal .message-status.is-read{color:#65e4d4!important}
     if(!window.liniActiveChatId)return;
     var ui=overlay('Обои этого чата'),choices=[['default','Стандартные'],['soft','Мягкий свет'],['night','Ночной графит'],['aurora','Северное сияние'],['sunset','Тёплый закат'],['ocean','Глубокий океан']];
     ui.wrap.classList.add('lini-wallpaper-overlay');ui.panel.classList.add('lini-wallpaper-panel');
+    /* Keep wallpaper-sheet gestures isolated from the chat's edge-swipe
+       navigation. Otherwise a touch that starts on this overlay can leave
+       the parent chat gesture handler in a half-started state after dismissal. */
+    ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointermove','pointerup','pointercancel'].forEach(function(type){
+      ui.wrap.addEventListener(type,function(event){event.stopPropagation();},{passive:type==='touchstart'||type==='touchend'||type==='touchcancel'});
+    });
     var grabber=document.createElement('div');grabber.className='lini-wallpaper-grabber';grabber.setAttribute('aria-hidden','true');
     ui.panel.insertBefore(grabber,ui.panel.firstChild);
     var startY=0,lastY=0,dragging=false;
