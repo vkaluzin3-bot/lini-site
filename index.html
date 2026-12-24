@@ -2592,14 +2592,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(!oldest){button.textContent='Сообщений пока нет';return;}
     olderMessagesLoading=true;button.disabled=true;button.textContent='Загружаем…';
     try{
-      var cached=readChatMessageCache(chatId).filter(function(row){return messageKeyIsBefore(row,oldest);});
-      cached=cached.slice(-50);
-      if(cached.length){
-        insertOlderMessageDocs(chatId,makeCachedMessageSnapshot(cached).docs);
-        button.textContent='Предыдущие сообщения';button.disabled=false;
-        olderMessagesLoading=false;
-        return;
-      }
+      /* Local cache can contain a sparse set of older messages. Never treat
+         cached rows as a complete history page: doing so skips messages that
+         were not cached. Firestore remains the source of truth for pagination. */
       var cursorMs=Number(oldest.dataset.createdAtMs)||0;
       if(!cursorMs)throw new Error('У старого сообщения отсутствует дата. Обнови чат и повтори загрузку.');
       var olderQuery=messageCollectionFor(chatId)
