@@ -1747,7 +1747,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
 
   function start(user){if(!window.liniDb||!user)return;window.liniOfflineMode=false;var offlineBanner=document.getElementById('liniOfflineBanner');if(offlineBanner)offlineBanner.remove();var nextUid=user.uid;try{localStorage.setItem('lini-last-account-uid-v1',user.uid);}catch(e){}if(uid&&uid!==nextUid){if(myProfileUnsub){myProfileUnsub();myProfileUnsub=null;}if(chatsUnsub){chatsUnsub();chatsUnsub=null;}if(hiddenUnsub){hiddenUnsub();hiddenUnsub=null;}if(contactsUnsub){contactsUnsub();contactsUnsub=null;}if(groupInvitesUnsub){groupInvitesUnsub();groupInvitesUnsub=null;}seenGroupInvitePrompts=Object.create(null);Object.keys(profileUnsubs).forEach(function(id){profileUnsubs[id]();delete profileUnsubs[id];});Object.keys(contactProfileUnsubs).forEach(function(id){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];});profileCache=Object.create(null);contactProfileCache=Object.create(null);profileServerConfirmed=Object.create(null);chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);activeChatId=null;activeOther=null;window.liniActiveChatId=null;}db=window.liniDb;auth=window.liniAuth;uid=nextUid;SAVED_CHAT_ID='__lini_saved__'+uid;savedChatEnsurePromise=null;liniRestoreLocalData();restoreCachedCurrentProfile();var begin=function(){if(uid!==nextUid)return;if(chatsUnsub&&hiddenUnsub&&contactsUnsub&&myProfileUnsub&&groupInvitesUnsub)return;loadProfile();watchChats();watchContacts();watchGroupInvites();ensureSavedChatDocument().catch(function(e){console.warn('Saved chat initialization:',e);});};begin();startPresence();startBackendHealthCheck();}
-  var backendReconnectTimer=null,backendHealthTimer=null,backendReconnectDelay=1500,backendReconnectNeeded=false,backendReconnectBusy=false;
+  var backendReconnectTimer=null,backendHealthTimer=null,backendHealthWarmupTimer=null,backendReconnectDelay=1500,backendReconnectNeeded=false,backendReconnectBusy=false;
   function requestBackendReconnect(reason,immediate){
     if(!uid||!db||window.liniOfflineMode)return;
     backendReconnectNeeded=true;
@@ -1777,14 +1777,19 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
   window.liniReconnectBackend=function(){requestBackendReconnect('manual-or-network',true);};
 function startBackendHealthCheck(){
-    if(backendHealthTimer)clearInterval(backendHealthTimer);
+    if(backendHealthTimer){clearInterval(backendHealthTimer);backendHealthTimer=null;}
+    if(backendHealthWarmupTimer){clearTimeout(backendHealthWarmupTimer);backendHealthWarmupTimer=null;}
+    if(backendHealthWarmupTimer){clearTimeout(backendHealthWarmupTimer);backendHealthWarmupTimer=null;}
     function check(){
-      if(!uid||!db||window.liniOfflineMode||document.visibilityState==='hidden'||navigator.onLine===false)return;
+      backendHealthWarmupTimer=null;
+      /* A healthy Firestore session is already monitored by live listeners.
+         Probe the server only while a listener has reported a connection failure. */
+      if(!uid||!db||!backendReconnectNeeded||window.liniOfflineMode||document.visibilityState==='hidden'||navigator.onLine===false)return;
       db.collection('users').doc(uid).get({source:'server'}).then(function(){
         if(backendReconnectNeeded)requestBackendReconnect('health-recovered',true);
       }).catch(function(error){requestBackendReconnect('health-check',false);});
     }
-    setTimeout(check,5000);
+    backendHealthWarmupTimer=setTimeout(check,5000);
     backendHealthTimer=setInterval(check,20000);
   }
   window.addEventListener('online',function(){requestBackendReconnect('online-event',true);});
