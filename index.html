@@ -1801,6 +1801,7 @@ function startBackendHealthCheck(){
     cancelScheduledPresenceOffline();
     if(backendReconnectTimer){clearTimeout(backendReconnectTimer);backendReconnectTimer=null;}
     if(backendHealthTimer){clearInterval(backendHealthTimer);backendHealthTimer=null;}
+    if(backendHealthWarmupTimer){clearTimeout(backendHealthWarmupTimer);backendHealthWarmupTimer=null;}
     
     if(chatLoadRetryTimer){clearTimeout(chatLoadRetryTimer);chatLoadRetryTimer=null;}
     if(chatNoticeTimer){clearTimeout(chatNoticeTimer);chatNoticeTimer=null;}
