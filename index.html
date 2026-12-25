@@ -1802,6 +1802,7 @@ function startBackendHealthCheck(){
   window.liniStartBackend=start;
   window.liniStopBackend=function(){
     /* Stop every account-scoped listener and timer before showing the sign-in screen. */
+    flushChatMessageCacheWrites();
     backendReconnectGeneration++;backendReconnectBusy=false;backendReconnectNeeded=false;backendReconnectDelay=1500;
     pausePresenceTimers();
     cancelScheduledPresenceOffline();
@@ -1853,7 +1854,6 @@ function startBackendHealthCheck(){
     uid=cachedUid;SAVED_CHAT_ID='__lini_saved__'+uid;
     db=null;auth=null;
     liniRestoreLocalData();
-    paintRows();
     if(!chatRows.length)return false;
     /* Network state is shown by the shared, delayed network indicator. */
     return true;
@@ -2179,6 +2179,7 @@ function startBackendHealthCheck(){
       var next=Object.create(null);snap.forEach(function(d){next[d.id]=true;});contactIds=next;liniSaveLocalData();
       Object.keys(contactProfileUnsubs).forEach(function(id){if(!contactIds[id]){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];delete contactProfileCache[id];if(!profileUnsubs[id]){delete profileServerConfirmed[id];delete profileDataSignatures[id];}}});
       Object.keys(contactIds).forEach(function(id){
+        if(!profileCache[id]&&!contactProfileCache[id]){try{var cachedContactAvatar=localStorage.getItem('lini-peer-avatar-v1:'+id);if(cachedContactAvatar){contactProfileCache[id]={avatarUrl:cachedContactAvatar};profileCache[id]=contactProfileCache[id];}}catch(e){}}
         // Share one live profile subscription between the chat list and contacts.
         if(profileUnsubs[id]){
           contactProfileCache[id]=profileCache[id]||{};
@@ -2831,6 +2832,19 @@ function startBackendHealthCheck(){
   };
 
   function chatMessageCacheKey(chatId){return 'lini-message-cache-v1:'+uid+':'+chatId;}
+  var chatMessageCachePending=Object.create(null),chatMessageCacheWriteTimer=null;
+  function flushChatMessageCacheWrites(){
+    if(chatMessageCacheWriteTimer){clearTimeout(chatMessageCacheWriteTimer);chatMessageCacheWriteTimer=null;}
+    var keys=Object.keys(chatMessageCachePending);
+    keys.forEach(function(key){try{localStorage.setItem(key,JSON.stringify(chatMessageCachePending[key]));delete chatMessageCachePending[key];}catch(error){console.warn('Message cache could not be saved:',error);}});
+    if(Object.keys(chatMessageCachePending).length&&!chatMessageCacheWriteTimer)chatMessageCacheWriteTimer=setTimeout(flushChatMessageCacheWrites,1500);
+  }
+  function scheduleChatMessageCacheWrite(key,rows){
+    chatMessageCachePending[key]=rows;
+    if(chatMessageCacheWriteTimer)clearTimeout(chatMessageCacheWriteTimer);
+    chatMessageCacheWriteTimer=setTimeout(flushChatMessageCacheWrites,180);
+  }
+  window.addEventListener('pagehide',flushChatMessageCacheWrites);
   function cachedMessageMillis(m){
     var value=m&&m.createdAt;
     if(value&&typeof value.toMillis==='function')return value.toMillis();
@@ -2840,7 +2854,9 @@ function startBackendHealthCheck(){
     return Date.now();
   }
   function readChatMessageCache(chatId){
-    try{var raw=localStorage.getItem(chatMessageCacheKey(chatId));if(!raw)return [];var rows=JSON.parse(raw);return Array.isArray(rows)?rows.filter(function(row){return row&&row.id;}):[];}catch(e){return [];}
+    var key=chatMessageCacheKey(chatId);
+    if(Object.prototype.hasOwnProperty.call(chatMessageCachePending,key))return chatMessageCachePending[key].slice();
+    try{var raw=localStorage.getItem(key);if(!raw)return [];var rows=JSON.parse(raw);return Array.isArray(rows)?rows.filter(function(row){return row&&row.id;}):[];}catch(e){return [];}
   }
 
   function chatMessageCacheRow(doc){
@@ -2860,7 +2876,7 @@ function startBackendHealthCheck(){
     while(rows.length>2000)rows.shift();
     var encoded=JSON.stringify(rows);
     while(encoded.length>1200000&&rows.length>1){rows.shift();encoded=JSON.stringify(rows);}
-    try{localStorage.setItem(chatMessageCacheKey(chatId),encoded);}catch(e){console.warn('Message cache could not be saved:',e);}
+    scheduleChatMessageCacheWrite(chatMessageCacheKey(chatId),rows);
     return rows;
   }
   function saveChatMessageCache(chatId,docs,fromCache){
@@ -4846,6 +4862,9 @@ input, textarea {
   window.liniApplyAvatar=function(element,url){
     if(!element||!url)return;
     url=String(url);
+    if(element.dataset.liniAvatarUrl===url&&element.style.backgroundImage)return;
+    var previousObjectUrl=element.dataset.liniAvatarObjectUrl;
+    if(previousObjectUrl){try{URL.revokeObjectURL(previousObjectUrl);}catch(e){}delete element.dataset.liniAvatarObjectUrl;}
     element.dataset.liniAvatarUrl=url;
     element.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';
     element.style.backgroundSize='cover';
