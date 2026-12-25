@@ -3290,7 +3290,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
         var activeMembers=(activeChatState&&activeChatState.participants)||((chatRows.find(function(r){return r.id===sentChatId;})||{}).data||{}).participants||[];
         Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(activeMembers,uid):{});
       }
-      var messageBatch=db.batch();messageBatch.set(messageRef,payload);await messageBatch.commit();
+      await messageRef.set(payload);
       if(!isSaved){
         // Message persistence must not depend on the chat preview/unread counter update.
         db.collection('chats').doc(sentChatId).update(chatPatch).catch(function(metaError){console.warn('LINI chat preview update failed after message save:',metaError);});
@@ -10136,7 +10136,7 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
-      var circleBatch=db.batch();circleBatch.set(ref,{senderId:senderId,type:'circle',isVideoNote:true,videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/webm',createdAt:now});await circleBatch.commit();
+      await ref.set({senderId:senderId,type:'circle',isVideoNote:true,videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/webm',createdAt:now});
       if(!isSaved){
         var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
         var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
