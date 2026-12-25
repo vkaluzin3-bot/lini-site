@@ -61,6 +61,12 @@ async function notifyForMessage(messageDoc) {
     if (!recipientSnap.exists) return;
     const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
     const recipient = recipientSnap.data() || {};
+    const activeAt = recipient.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
+      ? recipient.activeChatUpdatedAt.toMillis()
+      : 0;
+    const viewingThisChat = recipient.activeChatId === chatId &&
+      activeAt > 0 && Date.now() - activeAt < 120000;
+    if (viewingThisChat) return;
     const tokens = Array.isArray(recipient.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
     if (recipient.pushEnabled === false || tokens.length === 0) return;
     eligibleRecipients += 1;
