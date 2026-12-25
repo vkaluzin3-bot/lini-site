@@ -49,6 +49,12 @@ exports.notifyNewChatMessage = onDocumentCreated(
       const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
       const recipient = recipientSnap.data() || {};
       if (recipient.pushEnabled === false) return;
+      const activeAt = recipient.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
+        ? recipient.activeChatUpdatedAt.toMillis()
+        : 0;
+      const viewingThisChat = recipient.activeChatId === event.params.chatId &&
+        activeAt > 0 && Date.now() - activeAt < 120000;
+      if (viewingThisChat) return;
       const tokens = Array.isArray(recipient.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
       if (!tokens.length) { logger.info("Recipient has no registered push tokens", { recipientId, pushEnabled: recipient.pushEnabled }); return; }
       const response = await getMessaging().sendEachForMulticast({
