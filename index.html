@@ -2839,8 +2839,8 @@ function startBackendHealthCheck(){
     keys.forEach(function(key){try{localStorage.setItem(key,chatMessageCachePending[key].encoded);delete chatMessageCachePending[key];}catch(error){console.warn('Message cache could not be saved:',error);}});
     if(Object.keys(chatMessageCachePending).length&&!chatMessageCacheWriteTimer)chatMessageCacheWriteTimer=setTimeout(flushChatMessageCacheWrites,1500);
   }
-  function scheduleChatMessageCacheWrite(key,rows){
-    chatMessageCachePending[key]={rows:rows,encoded:JSON.stringify(rows)};
+  function scheduleChatMessageCacheWrite(key,rows,encoded){
+    chatMessageCachePending[key]={rows:rows,encoded:encoded};
     if(chatMessageCacheWriteTimer)clearTimeout(chatMessageCacheWriteTimer);
     chatMessageCacheWriteTimer=setTimeout(flushChatMessageCacheWrites,180);
   }
@@ -2876,7 +2876,7 @@ function startBackendHealthCheck(){
     while(rows.length>2000)rows.shift();
     var encoded=JSON.stringify(rows);
     while(encoded.length>1200000&&rows.length>1){rows.shift();encoded=JSON.stringify(rows);}
-    scheduleChatMessageCacheWrite(chatMessageCacheKey(chatId),rows);
+    scheduleChatMessageCacheWrite(chatMessageCacheKey(chatId),rows,encoded);
     return rows;
   }
   function saveChatMessageCache(chatId,docs,fromCache){
