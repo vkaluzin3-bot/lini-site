@@ -1747,18 +1747,20 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   }
 
   function start(user){if(!window.liniDb||!user)return;window.liniOfflineMode=false;var offlineBanner=document.getElementById('liniOfflineBanner');if(offlineBanner)offlineBanner.remove();var nextUid=user.uid;try{localStorage.setItem('lini-last-account-uid-v1',user.uid);}catch(e){}if(uid&&uid!==nextUid){if(window.liniCloseChatState)window.liniCloseChatState();if(myProfileUnsub){myProfileUnsub();myProfileUnsub=null;}if(chatsUnsub){chatsUnsub();chatsUnsub=null;}if(hiddenUnsub){hiddenUnsub();hiddenUnsub=null;}if(contactsUnsub){contactsUnsub();contactsUnsub=null;}if(groupInvitesUnsub){groupInvitesUnsub();groupInvitesUnsub=null;}seenGroupInvitePrompts=Object.create(null);Object.keys(profileUnsubs).forEach(function(id){profileUnsubs[id]();delete profileUnsubs[id];});Object.keys(contactProfileUnsubs).forEach(function(id){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];});profileCache=Object.create(null);contactProfileCache=Object.create(null);profileServerConfirmed=Object.create(null);chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);activeChatId=null;activeOther=null;window.liniActiveChatId=null;}db=window.liniDb;auth=window.liniAuth;uid=nextUid;SAVED_CHAT_ID='__lini_saved__'+uid;savedChatEnsurePromise=null;liniRestoreLocalData();restoreCachedCurrentProfile();var begin=function(){if(uid!==nextUid)return;if(chatsUnsub&&hiddenUnsub&&contactsUnsub&&myProfileUnsub&&groupInvitesUnsub)return;loadProfile();watchChats();watchContacts();watchGroupInvites();ensureSavedChatDocument().catch(function(e){console.warn('Saved chat initialization:',e);});};begin();startPresence();startBackendHealthCheck();}
-  var backendReconnectTimer=null,backendHealthTimer=null,backendHealthWarmupTimer=null,backendReconnectDelay=1500,backendReconnectNeeded=false,backendReconnectBusy=false;
+  var backendReconnectTimer=null,backendHealthTimer=null,backendHealthWarmupTimer=null,backendReconnectDelay=1500,backendReconnectNeeded=false,backendReconnectBusy=false,backendReconnectGeneration=0;
   function requestBackendReconnect(reason,immediate){
     if(!uid||!db||window.liniOfflineMode)return;
+    var reconnectUid=uid,reconnectDb=db,reconnectGeneration=backendReconnectGeneration;
     backendReconnectNeeded=true;
     if(backendReconnectTimer)clearTimeout(backendReconnectTimer);
     backendReconnectTimer=setTimeout(async function(){
-      backendReconnectTimer=null;if(backendReconnectBusy||!uid||!db)return;
+      backendReconnectTimer=null;
+      if(reconnectGeneration!==backendReconnectGeneration||uid!==reconnectUid||db!==reconnectDb||backendReconnectBusy)return;
       backendReconnectBusy=true;
       try{
-        await db.enableNetwork();
-        await db.collection('users').doc(uid).get({source:'server'});
-        if(!uid||!db)return;
+        await reconnectDb.enableNetwork();
+        await reconnectDb.collection('users').doc(reconnectUid).get({source:'server'});
+        if(reconnectGeneration!==backendReconnectGeneration||uid!==reconnectUid||db!==reconnectDb)return;
         if(backendReconnectNeeded){
           backendReconnectNeeded=false;
           loadProfile();watchChats();watchContacts();watchGroupInvites();
@@ -1768,11 +1770,14 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         backendReconnectDelay=1500;
         if(window.liniShowNetworkStatus)window.liniShowNetworkStatus('Подключение восстановлено');
       }catch(error){
+        if(reconnectGeneration!==backendReconnectGeneration||uid!==reconnectUid||db!==reconnectDb)return;
         console.warn('LINI backend reconnect ('+(reason||'network')+'):',error);
         if(window.liniShowNetworkStatus)window.liniShowNetworkStatus('Подключаемся к LINI…');
         backendReconnectDelay=Math.min(backendReconnectDelay*2,20000);
         requestBackendReconnect(reason,false);
-      }finally{backendReconnectBusy=false;}
+      }finally{
+        if(reconnectGeneration===backendReconnectGeneration)backendReconnectBusy=false;
+      }
     },immediate?250:backendReconnectDelay);
   }
   window.liniReconnectBackend=function(){requestBackendReconnect('manual-or-network',true);};
@@ -1797,6 +1802,7 @@ function startBackendHealthCheck(){
   window.liniStartBackend=start;
   window.liniStopBackend=function(){
     /* Stop every account-scoped listener and timer before showing the sign-in screen. */
+    backendReconnectGeneration++;backendReconnectBusy=false;backendReconnectNeeded=false;backendReconnectDelay=1500;
     pausePresenceTimers();
     cancelScheduledPresenceOffline();
     if(backendReconnectTimer){clearTimeout(backendReconnectTimer);backendReconnectTimer=null;}
