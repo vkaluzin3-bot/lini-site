@@ -34,7 +34,15 @@ exports.notifyNewChatMessage = onDocumentCreated(
     const senderName = sender.displayName || sender.username || "Новое сообщение";
     const isGroup = chatSnap.get("isGroup") === true;
     const title = isGroup ? (chatSnap.get("name") || "Группа") : senderName;
-    const messageBody = message.type === "image" ? "Отправил(а) фотографию" : String(message.text || "Новое сообщение").slice(0, 120);
+    const messageBody = message.type === "image"
+      ? "Отправил(а) фотографию"
+      : message.type === "video_file"
+        ? "Отправил(а) видео"
+        : message.type === "circle"
+          ? "Отправил(а) видеокружок"
+          : message.type === "audio"
+            ? "Отправил(а) голосовое сообщение"
+            : String(message.text || "Новое сообщение").slice(0, 120);
     const body = ((isGroup ? senderName + ": " : "") + messageBody).slice(0, 140);
     await Promise.all(recipientSnaps.map(async (recipientSnap, index) => {
       if (!recipientSnap.exists) return;
