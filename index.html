@@ -1779,7 +1779,6 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 function startBackendHealthCheck(){
     if(backendHealthTimer){clearInterval(backendHealthTimer);backendHealthTimer=null;}
     if(backendHealthWarmupTimer){clearTimeout(backendHealthWarmupTimer);backendHealthWarmupTimer=null;}
-    if(backendHealthWarmupTimer){clearTimeout(backendHealthWarmupTimer);backendHealthWarmupTimer=null;}
     function check(){
       backendHealthWarmupTimer=null;
       /* A healthy Firestore session is already monitored by live listeners.
