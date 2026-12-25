@@ -45,7 +45,15 @@ async function notifyForMessage(messageDoc) {
   const senderName = String(sender.displayName || sender.username || "Новое сообщение").slice(0, 80);
   const isGroup = chatSnap.get("isGroup") === true;
   const title = isGroup ? String(chatSnap.get("name") || "Группа").slice(0, 80) : senderName;
-  const messageBody = message.type === "image" ? "Отправил(а) фотографию" : String(message.text || "Новое сообщение").slice(0, 120);
+  const messageBody = message.type === "image"
+    ? "Отправил(а) фотографию"
+    : message.type === "video_file"
+      ? "Отправил(а) видео"
+      : message.type === "circle"
+        ? "Отправил(а) видеокружок"
+        : message.type === "audio"
+          ? "Отправил(а) голосовое сообщение"
+          : String(message.text || "Новое сообщение").slice(0, 120);
   const body = ((isGroup ? senderName + ": " : "") + messageBody).slice(0, 140);
   let successCount = 0, failureCount = 0, eligibleRecipients = 0, invalidTokenCount = 0;
 
