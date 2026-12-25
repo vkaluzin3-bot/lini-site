@@ -1,6 +1,6 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v18';
+const LINI_SHELL_CACHE = 'lini-shell-v19';
 const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v1';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
@@ -8,7 +8,9 @@ self.addEventListener('install', function(event) {
   event.waitUntil(
     caches.open(LINI_SHELL_CACHE)
       .then(function(cache) {
-        return cache.add(new Request(LINI_SHELL_URL, { cache: 'reload' })).catch(function() {});
+        /* Do not activate a new worker or delete the previous working shell
+           unless this release was actually cached successfully. */
+        return cache.add(new Request(LINI_SHELL_URL, { cache: 'reload' }));
       })
       .then(function() { return self.skipWaiting(); })
   );
