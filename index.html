@@ -3193,7 +3193,7 @@ if(!firstMessageSnapshot&&changes.length===0&&!isFirstServerMessageSnapshot){upd
 var isFirstRender=firstMessageSnapshot;
 firstMessageSnapshot=false;
 if(chatLoadIndicatorTimer){clearTimeout(chatLoadIndicatorTimer);chatLoadIndicatorTimer=null;}
-chatLoadRetryCount=0;
+if(!snap._liniLocalCache&&(!snap.metadata||!snap.metadata.fromCache))chatLoadRetryCount=0;
 if(chatLoadRetryTimer){clearTimeout(chatLoadRetryTimer);chatLoadRetryTimer=null;}
 
 var boxRect=box.getBoundingClientRect(),anchor=null,anchorOffset=0,savedScrollTop=box.scrollTop;
