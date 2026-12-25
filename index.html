@@ -3225,10 +3225,19 @@ if(chatLoadIndicatorTimer){clearTimeout(chatLoadIndicatorTimer);chatLoadIndicato
 if(!snap._liniLocalCache&&(!snap.metadata||!snap.metadata.fromCache))chatLoadRetryCount=0;
 if(chatLoadRetryTimer){clearTimeout(chatLoadRetryTimer);chatLoadRetryTimer=null;}
 
-var boxRect=box.getBoundingClientRect(),anchor=null,anchorOffset=0,savedScrollTop=box.scrollTop;
-var visibleBubbles=box.querySelectorAll('.bubble[data-message-id]');
-for(var ai=0;ai<visibleBubbles.length;ai++){var ar=visibleBubbles[ai].getBoundingClientRect();if(ar.bottom>boxRect.top+2){anchor=visibleBubbles[ai].dataset.messageId;anchorOffset=ar.top-boxRect.top;break;}}
+var savedScrollTop=box.scrollTop;
+/* Read the scroll metrics first. Most live updates arrive while the user is
+   at the bottom, where scanning every bubble and forcing layout is pointless. */
 var wasAtBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<90;
+var anchor=null,anchorOffset=0;
+if(!firstMessageSnapshot&&!wasAtBottom){
+  var boxRect=box.getBoundingClientRect();
+  var visibleBubbles=box.querySelectorAll('.bubble[data-message-id]');
+  for(var ai=0;ai<visibleBubbles.length;ai++){
+    var ar=visibleBubbles[ai].getBoundingClientRect();
+    if(ar.bottom>boxRect.top+2){anchor=visibleBubbles[ai].dataset.messageId;anchorOffset=ar.top-boxRect.top;break;}
+  }
+}
 var reactionOnlyChange=changes.length>0&&changes.every(function(change){if(change.type!=='modified')return false;var existing=findChatMessageBubble(box,change.doc.id),data=change.doc.data()||{};return !!(existing&&existing.dataset.contentSignature===messageRenderContentSignature(data));});
 if(!box.querySelector('.day')){
   box.innerHTML='';
