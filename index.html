@@ -1368,7 +1368,9 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var savedId=SAVED_CHAT_ID,ref=db.collection('chats').doc(savedId);
     var savedData={participants:[uid,uid],savedFor:uid,isSaved:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
     savedChatEnsurePromise=ref.set(savedData,{merge:true}).then(function(){
-      migrateLegacySavedChat(ref,savedId);
+      // Legacy history migration must never block sending new messages.
+      Promise.resolve().then(function(){return migrateLegacySavedChat(ref,savedId);}).catch(function(err){console.warn('Saved chat migration deferred:',err);});
+      return true;
     }).catch(function(err){savedChatEnsurePromise=null;throw err;});
     return savedChatEnsurePromise;
   }
@@ -3276,6 +3278,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){if(snap.docs.some(f
     if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
     try{
       stopTyping(sentChatId,true);
+      if(isSaved)await ensureSavedChatDocument();
       var chatRef=isSaved?null:db.collection('chats').doc(sentChatId),messageRef=messageCollectionFor(sentChatId).doc();
       var now=firebase.firestore.FieldValue.serverTimestamp();
       var payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;
