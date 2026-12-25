@@ -51,7 +51,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" as="script" crossorigin>
-<meta name="theme-color" content="#f3f2ee">
+<meta name="theme-color" content="#111713">
 <title>Lini — мессенджер</title>
 <style>
 :root{
@@ -4113,6 +4113,8 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
     var app=document.querySelector('.app');
     if(!app) return;
     var dark=theme!=='light';
+    var themeMeta=document.querySelector('meta[name="theme-color"]');
+    if(themeMeta)themeMeta.setAttribute('content',theme==='light'?'#f7f7f4':theme==='rose'?'#171019':theme==='teal'?'#0c171b':'#111512');
     app.classList.toggle('dark-theme',dark);
     app.classList.toggle('light-theme',!dark);
     document.body.classList.toggle('lini-dark-theme',dark);
