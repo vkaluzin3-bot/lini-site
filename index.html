@@ -6,23 +6,41 @@ document.documentElement.classList.add('lini-auth-pending');
 window.__liniBootStartedAt=Date.now();
 /* Keep the branded splash visible for at least 1.5 seconds, even on very fast auth restores. */
 window.__liniFinishBoot=(function(){
-  var scheduled=false;
+  var finished=false;
   return function(){
-    if(scheduled)return;
-    scheduled=true;
-    var remaining=Math.max(0,1500-(Date.now()-window.__liniBootStartedAt));
-    setTimeout(function(){document.documentElement.classList.remove('lini-auth-pending');},remaining);
+    if(finished)return;
+    finished=true;
+    document.documentElement.classList.remove('lini-auth-pending');
   };
 })();
 window.__liniBootFallback=setTimeout(function(){
   if(!document.documentElement.classList.contains('lini-auth-pending'))return;
-  window.__liniFinishBoot();
+  var cachedReady=false;
   try{
-    if(window.liniStartOfflineCache&&window.liniStartOfflineCache()){
-      var auth=document.getElementById('authScreen');
-      if(auth){auth.classList.add('hidden');auth.style.display='none';}
+    cachedReady=!!(window.liniStartOfflineCache&&window.liniStartOfflineCache());
+    if(cachedReady){
+      var cachedAuth=document.getElementById('authScreen');
+      if(cachedAuth){cachedAuth.classList.add('hidden');cachedAuth.style.display='none';}
+      window.__liniFinishBoot();
+      return;
     }
   }catch(e){console.warn('LINI offline boot fallback:',e);}
+  var hasSavedAccount=false;
+  try{hasSavedAccount=!!localStorage.getItem('lini-last-account-uid-v1');}catch(e){}
+  if(hasSavedAccount){
+    var status=document.getElementById('liniBootStatus');
+    if(status)status.textContent=navigator.onLine?'Восстанавливаем сессию…':'Нет подключения к интернету…';
+    window.__liniBootFallback=setTimeout(function(){
+      if(!document.documentElement.classList.contains('lini-auth-pending'))return;
+      window.__liniFinishBoot();
+      var auth=document.getElementById('authScreen');
+      if(auth){auth.style.display='flex';auth.classList.remove('hidden');}
+      var message=document.getElementById('authMessage');
+      if(message)message.textContent='Не удалось восстановить сессию. Проверь подключение и войди снова.';
+    },12000);
+    return;
+  }
+  window.__liniFinishBoot();
 },6000);
 </script>
 <meta charset="utf-8">
@@ -834,7 +852,31 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
     function setMode(m){mode=m;try{localStorage.setItem('lini_auth_mode_v1',m);}catch(e){}tabs.forEach(function(t){t.classList.toggle('active',t.dataset.authMode===m);});var up=m==='signup';confirmWrap.style.display=up?'flex':'none';usernameWrap.style.display=up?'flex':'none';usernameInput.required=up;confirm.required=up;password.autocomplete=up?'new-password':'current-password';document.getElementById('authTitle').innerHTML=up?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';document.getElementById('authCopy').textContent=up?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';submit.innerHTML=up?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';document.getElementById('authLegal').style.display=up?'block':'none';say('');}
     tabs.forEach(function(t){t.addEventListener('click',function(){setMode(t.dataset.authMode);});});
     setMode(mode);
-    window.liniLogout=async function(){if(!window.liniAuth){say('Сервис входа ещё загружается.',true);return;}if(!window.confirm('Выйти из аккаунта LINI на этом устройстве?'))return;try{if(window.liniSetPresenceOffline){try{await window.liniSetPresenceOffline();}catch(e){}}await window.liniAuth.signOut();password.value='';confirm.value='';setMode('login');verifyPanel.style.display='none';authScreen.style.display='flex';authScreen.classList.remove('hidden');}catch(err){alert('Не удалось выйти: '+(err.message||'ошибка авторизации'));}};
+    window.liniLogout=async function(){
+      if(!window.liniAuth){say('Сервис входа ещё загружается.',true);return;}
+      if(!window.confirm('Выйти из аккаунта LINI на этом устройстве?'))return;
+      var accountUid=window.liniAuth.currentUser&&window.liniAuth.currentUser.uid||'';
+      try{
+        if(window.liniSetPresenceOffline){try{await window.liniSetPresenceOffline();}catch(e){}}
+        await window.liniAuth.signOut();
+        /* Explicit sign-out must not restore private conversations from this device on the next launch. */
+        try{
+          if(localStorage.getItem('lini-last-account-uid-v1')===accountUid)localStorage.removeItem('lini-last-account-uid-v1');
+          for(var cacheIndex=localStorage.length-1;cacheIndex>=0;cacheIndex--){
+            var cacheKey=localStorage.key(cacheIndex)||'';
+            if(cacheKey.indexOf('lini-local-state-v1:')===0||
+               cacheKey.indexOf('lini-message-cache-v1:')===0||
+               cacheKey.indexOf('lini-receipt-cache-v1:')===0||
+               cacheKey.indexOf('lini-profile-cache-v1:')===0){
+              localStorage.removeItem(cacheKey);
+            }
+          }
+        }catch(cacheError){console.warn('LINI local sign-out cleanup:',cacheError);}
+        window.liniCurrentProfileData=null;
+        password.value='';confirm.value='';setMode('login');
+        verifyPanel.style.display='none';authScreen.style.display='flex';authScreen.classList.remove('hidden');
+      }catch(err){alert('Не удалось выйти: '+(err.message||'ошибка авторизации'));}
+    };
     document.getElementById('authEye').addEventListener('click',function(){password.type=password.type==='password'?'text':'password';});
     // Render the last locally saved chat list immediately, without waiting for Firebase.
     // The auth listener below still restores the real session and switches to live data.
@@ -1027,8 +1069,8 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       window.liniOfflineMode=false;var offlineBanner=document.getElementById('liniOfflineBanner');if(offlineBanner)offlineBanner.remove();
       window.__liniFinishBoot();
       if(user&&user.emailVerified){authScreen.style.display='flex';showApp();if(window.liniStartBackend)window.liniStartBackend(user);if(window.liniShowPushOnboarding)window.liniShowPushOnboarding(user);}
-      else if(user&&!user.emailVerified){authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
-      else{if(window.liniStopBackendPresence)window.liniStopBackendPresence();authScreen.style.display='flex';authScreen.classList.remove('hidden');}
+      else if(user&&!user.emailVerified){if(window.liniStopBackend)window.liniStopBackend();authScreen.style.display='flex';authScreen.classList.remove('hidden');showVerification(user.email);}
+      else{if(window.liniStopBackendPresence)window.liniStopBackendPresence();if(window.liniStopBackend)window.liniStopBackend();authScreen.style.display='flex';authScreen.classList.remove('hidden');}
     });
 
   });
@@ -1758,6 +1800,35 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   window.addEventListener('pageshow',function(){if(document.visibilityState!=='hidden')requestBackendReconnect('pageshow',true);});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')requestBackendReconnect('visible',true);});
   window.liniStartBackend=start;
+  window.liniStopBackend=function(){
+    /* Stop every account-scoped listener and timer before showing the sign-in screen. */
+    pausePresenceTimers();
+    cancelScheduledPresenceOffline();
+    if(backendReconnectTimer){clearTimeout(backendReconnectTimer);backendReconnectTimer=null;}
+    if(backendHealthTimer){clearInterval(backendHealthTimer);backendHealthTimer=null;}
+    if(activeMessageSyncTimer){clearInterval(activeMessageSyncTimer);activeMessageSyncTimer=null;}
+    if(chatLoadTimer){clearTimeout(chatLoadTimer);chatLoadTimer=null;}
+    if(chatNoticeTimer){clearTimeout(chatNoticeTimer);chatNoticeTimer=null;}
+    if(liniCacheWriteTimer){clearTimeout(liniCacheWriteTimer);liniCacheWriteTimer=null;}
+    if(window.liniCloseChatState)window.liniCloseChatState();
+    [chatsUnsub,hiddenUnsub,contactsUnsub,groupInvitesUnsub,myProfileUnsub].forEach(function(unsub){
+      try{if(unsub)unsub();}catch(e){}
+    });
+    chatsUnsub=hiddenUnsub=contactsUnsub=groupInvitesUnsub=myProfileUnsub=null;
+    Object.keys(profileUnsubs).forEach(function(id){try{profileUnsubs[id]();}catch(e){}});
+    Object.keys(contactProfileUnsubs).forEach(function(id){try{contactProfileUnsubs[id]();}catch(e){}});
+    profileUnsubs=Object.create(null);contactProfileUnsubs=Object.create(null);
+    uid=null;db=null;auth=null;activeChatId=null;activeOther=null;activeChatState=null;
+    chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);
+    profileCache=Object.create(null);contactProfileCache=Object.create(null);profileServerConfirmed=Object.create(null);
+    savedChatEnsurePromise=null;SAVED_CHAT_ID=null;
+    firstChatSnapshot=true;backendReconnectNeeded=false;backendReconnectBusy=false;backendReconnectDelay=1500;
+    window.liniActiveChatId=null;window.liniCurrentProfileData=null;window.liniOfflineMode=false;
+    var chatScreen=el('chatScreen');if(chatScreen)chatScreen.classList.remove('active');
+    var appRoot=document.querySelector('.app');if(appRoot)appRoot.classList.remove('chat-open','saved-chat-open');
+    var chatList=el('chatList');if(chatList)chatList.innerHTML='';
+    var peopleList=el('peopleList');if(peopleList)peopleList.innerHTML='';
+  };
   window.liniStartOfflineCache=function(){
     if(uid&&window.liniOfflineMode)return true;
     var cachedUid='';
