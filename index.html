@@ -3391,6 +3391,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
     input.value='';
     if(window.liniSyncComposer)window.liniSyncComposer();
     if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
+    var messagePersisted=false,optimisticBubble=null,messageRef=null;
     try{
       stopTyping(sentChatId,true);
       if(isSaved)await ensureSavedChatDocument();
@@ -3416,6 +3417,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         if(window.liniScrollLatest)window.liniScrollLatest();
       }
       await messageRef.set(payload);
+      messagePersisted=true;
       if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingMeta=optimisticBubble.querySelector('.lini-pending-delivery');if(pendingMeta)pendingMeta.remove();}
       if(!isSaved){
         // Message persistence must not depend on the chat preview/unread counter update.
@@ -3428,9 +3430,14 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       input.focus({preventScroll:true});
     }catch(e){
       console.error('LINI message send failed:',e);
-      if(typeof optimisticBubble!=='undefined'&&optimisticBubble){optimisticBubble.remove();if(messageBubbleMap[messageRef&&messageRef.id])delete messageBubbleMap[messageRef.id];}
-      if(!input.value.trim()){input.value=text;if(window.liniSyncComposer)window.liniSyncComposer();}
-      alert('Сообщение не отправлено: '+(e&&e.message?e.message:'нет ответа от сервера')+'. Текст восстановлен в поле.');
+      if(!messagePersisted){
+        if(optimisticBubble){optimisticBubble.remove();if(messageRef&&messageBubbleMap[messageRef.id]===optimisticBubble)delete messageBubbleMap[messageRef.id];}
+        if(!input.value.trim()){input.value=text;if(window.liniSyncComposer)window.liniSyncComposer();}
+        alert('Сообщение не отправлено: '+(e&&e.message?e.message:'нет ответа от сервера')+'. Текст восстановлен в поле.');
+      }else{
+        if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingMetaAfterSave=optimisticBubble.querySelector('.lini-pending-delivery');if(pendingMetaAfterSave)pendingMetaAfterSave.remove();}
+        console.warn('LINI message was saved; a secondary update failed:',e);
+      }
     }finally{
       window.__liniSendingMessage=false;
       if(sendButton){sendButton.disabled=false;sendButton.textContent='↗';}
