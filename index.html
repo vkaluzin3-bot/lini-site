@@ -7976,6 +7976,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
         chatRef.update(patch).catch(function(metaError){console.warn('LINI voice preview update failed:',metaError);});
       }
       placeholder.remove();
+      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
       if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
     }catch(err){placeholder.remove();throw err;}
   }
