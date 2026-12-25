@@ -4092,14 +4092,12 @@ body.lini-dark-theme .message-actions-handle:after{background:#657267;opacity:.7
   if(chat){
     new MutationObserver(updateVisibleViewport).observe(chat,{attributes:true,attributeFilter:['class']});
   }
-  if(messages){
-    new MutationObserver(syncChatWallpaper).observe(messages,{attributes:true,attributeFilter:['data-wallpaper','class','style']});
-    new MutationObserver(syncChatWallpaper).observe(chat,{attributes:true,attributeFilter:['data-wallpaper']});
-  }
-  if(app){
-    new MutationObserver(syncChatWallpaper).observe(app,{attributes:true,attributeFilter:['class']});
-  }
-  new MutationObserver(syncChatWallpaper).observe(document.body,{attributes:true,attributeFilter:['class']});
+  /* One observer watches all wallpaper/theme roots, avoiding duplicate callbacks. */
+  var wallpaperObserver=new MutationObserver(syncChatWallpaper);
+  if(messages)wallpaperObserver.observe(messages,{attributes:true,attributeFilter:['data-wallpaper','class','style']});
+  if(chat)wallpaperObserver.observe(chat,{attributes:true,attributeFilter:['data-wallpaper']});
+  if(app)wallpaperObserver.observe(app,{attributes:true,attributeFilter:['class']});
+  wallpaperObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
 
   // Only the message history may scroll. Swiping the header, wallpaper or composer
   // must never drag the page or the entire conversation frame.
@@ -5462,15 +5460,18 @@ body{display:flex!important;justify-content:center!important;align-items:stretch
    update();
  });
  new MutationObserver(update).observe(screen,{attributes:true,attributeFilter:['class','data-lini-chat-opening']});
- new MutationObserver(update).observe(box,{childList:true,subtree:true});
+ var sizeObserver=null;
+ var boxObserver=new MutationObserver(function(records){
+   if(sizeObserver)records.forEach(function(record){
+     (record.addedNodes||[]).forEach(function(node){if(node.nodeType===1)sizeObserver.observe(node);});
+   });
+   update();
+ });
+ boxObserver.observe(box,{childList:true});
  if(typeof ResizeObserver!=='undefined'){
-   var sizeObserver=new ResizeObserver(update);
+   sizeObserver=new ResizeObserver(update);
    sizeObserver.observe(box);
    Array.prototype.forEach.call(box.children,function(node){sizeObserver.observe(node);});
-   new MutationObserver(function(records){
-     records.forEach(function(record){record.addedNodes&&record.addedNodes.forEach(function(node){if(node.nodeType===1)sizeObserver.observe(node);});});
-     update();
-   }).observe(box,{childList:true});
  }
  window.addEventListener('resize',update,{passive:true});
  if(window.visualViewport)window.visualViewport.addEventListener('resize',update,{passive:true});
@@ -9557,9 +9558,7 @@ window.liniSendVideoFile=async function(file,trim,caption){
  window.liniMirrorAwardStats={};
  var originalPaint=paintAwards;
  window.liniPaintMirrorAwards=function(stats){window.liniMirrorAwardStats=stats;originalPaint(stats);};
- var oldLoad=window.liniLoadMirrorStats;
- var observer=new MutationObserver(function(){});
- document.querySelectorAll('.navitem').forEach(function(btn){if(btn.getAttribute('onclick')&&btn.getAttribute('onclick').indexOf("showScreen('mirror'")>=0)btn.addEventListener('click',function(){setTimeout(function(){window.liniLoadMirrorStats(false);},80);});});
+ var oldLoad=window.liniLoadMirrorStats;document.querySelectorAll('.navitem').forEach(function(btn){if(btn.getAttribute('onclick')&&btn.getAttribute('onclick').indexOf("showScreen('mirror'")>=0)btn.addEventListener('click',function(){setTimeout(function(){window.liniLoadMirrorStats(false);},80);});});
 })();
 </script>
 
@@ -11659,42 +11658,6 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   scroll-padding-top:var(--lini-pinned-space,204px)!important;
 }
 </style>
-<script id="lini-pinned-message-header-anchor-v3-script">
-(function(){
-  var screen=document.getElementById('chatScreen');
-  if(!screen||screen.dataset.liniPinAnchorV3==='1')return;
-  screen.dataset.liniPinAnchorV3='1';
-  var queued=false,ro=null,mo=null;
-  function place(){
-    queued=false;
-    if(!screen.classList.contains('active'))return;
-    var pin=document.getElementById('liniPinnedMessage');
-    if(!pin)return;
-    var header=screen.querySelector('.chat-top');
-    if(!header)return;
-    var sr=screen.getBoundingClientRect(),hr=header.getBoundingClientRect();
-    var top=Math.max(0,Math.round(hr.bottom-sr.top+8));
-    screen.style.setProperty('--lini-pinned-top',top+'px');
-    screen.style.setProperty('--lini-pinned-space',(top+58)+'px');
-  }
-  function schedule(){if(queued)return;queued=true;requestAnimationFrame(place);}
-  if(window.ResizeObserver){
-    ro=new ResizeObserver(schedule);
-    var header=screen.querySelector('.chat-top');
-    if(header)ro.observe(header);
-    ro.observe(screen);
-  }
-  if(window.MutationObserver){
-    mo=new MutationObserver(schedule);
-    mo.observe(screen,{childList:true,attributes:true,attributeFilter:['class']});
-  }
-  window.addEventListener('resize',schedule,{passive:true});
-  if(window.visualViewport)window.visualViewport.addEventListener('resize',schedule,{passive:true});
-  schedule();
-})();
-</script>
-
-
 <style id="lini-video-ratio-and-expand-position-v2">
 .lini-media-preview.is-compact .lini-video-preview-stage{
   position:relative!important;
