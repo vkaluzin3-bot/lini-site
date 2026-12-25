@@ -36,18 +36,16 @@ self.addEventListener('fetch', function(event) {
   if (url.origin === 'https://www.gstatic.com' &&
       url.pathname.indexOf('/firebasejs/10.14.1/') !== -1 &&
       request.destination === 'script') {
+    /* Firebase SDK URLs include an exact version and are immutable. Once
+       cached, serve them locally instead of downloading them again on every
+       launch just to revalidate identical bytes. */
     event.respondWith((async function() {
       var cache = await caches.open(LINI_FIREBASE_CACHE);
       var cached = await cache.match(request);
-      if (cached) {
-        event.waitUntil(fetch(request).then(function(response) {
-          if (response && response.ok) cache.put(request, response.clone()).catch(function() {});
-        }).catch(function() {}));
-        return cached;
-      }
+      if (cached) return cached;
       var response = await fetch(request);
-      if (response && (response.ok || response.type === 'opaque')) {
-        cache.put(request, response.clone()).catch(function() {});
+      if (response && response.ok) {
+        await cache.put(request, response.clone()).catch(function() {});
       }
       return response;
     })());
