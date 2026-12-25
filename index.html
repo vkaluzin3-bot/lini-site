@@ -4920,12 +4920,25 @@ input, textarea {
       var status=document.createElement('small');status.textContent=localImages.length>1?'Отправляем '+localImages.length+' фотографии…':'Отправляем…';preview.appendChild(status);
       document.getElementById('messages').appendChild(preview);if(window.liniScrollLatest)window.liniScrollLatest();
 
-      var uploadedImages=[];
-      for(var fileIndex=0;fileIndex<files.length;fileIndex++){
-        var compressed=await compressImage(files[fileIndex],1400,1500*1024);
-        var uploadedUrl=await uploadImage(compressed);
-        uploadedImages.push({url:uploadedUrl,width:localImages[fileIndex].width,height:localImages[fileIndex].height,fileName:files[fileIndex].name||'photo'});
+      /* Two bounded workers cut album upload time without decoding all
+         selected photos at once. Results stay in the user's original order. */
+      var uploadedImages=new Array(files.length),nextFileIndex=0,uploadErrors=[];
+      async function uploadPhotoWorker(){
+        while(true){
+          var fileIndex=nextFileIndex++;
+          if(fileIndex>=files.length)return;
+          try{
+            var compressed=await compressImage(files[fileIndex],1400,1500*1024);
+            var uploadedUrl=await uploadImage(compressed);
+            uploadedImages[fileIndex]={url:uploadedUrl,width:localImages[fileIndex].width,height:localImages[fileIndex].height,fileName:files[fileIndex].name||'photo'};
+            if(status)status.textContent=files.length>1?'Загружено '+uploadedImages.filter(Boolean).length+' из '+files.length+'…':'Загружаем фотографию…';
+          }catch(uploadError){uploadErrors.push(uploadError);return;}
+        }
       }
+      var uploadWorkers=[];
+      for(var workerIndex=0;workerIndex<Math.min(2,files.length);workerIndex++)uploadWorkers.push(uploadPhotoWorker());
+      await Promise.all(uploadWorkers);
+      if(uploadErrors.length)throw uploadErrors[0];
 
       var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),chatRef=isSaved?null:window.liniDb.collection('chats').doc(chatId),senderId=window.liniAuth.currentUser.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
