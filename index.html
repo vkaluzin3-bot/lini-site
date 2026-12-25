@@ -11686,7 +11686,7 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   }
   if(window.MutationObserver){
     mo=new MutationObserver(schedule);
-    mo.observe(screen,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+    mo.observe(screen,{childList:true,attributes:true,attributeFilter:['class']});
   }
   window.addEventListener('resize',schedule,{passive:true});
   if(window.visualViewport)window.visualViewport.addEventListener('resize',schedule,{passive:true});
@@ -11756,10 +11756,10 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
 </style>
 <script id="lini-pinned-message-force-anchor-v4-script">
 (function(){
-  var scheduled=false;
+  var scheduled=false,screen=document.getElementById('chatScreen');
+  if(!screen)return;
   function place(){
     scheduled=false;
-    var screen=document.getElementById('chatScreen');
     if(!screen||!screen.classList.contains('active'))return;
     var pin=document.getElementById('liniPinnedMessage');
     var messages=document.getElementById('messages');
@@ -11794,7 +11794,7 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(place);}
   if(window.MutationObserver){
     var mo=new MutationObserver(schedule);
-    mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+    mo.observe(screen,{childList:true,attributes:true,attributeFilter:['class']});
   }
   if(window.ResizeObserver){
     var ro=new ResizeObserver(schedule);
