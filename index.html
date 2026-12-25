@@ -2156,7 +2156,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       var btn=e.target.closest('[data-action="delete-chat"]');if(!btn)return;
       btn.disabled=true;safeText(btn.querySelector('span:last-child'),'Удаляем…');
       try{
-        var clearedAt=firebase.firestore.Timestamp.now();await db.collection('users').doc(uid).collection('hiddenChats').doc(chat.id).set({chatId:chat.id,other:chat.other,deletedAt:clearedAt,updatedAt:clearedAt});hiddenChatIds[chat.id]={chatId:chat.id,other:chat.other,deletedAt:clearedAt,updatedAt:clearedAt};liniSaveLocalData();
+        var clearedAt=firebase.firestore.Timestamp.now(),serverClearTime=firebase.firestore.FieldValue.serverTimestamp();await db.collection('users').doc(uid).collection('hiddenChats').doc(chat.id).set({chatId:chat.id,other:chat.other,deletedAt:serverClearTime,updatedAt:serverClearTime});hiddenChatIds[chat.id]={chatId:chat.id,other:chat.other,deletedAt:clearedAt,updatedAt:clearedAt};liniSaveLocalData();
         overlay.remove();
         if(activeChatId===chat.id)window.closeChat();
       }catch(err){btn.disabled=false;safeText(btn.querySelector('span:last-child'),'Не удалось удалить: '+err.message);}
