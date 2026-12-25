@@ -2832,7 +2832,15 @@ function startBackendHealthCheck(){
   };
 
   function chatMessageCacheKey(chatId){return 'lini-message-cache-v1:'+uid+':'+chatId;}
-  var chatMessageCachePending=Object.create(null),chatMessageCacheWriteTimer=null;
+  var chatMessageCachePending=Object.create(null),chatMessageCacheWriteTimer=null,chatMessageCacheMemory=Object.create(null);
+  function rememberChatMessageCache(key,rows){
+    chatMessageCacheMemory[key]=rows.slice();
+    var keys=Object.keys(chatMessageCacheMemory);
+    while(keys.length>6){delete chatMessageCacheMemory[keys.shift()];}
+  }
+  window.addEventListener('storage',function(event){
+    if(event.key&&event.key.indexOf('lini-message-cache-v1:')===0)delete chatMessageCacheMemory[event.key];
+  });
   function flushChatMessageCacheWrites(){
     if(chatMessageCacheWriteTimer){clearTimeout(chatMessageCacheWriteTimer);chatMessageCacheWriteTimer=null;}
     var keys=Object.keys(chatMessageCachePending);
@@ -2856,7 +2864,13 @@ function startBackendHealthCheck(){
   function readChatMessageCache(chatId){
     var key=chatMessageCacheKey(chatId);
     if(Object.prototype.hasOwnProperty.call(chatMessageCachePending,key))return chatMessageCachePending[key].rows.slice();
-    try{var raw=localStorage.getItem(key);if(!raw)return [];var rows=JSON.parse(raw);return Array.isArray(rows)?rows.filter(function(row){return row&&row.id;}):[];}catch(e){return [];}
+    if(Object.prototype.hasOwnProperty.call(chatMessageCacheMemory,key))return chatMessageCacheMemory[key].slice();
+    try{
+      var raw=localStorage.getItem(key);if(!raw)return [];
+      var rows=JSON.parse(raw);rows=Array.isArray(rows)?rows.filter(function(row){return row&&row.id;}):[];
+      rememberChatMessageCache(key,rows);
+      return rows.slice();
+    }catch(e){return [];}
   }
 
   function chatMessageCacheRow(doc){
@@ -2876,7 +2890,9 @@ function startBackendHealthCheck(){
     while(rows.length>2000)rows.shift();
     var encoded=JSON.stringify(rows);
     while(encoded.length>1200000&&rows.length>1){rows.shift();encoded=JSON.stringify(rows);}
-    scheduleChatMessageCacheWrite(chatMessageCacheKey(chatId),rows,encoded);
+    var cacheKey=chatMessageCacheKey(chatId);
+    rememberChatMessageCache(cacheKey,rows);
+    scheduleChatMessageCacheWrite(cacheKey,rows,encoded);
     return rows;
   }
   function saveChatMessageCache(chatId,docs,fromCache){
