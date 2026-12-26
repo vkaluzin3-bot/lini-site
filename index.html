@@ -2069,7 +2069,11 @@ function startBackendHealthCheck(){
         }
         if(!profileUnsubs[id])profileUnsubs[id]=db.collection('users').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
-          var data=usnap.exists?usnap.data()||{}:{};var signature;try{signature=JSON.stringify(data);}catch(e){signature='[profile-update]';}var changed=profileDataSignatures[id]!==signature;profileDataSignatures[id]=signature;
+          var data=usnap.exists?usnap.data()||{}:{};
+          /* Firestore may emit an empty local-cache profile before the server copy arrives.
+             Never let that temporary snapshot erase a name or avatar already on screen. */
+          if(usnap.metadata&&usnap.metadata.fromCache){var cachedProfile=profileCache[id]||contactProfileCache[id]||{};data=Object.assign({},cachedProfile,data);}
+          var signature;try{signature=JSON.stringify(data);}catch(e){signature='[profile-update]';}var changed=profileDataSignatures[id]!==signature;profileDataSignatures[id]=signature;
           profileCache[id]=data;
           if(contactIds[id])contactProfileCache[id]=data;
           if(!changed)return;
@@ -2081,7 +2085,7 @@ function startBackendHealthCheck(){
       if(!firstChatSnapshot&&!isCacheSnapshot)snap.docChanges().forEach(function(change){if(change.type==='modified'){var d=change.doc.data();if(d.lastSenderId&&d.lastSenderId!==uid&&activeChatId!==change.doc.id){var other=(d.participants||[]).find(function(x){return x!==uid;});var p=profileCache[other]||{};showIncomingNotice(chatRows.find(function(r){return r.id===change.doc.id;}),p.displayName||p.username||'Новое сообщение',d.lastMessage||'Новое сообщение');}}});
       if(!isCacheSnapshot)firstChatSnapshot=false;
       liniSaveLocalData();paintRows();
-    },function(err){console.error('chats',err);el('chatList').innerHTML='<div class="empty">Не удалось загрузить диалоги: '+err.message+'</div>';requestBackendReconnect('chats-list',false);});
+    },function(err){console.error('chats',err);if(!chatRows.length)el('chatList').innerHTML='<div class="empty">Не удалось обновить диалоги. Повторяем подключение…</div>';requestBackendReconnect('chats-list',false);});
   }
   var liniPeopleMode='contacts',liniGlobalPeopleCursor=null,liniGlobalPeopleLoading=false,liniGlobalPeopleDone=false,liniGlobalPeopleTerm='',liniGlobalPeopleRequest=0,liniGlobalPeopleRows=Object.create(null);
   window.liniSetPeopleMode=function(mode){
@@ -2187,7 +2191,10 @@ function startBackendHealthCheck(){
         }
         if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('users').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
-          var data=usnap.exists?usnap.data()||{}:{};var signature;try{signature=JSON.stringify(data);}catch(e){signature='[profile-update]';}var changed=profileDataSignatures[id]!==signature;profileDataSignatures[id]=signature;
+          var data=usnap.exists?usnap.data()||{}:{};
+          /* Keep locally restored contact details until the authoritative server snapshot arrives. */
+          if(usnap.metadata&&usnap.metadata.fromCache){var cachedProfile=contactProfileCache[id]||profileCache[id]||{};data=Object.assign({},cachedProfile,data);}
+          var signature;try{signature=JSON.stringify(data);}catch(e){signature='[profile-update]';}var changed=profileDataSignatures[id]!==signature;profileDataSignatures[id]=signature;
           contactProfileCache[id]=data;profileCache[id]=data;
           if(!changed)return;
           liniSaveLocalData();
@@ -2196,7 +2203,7 @@ function startBackendHealthCheck(){
         },function(err){profileServerConfirmed[id]=false;console.warn('Contact profile:',err);});
       });
       renderPeople();
-    },function(err){console.error('Contacts:',err);el('contactsList').innerHTML='<div class="empty">Не удалось загрузить контакты: '+err.message+'</div>';requestBackendReconnect('contacts',false);});
+    },function(err){console.error('Contacts:',err);if(!Object.keys(contactIds).length)el('contactsList').innerHTML='<div class="empty">Не удалось обновить контакты. Повторяем подключение…</div>';requestBackendReconnect('contacts',false);});
   }
   function liniBindChatLongPress(item,chat){
     var timer=null,startX=0,startY=0,opened=false;
