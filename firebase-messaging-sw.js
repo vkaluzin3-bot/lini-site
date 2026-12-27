@@ -1,6 +1,6 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v27';
+const LINI_SHELL_CACHE = 'lini-shell-v28';
 const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v1';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
@@ -59,13 +59,26 @@ self.addEventListener('fetch', function(event) {
   /* Cache-first navigation: return the last working app shell immediately.
      Refresh the cache in the background so weak mobile data never blocks launch. */
   var cachePromise = caches.open(LINI_SHELL_CACHE);
-  var refreshPromise = cachePromise.then(function(cache) {
-    return fetch(request, { cache: 'no-store' }).then(function(response) {
+  var refreshPromise = cachePromise.then(async function(cache) {
+    try {
+      var previous = await cache.match(LINI_SHELL_URL);
+      var response = await fetch(request, { cache: 'no-store' });
       if (response && response.ok) {
-        cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
+        var previousVersion = previous && (previous.headers.get('etag') || previous.headers.get('last-modified'));
+        var nextVersion = response.headers.get('etag') || response.headers.get('last-modified');
+        var shellChanged = !!(previous && previousVersion && nextVersion && previousVersion !== nextVersion);
+        await cache.put(LINI_SHELL_URL, response.clone()).catch(function() {});
+        if (shellChanged) {
+          var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+          windows.forEach(function(client) {
+            client.postMessage({ type: 'LINI_APP_SHELL_UPDATED' });
+          });
+        }
       }
       return response;
-    }).catch(function() { return null; });
+    } catch (error) {
+      return null;
+    }
   });
   event.waitUntil(refreshPromise.then(function() {}));
   event.respondWith(cachePromise.then(function(cache) {

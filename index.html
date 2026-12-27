@@ -9877,19 +9877,45 @@ window.liniSendVideoFile=async function(file,trim,caption){
 (function(){
   if(!('serviceWorker' in navigator))return;
   var hadController=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange',function(){
-    if(!hadController)return;
+  function appHasUnsavedWork(){
+    var input=document.getElementById('messageInput');
+    return !!(window.__liniSendingMessage ||
+      (input&&input.value.trim()) ||
+      window.liniPendingVideoFile ||
+      document.querySelector('[data-lini-sending="1"],.composer.voice-mode'));
+  }
+  function ensureNotice(){
+    var notice=document.getElementById('liniUpdateNotice');
+    if(notice)return notice;
+    notice=document.createElement('button');notice.type='button';notice.id='liniUpdateNotice';
+    notice.style.cssText='position:fixed;z-index:100500;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 28px);padding:11px 16px;border:0;border-radius:18px;background:#202820;color:#f5f7f1;font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.22);white-space:normal';
+    notice.addEventListener('click',function(){
+      if(appHasUnsavedWork()){notice.textContent='Сначала закончи отправку или сохрани черновик.';return;}
+      window.__liniPwaReloading=true;window.location.reload();
+    });
+    document.body.appendChild(notice);
+    return notice;
+  }
+  function reloadForUpdate(){
     if(window.__liniPwaReloading)return;
+    if(appHasUnsavedWork()){
+      ensureNotice().textContent='Обновление LINI готово · нажми после отправки';
+      return;
+    }
     window.__liniPwaReloading=true;
     var notice=document.getElementById('liniUpdateNotice');
     if(!notice){notice=document.createElement('div');notice.id='liniUpdateNotice';notice.textContent='Обновляем LINI…';notice.style.cssText='position:fixed;z-index:100500;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:18px;background:#202820;color:#f5f7f1;font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.22);white-space:nowrap';document.body.appendChild(notice);}
     setTimeout(function(){window.location.reload();},650);
+  }
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(hadController)reloadForUpdate();
+  });
+  navigator.serviceWorker.addEventListener('message',function(event){
+    if(event.data&&event.data.type==='LINI_APP_SHELL_UPDATED')reloadForUpdate();
   });
   function registerLiniWorker(){
     navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./',updateViaCache:'none'})
-      .then(function(registration){
-        return registration.update().catch(function(){});
-      })
+      .then(function(registration){return registration.update().catch(function(){});})
       .catch(function(error){console.warn('LINI service worker update check failed',error);});
   }
   if(document.readyState==='complete')registerLiniWorker();
