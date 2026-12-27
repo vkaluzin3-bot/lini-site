@@ -3150,7 +3150,7 @@ function startBackendHealthCheck(){
     else if((m.type==='video'||m.type==='circle'||m.type==='video_note'||m.type==='videonote')&&m.videoUrl){
       b.classList.add('video-message');
       var wrap=document.createElement('div');wrap.className='lini-video-message-player';
-      var video=document.createElement('video');video.className='lini-video-circle';video.src=m.videoUrl;video.controls=false;video.playsInline=true;video.preload='metadata';video.muted=true;video.setAttribute('webkit-playsinline','true');video.setAttribute('aria-label','Видеосообщение');
+      var video=document.createElement('video');video.className='lini-video-circle';video.src=m.videoUrl;video.controls=false;video.playsInline=true;video.preload='none';video.muted=true;video.setAttribute('webkit-playsinline','true');video.setAttribute('aria-label','Видеосообщение');
       /* Cloudinary can generate a still thumbnail from the first video frame. Show it before playback instead of a black circle. */
       if(m.videoUrl.indexOf('/video/upload/')!==-1){var posterUrl=m.videoUrl.replace('/video/upload/','/video/upload/so_0,w_360,h_360,c_fill,q_auto,f_jpg/'),posterParts=posterUrl.split('?');posterParts[0]=posterParts[0].replace(/\.(mp4|webm|mov)$/i,'.jpg');video.poster=posterParts.join('?');}
       var ring=document.createElementNS('http://www.w3.org/2000/svg','svg');ring.setAttribute('viewBox','0 0 100 100');ring.setAttribute('class','lini-video-message-ring');
