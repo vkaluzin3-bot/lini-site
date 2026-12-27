@@ -1417,12 +1417,19 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   function ensureSavedChatDocument(){
     if(savedChatEnsurePromise)return savedChatEnsurePromise;
     if(!uid||!db)return Promise.reject(new Error('Аккаунт ещё загружается.'));
-    var savedId=SAVED_CHAT_ID,ref=db.collection('chats').doc(savedId);
-    var savedData={participants:[uid,uid],savedFor:uid,isSaved:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
-    // Bound the first Saved-chat setup write: it previously ran before the
-    // message-write timeout and could leave the composer locked indefinitely.
+    var ownerUid=uid,ownerDb=db,savedId=SAVED_CHAT_ID,ref=ownerDb.collection('chats').doc(savedId);
+    var savedData={participants:[ownerUid,ownerUid],savedFor:ownerUid,isSaved:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+    // Do not rewrite immutable membership fields on an existing legacy Saved chat.
+    // Firestore rules correctly reject changing participants on an existing chat.
     var setupTimer=null;
-    var setupWrite=ref.set(savedData,{merge:true}).then(function(){
+    var setupWrite=ref.get().then(function(snap){
+      if(snap.exists){
+        var existing=snap.data()||{},members=Array.isArray(existing.participants)?existing.participants:[];
+        if(members.indexOf(ownerUid)<0)throw new Error('Не удалось подтвердить доступ к «Избранному».');
+        return true;
+      }
+      return ref.set(savedData);
+    }).then(function(){
       // Legacy history migration must never block sending new messages.
       Promise.resolve().then(function(){return migrateLegacySavedChat(ref,savedId);}).catch(function(err){console.warn('Saved chat migration deferred:',err);});
       return true;
@@ -3431,7 +3438,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
     }
     if(!text)return;
     if(!activeChatId||!uid||!db||window.liniOfflineMode){alert('Чат ещё не подключён к серверу. Подожди восстановления соединения и повтори отправку.');return;}
-    var sentChatId=activeChatId,isSaved=sentChatId===SAVED_CHAT_ID,sentDb=db;
+    var sentChatId=activeChatId,isSaved=sentChatId===SAVED_CHAT_ID,sentDb=db,sentUid=uid;
     window.__liniSendingMessage=true;
     input.value='';
     if(window.liniSyncComposer)window.liniSyncComposer();
@@ -3440,15 +3447,16 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
     try{
       stopTyping(sentChatId,true);
       if(isSaved)await ensureSavedChatDocument();
-      var chatRef=isSaved?null:db.collection('chats').doc(sentChatId),messageRef=messageCollectionFor(sentChatId).doc();
+      if(uid!==sentUid||db!==sentDb)throw new Error('Аккаунт изменился во время отправки. Повтори отправку.');
+      var chatRef=isSaved?null:sentDb.collection('chats').doc(sentChatId),messageRef=sentDb.collection('chats').doc(sentChatId).collection('messages').doc();
       var now=firebase.firestore.FieldValue.serverTimestamp();
-      var payload={senderId:uid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;
+      var payload={senderId:sentUid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;
       if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};
       if(!isSaved){
         var chatPatch={lastMessage:text,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
-        chatPatch['typing.'+uid]=false;chatPatch['typingAt.'+uid]=now;
+        chatPatch['typing.'+sentUid]=false;chatPatch['typingAt.'+sentUid]=now;
         var activeMembers=(activeChatState&&activeChatState.participants)||((chatRows.find(function(r){return r.id===sentChatId;})||{}).data||{}).participants||[];
-        Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(activeMembers,uid):{});
+        Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(activeMembers,sentUid):{});
       }
       var optimisticAt=Date.now(),optimisticData=Object.assign({},payload,{createdAt:{toDate:function(){return new Date(optimisticAt);},toMillis:function(){return optimisticAt;}}});
       var optimisticBubble=buildChatMessageBubble({id:messageRef.id,data:function(){return optimisticData;}});
@@ -3537,7 +3545,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
           input.value=text;restoredText=true;
         }
         if(restoredText&&window.liniSyncComposer)window.liniSyncComposer();
-        if(sameChatAfterFailure)alert('Сообщение не отправлено: '+(e&&e.message?e.message:'нет ответа от сервера')+'. Текст восстановлен или сохранён в диалоге.');
+        if(sameChatAfterFailure)alert('Сообщение не отправлено: '+(e&&e.message?e.message:'нет ответа от сервера')+(e&&e.code?' ['+e.code+']':'')+'. Текст восстановлен или сохранён в диалоге.');
       }else{
         if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingMetaAfterSave=optimisticBubble.querySelector('.lini-pending-delivery');if(pendingMetaAfterSave)pendingMetaAfterSave.remove();}
         console.warn('LINI message was saved; a secondary update failed:',e);
