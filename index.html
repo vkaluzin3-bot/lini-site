@@ -1764,7 +1764,10 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       backendReconnectBusy=true;
       try{
         await backendRequestWithTimeout(reconnectDb.enableNetwork(),10000,'Firebase network enable');
-        await backendRequestWithTimeout(reconnectDb.collection('users').doc(reconnectUid).get({source:'server'}),10000,'Firebase server check');
+        await Promise.all([
+          backendRequestWithTimeout(reconnectDb.collection('users').doc(reconnectUid).get({source:'server'}),10000,'Firebase profile check'),
+          backendRequestWithTimeout(reconnectDb.collection('chats').where('participants','array-contains',reconnectUid).limit(1).get({source:'server'}),10000,'Firebase chats check')
+        ]);
         if(reconnectGeneration!==backendReconnectGeneration||uid!==reconnectUid||db!==reconnectDb)return;
         if(backendReconnectNeeded){
           backendReconnectNeeded=false;
