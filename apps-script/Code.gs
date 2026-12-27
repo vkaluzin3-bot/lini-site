@@ -64,6 +64,12 @@ function doPost(e) {
 
     const participants = Array.isArray(chat && chat.participants) ? chat.participants : [];
     if (!participants.includes(senderId)) throw new Error('sender-not-in-chat');
+    // Do not replay notifications already processed by the older message-level poller.
+    const legacyMarker = firestoreGet_(
+      'liniPushNotificationDeliveries/' + pushLegacyDeliveryId_(chatId, messageId),
+      accessToken
+    );
+    if (legacyMarker) return json_({ ok: true, sent: 0, reason: 'legacy-message-already-processed' });
     const recipientIds = participants.filter(function(id) { return id && id !== senderId; });
     if (!recipientIds.length) return json_({ ok: true, sent: 0, reason: 'no-recipient' });
 
@@ -212,6 +218,18 @@ function doPost(e) {
     console.error(err && err.stack ? err.stack : err);
     return json_({ ok: false, error: String(err && err.message || err) });
   }
+}
+
+function pushLegacyDeliveryId_(chatId, messageId) {
+  const raw = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    chatId + '/' + messageId,
+    Utilities.Charset.UTF_8
+  );
+  return raw.map(function(byte) {
+    const value = (byte + 256) % 256;
+    return ('0' + value.toString(16)).slice(-2);
+  }).join('');
 }
 
 function pushDeliveryId_(chatId, messageId, recipientId) {
