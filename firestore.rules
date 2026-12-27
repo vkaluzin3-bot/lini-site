@@ -216,7 +216,19 @@ service cloud.firestore {
    allow delete: if isGroupAdmin(resource.data) && resource.data.get('deleting',false)==true;
    match /messages/{messageId} {
     allow read: if isChatMember(chatId);
-    allow create: if isChatMember(chatId) && request.resource.data.senderId==request.auth.uid && canSendMessageInChat(chatId);
+    function validNewMessage() {
+     let data=request.resource.data;
+     return data.keys().hasOnly([
+      'senderId','text','type','createdAt','replyTo','forwardedFrom',
+      'imageUrl','images','fileName','imageWidth','imageHeight',
+      'audioUrl','duration','mimeType','videoUrl','originalVideoUrl',
+      'trimStart','trimEnd','fileSize','isVideoNote'
+     ]) &&
+     data.senderId==request.auth.uid &&
+     data.createdAt is timestamp &&
+     data.type in ['text','image','audio','video_file','circle'];
+    }
+    allow create: if isChatMember(chatId) && validNewMessage() && canSendMessageInChat(chatId);
     allow update: if isChatMember(chatId) &&
     request.resource.data.senderId==resource.data.senderId &&
     (
@@ -231,8 +243,8 @@ service cloud.firestore {
        request.resource.data.text=='__LINI_DELETED_FOR_EVERYONE__' &&
        request.resource.data.type=='deleted' &&
        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-        'text','type','imageUrl','images','audioUrl','videoUrl','fileName',
-        'imageWidth','imageHeight','duration','editedAt'
+        'text','type','imageUrl','images','audioUrl','videoUrl','originalVideoUrl','fileName',
+        'imageWidth','imageHeight','duration','mimeType','trimStart','trimEnd','fileSize','isVideoNote','editedAt'
        ]))
       ||
       // A chat member may change only their own reaction on this message.
