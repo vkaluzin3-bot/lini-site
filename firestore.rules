@@ -163,7 +163,14 @@ service cloud.firestore {
    }
   }
   match /chats/{chatId} {
-   allow create: if signedIn() && request.resource.data.participants is list &&
+   allow create: if signedIn() &&
+    request.resource.data.keys().hasOnly([
+     'participants','isGroup','isSaved','savedFor','createdBy','admins','name',
+     'avatarDataUrl','unreadCounts','lastMessage','lastSenderId','lastSenderName',
+     'createdAt','updatedAt','lastMessageAt'
+    ]) &&
+    request.resource.data.participants is list &&
+    request.resource.data.participants.size()<=2 &&
     request.auth.uid in request.resource.data.participants &&
     ((request.resource.data.get('isGroup',false)==true &&
       request.resource.data.participants==[request.auth.uid] &&
@@ -175,6 +182,7 @@ service cloud.firestore {
      (request.resource.data.get('isGroup',false)==false &&
       request.resource.data.get('isSaved',false)==false &&
       request.resource.data.participants.size()==2 &&
+      request.resource.data.participants[0]!=request.resource.data.participants[1] &&
       canStartDirectChat(request.resource.data.participants[0]==request.auth.uid?request.resource.data.participants[1]:request.resource.data.participants[0])));
    allow read: if signedIn() &&
     (request.auth.uid in resource.data.participants ||
