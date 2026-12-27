@@ -113,9 +113,11 @@ exports.notifyNewChatMessage = onDocumentCreated(
             notification: { icon: APP_URL + "lini-icon.png", badge: APP_URL + "lini-icon.png", tag: "lini-" + event.params.chatId } }
         });
         const invalidTokens = [];
+        const failureCodes = [];
         response.responses.forEach((result, tokenIndex) => {
           if (!result.success) {
-            const code = result.error && result.error.code;
+            const code = result.error && result.error.code || "unknown";
+            failureCodes.push(code);
             logger.warn("Push delivery failed", { recipientId, code });
             if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") invalidTokens.push(tokens[tokenIndex]);
           }
@@ -126,18 +128,33 @@ exports.notifyNewChatMessage = onDocumentCreated(
             status: "sent",
             successCount: response.successCount,
             failureCount: response.failureCount,
+            failureCodes,
             sentAt: FieldValue.serverTimestamp(),
             leaseUntil: FieldValue.delete()
           }, { merge: true });
         } else {
+          const permanentCodes = new Set([
+            "messaging/registration-token-not-registered",
+            "messaging/invalid-registration-token",
+            "messaging/invalid-argument",
+            "messaging/invalid-recipient",
+            "messaging/sender-id-mismatch",
+            "messaging/mismatched-credential"
+          ]);
+          const permanentFailure = failureCodes.length > 0 && failureCodes.every((code) => permanentCodes.has(code));
           await deliveryRef.set({
-            status: "failed",
+            status: permanentFailure ? "permanent-failure" : "failed",
             failureCount: response.failureCount,
+            failureCodes,
             lastError: "FCM rejected all recipient tokens",
             failedAt: FieldValue.serverTimestamp(),
             leaseUntil: FieldValue.delete()
           }, { merge: true });
-          throw new Error("FCM rejected every token for recipient " + recipientId);
+          if (permanentFailure) {
+            logger.error("Push delivery permanently rejected", { recipientId, failureCodes });
+            return;
+          }
+          throw new Error("FCM temporarily rejected every token for recipient " + recipientId);
         }
         logger.info("Push send completed", { recipientId, successCount: response.successCount, failureCount: response.failureCount });
       } catch (error) {
