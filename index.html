@@ -3565,7 +3565,30 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       }
       // Firestore may keep a write pending while a mobile connection is unavailable.
       // Release the composer after 8 seconds, but keep the same write and message ID alive.
-      var writeOutcomePromise=messageRef.set(payload).then(function(){if(window.liniPerfMark)window.liniPerfMark('text-message-server-ack');return {ok:true};},function(error){return {ok:false,error:error};});
+      function isRetryableTextWriteError(error){
+        var code=String(error&&error.code||'').toLowerCase();
+        return ['unavailable','deadline-exceeded','network-request-failed','cancelled','unknown','aborted','internal'].indexOf(code)>=0;
+      }
+      function persistTextMessageWithRetry(){
+        var delays=[650,1500],attempt=0;
+        function write(){
+          if(uid!==sentUid||db!==sentDb)return Promise.reject(new Error('Аккаунт изменился во время отправки. Повтори отправку.'));
+          return messageRef.set(payload).then(function(){
+            if(window.liniPerfMark)window.liniPerfMark('text-message-server-ack');
+            return {ok:true};
+          }).catch(function(error){
+            if(!isRetryableTextWriteError(error)||attempt>=delays.length)return {ok:false,error:error};
+            var delay=delays[attempt++];
+            console.warn('LINI text message write failed temporarily; retrying same message ID:',error&&error.code||error);
+            if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(error,'text-message-retry');
+            return Promise.resolve(sentDb.enableNetwork()).catch(function(){})
+              .then(function(){return new Promise(function(resolve){setTimeout(resolve,delay);});})
+              .then(write);
+          });
+        }
+        return write();
+      }
+      var writeOutcomePromise=persistTextMessageWithRetry();
       var writeTimeoutTimer=null;
       var writeOutcome=await Promise.race([
         writeOutcomePromise,
