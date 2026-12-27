@@ -3441,18 +3441,62 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         el('messages').appendChild(optimisticBubble);
         if(window.liniScrollLatest)window.liniScrollLatest();
       }
-      await messageRef.set(payload);
-      messagePersisted=true;
-      if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingMeta=optimisticBubble.querySelector('.lini-pending-delivery');if(pendingMeta)pendingMeta.remove();}
-      if(!isSaved){
-        // Message persistence must not depend on the chat preview/unread counter update.
-        db.collection('chats').doc(sentChatId).update(chatPatch).catch(function(metaError){console.warn('LINI chat preview update failed after message save:',metaError);});
+      function finishPersistedMessage(lateAck){
+        if(messagePersisted)return;
+        messagePersisted=true;
+        if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingMeta=optimisticBubble.querySelector('.lini-pending-delivery');if(pendingMeta)pendingMeta.remove();}
+        if(!isSaved){
+          // Message persistence must not depend on the chat preview/unread counter update.
+          db.collection('chats').doc(sentChatId).update(chatPatch).catch(function(metaError){console.warn('LINI chat preview update failed after message save:',metaError);});
+        }
+        if(window.liniSyncComposer)window.liniSyncComposer();
+        if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
+        if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,sentChatId);
+        if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+        if(!lateAck)input.focus({preventScroll:true});
       }
-      if(window.liniSyncComposer)window.liniSyncComposer();
-      if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
-      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,sentChatId);
-      if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
-      input.focus({preventScroll:true});
+      function handleDelayedMessageFailure(error){
+        if(messagePersisted)return;
+        console.warn('LINI delayed message write failed:',error);
+        if(optimisticBubble&&optimisticBubble.isConnected){
+          if(!input.value.trim()){
+            optimisticBubble.remove();
+            if(messageBubbleMap[messageRef.id]===optimisticBubble)delete messageBubbleMap[messageRef.id];
+            input.value=text;
+            if(window.liniSyncComposer)window.liniSyncComposer();
+          }else{
+            optimisticBubble.style.opacity='';
+            delete optimisticBubble.dataset.liniPending;
+            var failedMeta=optimisticBubble.querySelector('.lini-pending-delivery');
+            if(failedMeta)failedMeta.textContent=' · не отправлено';
+          }
+        }else if(!input.value.trim()){
+          input.value=text;
+          if(window.liniSyncComposer)window.liniSyncComposer();
+        }
+      }
+      // Firestore may keep a write pending while a mobile connection is unavailable.
+      // Release the composer after 8 seconds, but keep the same write and message ID alive.
+      var writeOutcomePromise=messageRef.set(payload).then(function(){return {ok:true};},function(error){return {ok:false,error:error};});
+      var writeTimeoutTimer=null;
+      var writeOutcome=await Promise.race([
+        writeOutcomePromise,
+        new Promise(function(resolve){writeTimeoutTimer=setTimeout(function(){resolve({pending:true});},8000);})
+      ]);
+      if(writeTimeoutTimer)clearTimeout(writeTimeoutTimer);
+      if(writeOutcome.pending){
+        if(optimisticBubble&&optimisticBubble.isConnected){
+          var waitingMeta=optimisticBubble.querySelector('.lini-pending-delivery');
+          if(waitingMeta)waitingMeta.textContent=' · ожидает сеть';
+        }
+        writeOutcomePromise.then(function(result){
+          if(result.ok)finishPersistedMessage(true);
+          else handleDelayedMessageFailure(result.error);
+        });
+        return;
+      }
+      if(!writeOutcome.ok)throw writeOutcome.error;
+      finishPersistedMessage(false);
     }catch(e){
       console.error('LINI message send failed:',e);
       if(!messagePersisted){
