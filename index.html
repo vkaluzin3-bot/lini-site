@@ -3419,7 +3419,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
     }
     if(!text)return;
     if(!activeChatId||!uid||!db||window.liniOfflineMode){alert('Чат ещё не подключён к серверу. Подожди восстановления соединения и повтори отправку.');return;}
-    var sentChatId=activeChatId,isSaved=sentChatId===SAVED_CHAT_ID;
+    var sentChatId=activeChatId,isSaved=sentChatId===SAVED_CHAT_ID,sentDb=db;
     window.__liniSendingMessage=true;
     input.value='';
     if(window.liniSyncComposer)window.liniSyncComposer();
@@ -3455,7 +3455,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingMeta=optimisticBubble.querySelector('.lini-pending-delivery');if(pendingMeta)pendingMeta.remove();}
         if(!isSaved){
           // Message persistence must not depend on the chat preview/unread counter update.
-          db.collection('chats').doc(sentChatId).update(chatPatch).catch(function(metaError){console.warn('LINI chat preview update failed after message save:',metaError);});
+          sentDb.collection('chats').doc(sentChatId).update(chatPatch).catch(function(metaError){console.warn('LINI chat preview update failed after message save:',metaError);});
         }
         if(window.liniSyncComposer)window.liniSyncComposer();
         if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
