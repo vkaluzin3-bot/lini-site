@@ -168,7 +168,7 @@ service cloud.firestore {
    allow create: if signedIn() &&
     request.resource.data.keys().hasOnly([
      'participants','isGroup','isSaved','savedFor','createdBy','admins','name',
-     'avatarDataUrl','unreadCounts','lastMessage','lastSenderId','lastSenderName','participantsPreview',
+     'avatarDataUrl','unreadCounts','lastMessage','lastSenderId','lastSenderName',
      'createdAt','updatedAt','lastMessageAt'
     ]) &&
     request.resource.data.participants is list &&
