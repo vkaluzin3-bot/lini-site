@@ -801,6 +801,20 @@ function startBackendHealthCheck(){
   function applyCurrentProfileToUI(d){d=d||{};var name=d.displayName||userEmailName(),avatarUrl=d.avatarUrl||d.avatarKey||'';window.liniCurrentProfileData=Object.assign({},d);if(window.liniRenderProfileRewards)window.liniRenderProfileRewards(d);renderPrivacySettings(d);if(document.activeElement!==el('profileNameInput'))el('profileNameInput').value=name;if(document.activeElement!==el('profileUsernameInput'))el('profileUsernameInput').value=d.username||'';paintAvatar(el('profileAvatar'),avatarUrl,name);paintAvatar(el('headerProfileAvatar'),avatarUrl,name);if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(el('headerProfileAvatar'),d.mirrorFeaturedReward,null);el('profileAccountHint').textContent=(d.role==='creator'?'Создатель LINI · ':'Аккаунт: ')+(d.email||(auth&&auth.currentUser&&auth.currentUser.email)||'');}
   function restoreCachedCurrentProfile(){if(!uid)return;try{var raw=localStorage.getItem('lini-profile-cache-v1:'+uid);if(!raw)return;var cached=JSON.parse(raw);if(cached&&typeof cached==='object')applyCurrentProfileToUI(cached);}catch(error){console.warn('Cached own profile:',error);}}
   function saveCachedCurrentProfile(data){if(!uid||!data)return;try{var cached={};['displayName','username','email','role','avatarUrl','avatarKey','mirrorFeaturedReward','privacy'].forEach(function(key){var value=data[key];if(value===undefined||value===null)return;if(typeof value==='string'&&value.length>260000)return;cached[key]=value;});localStorage.setItem('lini-profile-cache-v1:'+uid,JSON.stringify(cached));}catch(error){console.warn('Own profile cache save:',error);}}
+  function liniSyncPublicProfile(data){
+    if(!uid||!db||!data)return Promise.resolve();
+    var source=data||{},privacy=source.privacy||{},publicPrivacy={};
+    ['addToGroups','sendMessages','onlineStatus','lastSeen','profilePhoto','profileVisibility'].forEach(function(key){
+      if(typeof privacy[key]==='string')publicPrivacy[key]=privacy[key];
+    });
+    var username=typeof source.username==='string'?source.username.trim():'';
+    var usernameLower=privacy.profileVisibility==='nobody'?'':(typeof source.usernameLower==='string'&&source.usernameLower.trim()?source.usernameLower.trim().toLowerCase():username.toLowerCase());
+    var profile={uid:uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),privacy:publicPrivacy,usernameLower:usernameLower};
+    ['displayName','username','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','createdAt'].forEach(function(key){
+      if(source[key]!==undefined&&source[key]!==null)profile[key]=source[key];
+    });
+    return db.collection('publicProfiles').doc(uid).set(profile,{merge:true});
+  }
   function liniWatchPeerPresence(targetUid){if(!targetUid||presenceUnsubs[targetUid]||!db)return;presenceUnsubs[targetUid]=db.collection('users').doc(targetUid).collection('private').doc('presence').onSnapshot({includeMetadataChanges:true},function(snap){var presence=snap.exists?snap.data()||{}:{};presenceCache[targetUid]=presence;var base=profileCache[targetUid]||contactProfileCache[targetUid]||{};var merged=Object.assign({},base,presence);profileCache[targetUid]=merged;if(contactIds[targetUid])contactProfileCache[targetUid]=merged;renderChatPresence();renderChatListPresence();},function(error){console.warn('Peer presence listener:',error);});}
   async function liniRunCreatorDirectoryBackfill(){
     if(!uid||!auth||!auth.currentUser||!window.liniCurrentProfileData||window.liniCurrentProfileData.role!=='creator')return;
@@ -821,7 +835,7 @@ function startBackendHealthCheck(){
     })();
     return window.liniDirectoryBackfillPromise;
   }
-  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot({includeMetadataChanges:true},function(snap){if(snap.metadata&&!snap.metadata.fromCache)markBackendStartupReady('profile');if(!snap.exists&&snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)return;var d=snap.exists?snap.data()||{}:{};if(snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)d=Object.assign({},window.liniCurrentProfileData,d);applyCurrentProfileToUI(d);if(snap.exists&&!snap.metadata.fromCache){saveCachedCurrentProfile(d);if(d.role==='creator')liniRunCreatorDirectoryBackfill();}},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;requestBackendReconnect('profile',false);});}
+  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot({includeMetadataChanges:true},function(snap){if(snap.metadata&&!snap.metadata.fromCache)markBackendStartupReady('profile');if(!snap.exists&&snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)return;var d=snap.exists?snap.data()||{}:{};if(snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)d=Object.assign({},window.liniCurrentProfileData,d);applyCurrentProfileToUI(d);if(snap.exists&&!snap.metadata.fromCache){saveCachedCurrentProfile(d);liniSyncPublicProfile(d).catch(function(error){console.warn('Own public profile sync unavailable:',error);});if(d.role==='creator')liniRunCreatorDirectoryBackfill();}},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;requestBackendReconnect('profile',false);});}
   window.liniSavePrivacySettings=async function(patch){
     if(!uid||!db)throw new Error('Аккаунт ещё загружается.');
     var allowed={addToGroups:['everyone','contacts','mutual','nobody'],sendMessages:['everyone','contacts','mutual'],onlineStatus:['everyone','contacts','mutual','nobody'],lastSeen:['everyone','contacts','mutual','nobody'],profilePhoto:['everyone','contacts','mutual','nobody'],profileVisibility:['everyone','nobody']};
