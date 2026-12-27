@@ -32,7 +32,7 @@ service cloud.firestore {
   function chatMemberMetadataChangesAreSafe(){
    let changed=request.resource.data.diff(resource.data).affectedKeys();
    return changed.hasOnly([
-     'lastMessage','lastSenderId','lastSenderName','updatedAt','lastMessageAt',
+     'lastMessage','lastSenderId','lastSenderName','updatedAt','lastMessageAt','participantsPreview',
      'unreadCounts','typing','typingAt','lastReadAt','lastDeliveredAt',
      'pinnedMessage','name','avatarDataUrl','deleting'
    ]) &&
@@ -45,7 +45,9 @@ service cloud.firestore {
    (!changed.hasAny(['lastDeliveredAt']) ||
     request.resource.data.get('lastDeliveredAt',{}).diff(resource.data.get('lastDeliveredAt',{})).affectedKeys().hasOnly([request.auth.uid])) &&
    (!changed.hasAny(['unreadCounts']) ||
-    request.resource.data.get('unreadCounts',{}).diff(resource.data.get('unreadCounts',{})).affectedKeys().hasOnly(resource.data.participants));
+    request.resource.data.get('unreadCounts',{}).diff(resource.data.get('unreadCounts',{})).affectedKeys().hasOnly(resource.data.participants)) &&
+   (!changed.hasAny(['participantsPreview']) ||
+    request.resource.data.get('participantsPreview',{}).diff(resource.data.get('participantsPreview',{})).affectedKeys().hasOnly([request.auth.uid]));
   }
   function canReadPresence(userId){
    let p=get(/databases/$(database)/documents/publicProfiles/$(userId)).data;
@@ -166,7 +168,7 @@ service cloud.firestore {
    allow create: if signedIn() &&
     request.resource.data.keys().hasOnly([
      'participants','isGroup','isSaved','savedFor','createdBy','admins','name',
-     'avatarDataUrl','unreadCounts','lastMessage','lastSenderId','lastSenderName',
+     'avatarDataUrl','unreadCounts','lastMessage','lastSenderId','lastSenderName','participantsPreview',
      'createdAt','updatedAt','lastMessageAt'
     ]) &&
     request.resource.data.participants is list &&
@@ -236,7 +238,7 @@ service cloud.firestore {
       'senderId','text','type','createdAt','replyTo','forwardedFrom',
       'imageUrl','images','fileName','imageWidth','imageHeight',
       'audioUrl','duration','mimeType','videoUrl','originalVideoUrl',
-      'trimStart','trimEnd','fileSize','isVideoNote'
+      'trimStart','trimEnd','fileSize','isVideoNote','clientMessageId'
      ]) &&
      data.senderId==request.auth.uid &&
      data.createdAt is timestamp &&
