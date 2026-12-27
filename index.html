@@ -5121,6 +5121,8 @@ input, textarea {
         Object.assign(photoChatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
       }
       function finishPhotoSave(){
+        var savedPreviewImages=preview?preview.querySelectorAll('img.lini-message-image'):[];
+        uploadedImages.forEach(function(item,index){if(savedPreviewImages[index])savedPreviewImages[index].src=item.url;});
         if(photoChatPatch)chatRef.update(photoChatPatch).catch(function(metaError){console.warn('LINI photo preview update failed after message save:',metaError);});
         if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
         if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.remove();preview.style.opacity='1';}
