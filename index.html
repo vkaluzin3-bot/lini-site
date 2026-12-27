@@ -1813,6 +1813,14 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     },immediate?250:backendReconnectDelay);
   }
   window.liniReconnectBackend=function(){requestBackendReconnect('manual-or-network',true);};
+  window.liniRecoverAfterSendError=function(error,source){
+    var code=String(error&&error.code||'').toLowerCase();
+    if(['unavailable','deadline-exceeded','network-request-failed','cancelled','unknown','lini/saved-chat-timeout'].indexOf(code)>=0){
+      requestBackendReconnect(source||'message-send',true);
+      return true;
+    }
+    return false;
+  };
 function startBackendHealthCheck(){
     if(backendHealthTimer){clearInterval(backendHealthTimer);backendHealthTimer=null;}
     if(backendHealthWarmupTimer){clearTimeout(backendHealthWarmupTimer);backendHealthWarmupTimer=null;}
@@ -3432,7 +3440,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       if(text){input.value='';if(window.liniSyncComposer)window.liniSyncComposer();}
       if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
       try{await window.liniSendVideoFile(pending.file,pending.trim,text);window.liniClearPendingVideo();input.focus({preventScroll:true});}
-      catch(e){if(text&&!input.value){input.value=text;if(window.liniSyncComposer)window.liniSyncComposer();}alert('Не удалось отправить видео: '+(e.message||'Проверь подключение.'));}
+      catch(e){if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(e,'video-send');if(text&&!input.value){input.value=text;if(window.liniSyncComposer)window.liniSyncComposer();}alert('Не удалось отправить видео: '+(e.message||'Проверь подключение.'));}
       finally{window.__liniSendingMessage=false;if(sendButton){sendButton.disabled=false;sendButton.textContent='↗';}}
       return;
     }
@@ -3453,7 +3461,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       var payload={senderId:sentUid,text:text,type:'text',createdAt:now},replySnapshot=pendingReply;
       if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};
       if(!isSaved){
-        var chatPatch={lastMessage:text,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
+        var chatPatch={lastMessage:text,lastSenderId:sentUid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
         chatPatch['typing.'+sentUid]=false;chatPatch['typingAt.'+sentUid]=now;
         var activeMembers=(activeChatState&&activeChatState.participants)||((chatRows.find(function(r){return r.id===sentChatId;})||{}).data||{}).participants||[];
         Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(activeMembers,sentUid):{});
@@ -3485,7 +3493,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       }
       function handleDelayedMessageFailure(error){
         if(messagePersisted)return;
-        console.warn('LINI delayed message write failed:',error);
+        console.warn('LINI delayed message write failed:',error);if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(error,'delayed-message-send');
         var sameChatActive=activeChatId===sentChatId;
         if(optimisticBubble&&optimisticBubble.isConnected){
           if(!input.value.trim()&&sameChatActive){
@@ -3527,7 +3535,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       if(!writeOutcome.ok)throw writeOutcome.error;
       finishPersistedMessage(false);
     }catch(e){
-      console.error('LINI message send failed:',e);
+      console.error('LINI message send failed:',e);if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(e,'message-send');
       if(!messagePersisted){
         var sameChatAfterFailure=activeChatId===sentChatId,restoredText=false;
         if(optimisticBubble&&optimisticBubble.isConnected){
@@ -5171,6 +5179,7 @@ input, textarea {
       finishPhotoSave();
       
     }catch(err){
+      if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(err,'photo-send');
       if(preview)preview.remove();
       if(messageId&&typeof messageBubbleMap!=='undefined')delete messageBubbleMap[messageId];
       alert('Не удалось отправить фото: '+err.message);
@@ -8182,6 +8191,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       await sendBlob(pendingBlob,pendingDuration);
       resetVoiceUI();
     }catch(e){
+      if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(e,'voice-send');
       busy=false;setPanelState('preview');
       alert('Не удалось отправить голосовое: '+e.message);
     }
