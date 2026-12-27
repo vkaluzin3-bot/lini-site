@@ -939,8 +939,10 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
           var privateSnap=await privateRef.get();
           var saved=privateSnap.exists?privateSnap.data():{};
           var savedTokens=Array.isArray(saved.pushTokens)?saved.pushTokens:[];
-          if(savedTokens.length!==1||savedTokens[0]!==token||saved.pushEnabled!==true){
-            await privateRef.set({pushTokens:[token],pushEnabled:true,pushUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+          if(savedTokens.indexOf(token)===-1||saved.pushEnabled!==true){
+            // Keep registrations from the user's other devices. Replacing the whole
+            // array here silently disconnects every previously registered device.
+            await privateRef.set({pushTokens:firebase.firestore.FieldValue.arrayUnion(token),pushEnabled:true,pushUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
           }
           if((await userRef.get()).exists){
             await userRef.update({pushTokens:firebase.firestore.FieldValue.delete(),pushEnabled:firebase.firestore.FieldValue.delete(),pushUpdatedAt:firebase.firestore.FieldValue.delete()}).catch(function(error){if(error&&error.code!=='not-found')console.warn('Legacy push fields cleanup:',error);});
