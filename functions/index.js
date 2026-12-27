@@ -35,11 +35,12 @@ exports.notifyNewChatMessage = onDocumentCreated(
     const participants = chatSnap.get("participants") || [];
     const recipientIds = participants.filter((id) => id && id !== message.senderId);
     if (!recipientIds.length) return;
-    const [recipientSnaps, senderSnap] = await Promise.all([
-      Promise.all(recipientIds.map((id) => db.collection("users").doc(id).get())),
-      db.collection("users").doc(message.senderId).get()
+    // Read sender profile and recipient push settings in one parallel round trip.
+    // The recipient's public user document is not needed to deliver a push.
+    const [senderSnap, securitySnaps] = await Promise.all([
+      db.collection("users").doc(message.senderId).get(),
+      Promise.all(recipientIds.map((id) => db.collection("users").doc(id).collection("private").doc("security").get()))
     ]);
-    const securitySnaps = await Promise.all(recipientIds.map((id) => db.collection("users").doc(id).collection("private").doc("security").get()));
     const sender = senderSnap.exists ? senderSnap.data() || {} : {};
     const senderName = sender.displayName || sender.username || "Новое сообщение";
     const isGroup = chatSnap.get("isGroup") === true;
@@ -54,10 +55,10 @@ exports.notifyNewChatMessage = onDocumentCreated(
             ? "Отправил(а) голосовое сообщение"
             : String(message.text || "Новое сообщение").slice(0, 120);
     const body = ((isGroup ? senderName + ": " : "") + messageBody).slice(0, 140);
-    await Promise.all(recipientSnaps.map(async (recipientSnap, index) => {
-      if (!recipientSnap.exists) return;
+    await Promise.all(securitySnaps.map(async (securitySnap, index) => {
       const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
-      const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
+      if (!securitySnap.exists) return;
+      const security = securitySnap.data() || {};
       if (security.pushEnabled === false) {
         logger.info("Recipient push skipped", { recipientId, reason: "push-disabled" });
         return;
