@@ -2176,7 +2176,6 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       var targetPatch={lastMessage:preview,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
       Object.assign(targetPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(targetData.participants||[],uid):{});
       targetRef.update(targetPatch).catch(function(metaError){console.warn('LINI forwarded-message preview update failed:',metaError);});
-      window.liniNotifyPush(messageRef.id,targetChatId);
     }
     if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
     return true;
@@ -2237,7 +2236,6 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         }
         if(window.liniSyncComposer)window.liniSyncComposer();
         if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
-        if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===sentUid)window.liniNotifyPush(messageRef.id,sentChatId);
         if(uid===sentUid&&window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
         if(!lateAck)input.focus({preventScroll:true});
       }
