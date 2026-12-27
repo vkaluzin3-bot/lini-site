@@ -8097,6 +8097,8 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       var url=await uploadAudio(blob),isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
+      placeholder.dataset.messageId=ref.id;placeholder.dataset.chatId=chatId;
+      if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(ref.id,placeholder);
       var payload={senderId:senderId,type:'audio',audioUrl:url,duration:Math.round(duration/1000),mimeType:blob.type||'audio/mp4',createdAt:now};
       var writeOutcomePromise=ref.set(payload).then(function(){return {ok:true};},function(error){return {ok:false,error:error};});
       var writeTimer=null,writeOutcome=await Promise.race([writeOutcomePromise,new Promise(function(resolve){writeTimer=setTimeout(function(){resolve({pending:true});},8000);})]);
