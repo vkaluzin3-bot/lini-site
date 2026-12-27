@@ -110,9 +110,9 @@
     url=String(url);
     // Keep the currently visible avatar until the replacement has actually loaded.
     if(url.indexOf('res.cloudinary.com/owjeof9n/image/upload/')!==-1){url=url.replace('/image/upload/','/image/upload/w_160,h_160,c_fill,g_face,q_auto,f_auto/');}
+    if(typeof onError==='function')element._liniAvatarOnError=onError;else delete element._liniAvatarOnError;
     if(element.dataset.liniAvatarUrl===url&&element.style.backgroundImage)return;
     element.dataset.liniAvatarUrl=url;
-    if(typeof onError==='function')element._liniAvatarOnError=onError;else delete element._liniAvatarOnError;
     function avatarLoadFailed(){if(element.isConnected&&element.dataset.liniAvatarUrl===url&&typeof element._liniAvatarOnError==='function')element._liniAvatarOnError(url);}
     element.style.backgroundSize='cover';
     element.style.backgroundPosition='center';
