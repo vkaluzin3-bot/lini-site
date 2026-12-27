@@ -79,18 +79,27 @@
     var legacyRef=db.collection('chats').doc(LEGACY_SAVED_CHAT_ID);
     return legacyRef.get().then(function(legacySnap){
       if(!legacySnap.exists||(legacySnap.data()||{}).savedFor!==uid)return;
-      return legacyRef.collection('messages').get().then(function(messageSnap){
-        var chain=Promise.resolve(),docs=messageSnap.docs;
-        for(var i=0;i<docs.length;i+=400){
-          (function(chunk){
-            chain=chain.then(function(){
-              var batch=db.batch();
-              chunk.forEach(function(messageDoc){batch.set(ref.collection('messages').doc(messageDoc.id),messageDoc.data(),{merge:true});});
-              return batch.commit();
-            });
-          })(docs.slice(i,i+400));
-        }
-        return chain.then(function(){return ref.set({legacySavedMigrated:true},{merge:true});});
+      var source=legacyRef.collection('messages');
+      var target=ref.collection('messages');
+      var copied=0;
+      function copyPage(cursor){
+        var query=source.orderBy(firebase.firestore.FieldPath.documentId()).limit(400);
+        if(cursor)query=query.startAfter(cursor);
+        return query.get().then(function(messageSnap){
+          if(messageSnap.empty)return;
+          var batch=db.batch();
+          messageSnap.docs.forEach(function(messageDoc){
+            batch.set(target.doc(messageDoc.id),messageDoc.data(),{merge:true});
+          });
+          return batch.commit().then(function(){
+            copied+=messageSnap.size;
+            if(messageSnap.size<400)return;
+            return copyPage(messageSnap.docs[messageSnap.docs.length-1]);
+          });
+        });
+      }
+      return copyPage(null).then(function(){
+        return ref.set({legacySavedMigrated:true,legacySavedMigratedAt:firebase.firestore.FieldValue.serverTimestamp(),legacySavedMessagesCopied:copied},{merge:true});
       });
     }).then(function(){try{localStorage.setItem(migrationKey,'1');}catch(e){};})
       .catch(function(err){
