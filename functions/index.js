@@ -21,16 +21,15 @@ exports.notifyNewChatMessage = onDocumentCreated(
 
     const db = getFirestore();
     const chatRef = db.collection("chats").doc(event.params.chatId);
-    const chatSnap = await chatRef.get();
-    if (!chatSnap.exists) return;
-
-    // Older poller releases stored one message-level marker. Honor it while
-    // migrating to per-recipient markers so already-sent messages are not replayed.
+    // Fetch chat metadata and the legacy idempotency marker together.
     const legacyDeliveryId = crypto.createHash("sha256")
       .update(event.params.chatId + "/" + event.params.messageId)
       .digest("hex");
-    const legacyDelivery = await db.collection("liniPushNotificationDeliveries").doc(legacyDeliveryId).get();
-    if (legacyDelivery.exists) return;
+    const [chatSnap, legacyDelivery] = await Promise.all([
+      chatRef.get(),
+      db.collection("liniPushNotificationDeliveries").doc(legacyDeliveryId).get()
+    ]);
+    if (!chatSnap.exists || legacyDelivery.exists) return;
 
     const participants = chatSnap.get("participants") || [];
     const recipientIds = participants.filter((id) => id && id !== message.senderId);
