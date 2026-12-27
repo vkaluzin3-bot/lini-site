@@ -2252,10 +2252,25 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
   window.LINI_PUSH_GATEWAY_URL=window.LINI_PUSH_GATEWAY_URL||"https://script.google.com/macros/s/AKfycbzqd6x0N5ZVGuJlWV4_BkSkB70GbEKwUpSwtpZz0sVQisHnjJIfAkBjwn0fLIAkT66V/exec";
   window.liniNotifyPush=function(messageId,chatId){
     var current=window.liniAuth&&window.liniAuth.currentUser,endpoint=window.LINI_PUSH_GATEWAY_URL;
-    if(!current||!endpoint||!messageId||!chatId)return;
-    current.getIdToken().then(function(idToken){
-      return fetch(endpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken:idToken,chatId:chatId,messageId:messageId})});
-    }).catch(function(err){console.warn('LINI push gateway request failed:',err);});
+    if(!current||!endpoint||!messageId||!chatId)return Promise.resolve(false);
+    var payload={chatId:chatId,messageId:messageId},attempt=0;
+    function send(){
+      if(!window.liniAuth||window.liniAuth.currentUser!==current)return Promise.resolve(false);
+      attempt++;
+      return current.getIdToken(attempt>1).then(function(idToken){
+        return fetch(endpoint,{method:'POST',mode:'no-cors',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken:idToken,chatId:payload.chatId,messageId:payload.messageId})});
+      }).then(function(){
+        // no-cors deliberately hides the Apps Script response. A resolved fetch
+        // confirms only that the browser handed off the request, not FCM delivery.
+        console.info('LINI push gateway request handed off:',{chatId:chatId,messageId:messageId,attempt:attempt});
+        return true;
+      }).catch(function(error){
+        console.warn('LINI push gateway transport attempt failed:',attempt,error);
+        if(attempt>=3)return false;
+        return new Promise(function(resolve){setTimeout(resolve,attempt===1?700:1800);}).then(send);
+      });
+    }
+    return send();
   };
   window.liniForwardMessage=async function(messageId,sourceChatId,targetChatId,sourceHint){
     if(!uid||!messageId||!sourceChatId||!targetChatId)throw new Error('Не удалось определить сообщение или чат.');
