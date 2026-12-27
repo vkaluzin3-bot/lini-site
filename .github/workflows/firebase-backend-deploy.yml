@@ -41,6 +41,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::warning title=Firebase backend not deployed::Add the FIREBASE_SERVICE_ACCOUNT repository secret to deploy Cloud Functions and Firestore Rules."
             echo "Firebase deployment skipped: FIREBASE_SERVICE_ACCOUNT secret is not configured."
             exit 0
           fi
