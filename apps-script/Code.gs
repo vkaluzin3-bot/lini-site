@@ -62,19 +62,20 @@ function doPost(e) {
     if (!recipientId) throw new Error('recipient-not-found');
 
     const recipient = firestoreGet_('users/' + recipientId, accessToken);
-    const tokens = Array.isArray(recipient && recipient.pushTokens)
-      ? Array.from(new Set(recipient.pushTokens.filter(function(t) {
+    const security = firestoreGet_('users/' + recipientId + '/private/security', accessToken) || {};
+    const tokens = Array.isArray(security.pushTokens)
+      ? Array.from(new Set(security.pushTokens.filter(function(t) {
           return typeof t === 'string' && t.length > 20;
         })))
       : [];
-    if (!recipient || recipient.pushEnabled === false || !tokens.length) {
+    if (!recipient || security.pushEnabled === false || !tokens.length) {
       return json_({ ok: true, sent: 0, reason: 'no-enabled-recipient-token' });
     }
 
-    const activeAt = recipient.activeChatUpdatedAt instanceof Date
-      ? recipient.activeChatUpdatedAt.getTime()
+    const activeAt = security.activeChatUpdatedAt instanceof Date
+      ? security.activeChatUpdatedAt.getTime()
       : 0;
-    const viewingThisChat = recipient.activeChatId === chatId &&
+    const viewingThisChat = security.activeChatId === chatId &&
       activeAt > 0 && Date.now() - activeAt < 120000;
     if (viewingThisChat) {
       return json_({ ok: true, sent: 0, reason: 'recipient-viewing-chat' });
