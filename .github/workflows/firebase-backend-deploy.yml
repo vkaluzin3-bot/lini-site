@@ -9,6 +9,7 @@ on:
       - "firestore.rules"
       - "firebase.json"
       - ".github/workflows/firebase-backend-deploy.yml"
+      - ".github/workflows/firebase-backend-deploy.yml"
   workflow_dispatch:
 
 permissions:
