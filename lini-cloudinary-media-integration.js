@@ -105,13 +105,15 @@
 
   var LINI_AVATAR_CACHE_NAME='lini-avatar-binary-v1';
   var liniAvatarLoads=Object.create(null);
-  window.liniApplyAvatar=function(element,url){
+  window.liniApplyAvatar=function(element,url,onError){
     if(!element||!url)return;
     url=String(url);
     // Keep the currently visible avatar until the replacement has actually loaded.
     if(url.indexOf('res.cloudinary.com/owjeof9n/image/upload/')!==-1){url=url.replace('/image/upload/','/image/upload/w_160,h_160,c_fill,g_face,q_auto,f_auto/');}
     if(element.dataset.liniAvatarUrl===url&&element.style.backgroundImage)return;
     element.dataset.liniAvatarUrl=url;
+    if(typeof onError==='function')element._liniAvatarOnError=onError;else delete element._liniAvatarOnError;
+    function avatarLoadFailed(){if(element.isConnected&&element.dataset.liniAvatarUrl===url&&typeof element._liniAvatarOnError==='function')element._liniAvatarOnError(url);}
     element.style.backgroundSize='cover';
     element.style.backgroundPosition='center';
     element.style.backgroundRepeat='no-repeat';
@@ -120,16 +122,16 @@
     function applyBlob(blob){
       if(!blob||!element.isConnected||element.dataset.liniAvatarUrl!==url)return;
       try{
-        var localUrl=URL.createObjectURL(blob);
-        var old=element.dataset.liniAvatarObjectUrl;
-        element.style.backgroundImage='url("'+localUrl+'")';
-        element.dataset.liniAvatarObjectUrl=localUrl;
-        if(old){try{URL.revokeObjectURL(old);}catch(e){}}
+        var localUrl=URL.createObjectURL(blob),verify=new Image();
+        verify.onload=function(){if(!element.isConnected||element.dataset.liniAvatarUrl!==url)return;var old=element.dataset.liniAvatarObjectUrl;element.style.backgroundImage='url("'+localUrl+'")';element.dataset.liniAvatarObjectUrl=localUrl;if(old){try{URL.revokeObjectURL(old);}catch(e){}}};
+        verify.onerror=function(){try{URL.revokeObjectURL(localUrl);}catch(e){}avatarLoadFailed();};
+        verify.src=localUrl;
       }catch(e){}
     }
     if(!('caches' in window)||typeof fetch!=='function'||!window.URL||!URL.createObjectURL){
       var preload=new Image();
       preload.onload=function(){if(element.isConnected&&element.dataset.liniAvatarUrl===url)element.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';};
+      preload.onerror=avatarLoadFailed;
       preload.src=url;
       return;
     }
@@ -150,6 +152,7 @@
       if(blob){applyBlob(blob);return;}
       var preload=new Image();
       preload.onload=function(){if(element.isConnected&&element.dataset.liniAvatarUrl===url)element.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';};
+      preload.onerror=avatarLoadFailed;
       preload.src=url;
     });
   };
@@ -167,8 +170,9 @@
         avatarUrl:url,
         avatarUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
       },{merge:true});
-      await window.liniDb.collection('publicProfiles').doc(user.uid).set({avatarUrl:url,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-      window.liniCurrentProfileData=Object.assign({},window.liniCurrentProfileData||{},{avatarUrl:url});
+      await window.liniDb.collection('publicProfiles').doc(user.uid).set({avatarUrl:url,photoUrl:url,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+      window.liniCurrentProfileData=Object.assign({},window.liniCurrentProfileData||{},{avatarUrl:url,photoUrl:url});
+      if(window.liniRefreshMyChatPreviews)await window.liniRefreshMyChatPreviews(window.liniCurrentProfileData);
       var face=document.getElementById('profileAvatar'),header=document.getElementById('headerProfileAvatar');
       window.liniApplyAvatar(face,url);
       window.liniApplyAvatar(header,url);
