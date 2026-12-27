@@ -7210,6 +7210,11 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
   }
 }
 </style>
+<style id="lini-stable-pending-message-and-avatar-v1">
+#chatScreen #messages>.bubble{transition-property:opacity,transform,background-color,border-color,box-shadow!important;}
+#chatScreen #messages .message-status.is-pending{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 14px;width:14px;min-width:14px;height:14px;margin-left:4px;opacity:.62;vertical-align:middle;}
+#chatScreen #messages .message-status.is-pending svg{display:block;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;}
+</style>
 
 
 <style id="lini-pinned-message-header-anchor-v3">
