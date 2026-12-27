@@ -35,14 +35,14 @@ service cloud.firestore {
    // The creator role and account identity are immutable from the client.
    allow create: if signedIn() &&
     request.auth.uid==userId &&
-    !request.resource.data.keys().hasAny(['role']);
+    !request.resource.data.keys().hasAny(['role','pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt']);
 
    allow update: if signedIn() &&
     request.auth.uid==userId &&
     request.resource.data.get('role',null)==resource.data.get('role',null) &&
     request.resource.data.get('uid',userId)==resource.data.get('uid',userId) &&
     request.resource.data.get('email',null)==resource.data.get('email',null) &&
-    !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+    !request.resource.data.keys().hasAny([
      'pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt'
     ]);
    allow delete: if false;
