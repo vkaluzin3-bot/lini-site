@@ -2134,9 +2134,14 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       writeChatMessageCache(chatId,merged);
     }catch(cacheError){console.warn('Deleted message cache update failed:',cacheError);}
   };
-  // Push delivery is handled by the Firebase message-created trigger.
-  // Do not call the legacy Apps Script gateway here: it sent a second push
-  // for the same message and its no-cors response hid delivery failures.
+  window.LINI_PUSH_GATEWAY_URL=window.LINI_PUSH_GATEWAY_URL||"https://script.google.com/macros/s/AKfycbzqd6x0N5ZVGuJlWV4_BkSkB70GbEKwUpSwtpZz0sVQisHnjJIfAkBjwn0fLIAkT66V/exec";
+  window.liniNotifyPush=function(messageId,chatId){
+    var current=window.liniAuth&&window.liniAuth.currentUser,endpoint=window.LINI_PUSH_GATEWAY_URL;
+    if(!current||!endpoint||!messageId||!chatId)return;
+    current.getIdToken().then(function(idToken){
+      return fetch(endpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken:idToken,chatId:chatId,messageId:messageId})});
+    }).catch(function(err){console.warn('LINI push gateway request failed:',err);});
+  };
   window.liniForwardMessage=async function(messageId,sourceChatId,targetChatId,sourceHint){
     if(!uid||!messageId||!sourceChatId||!targetChatId)throw new Error('Не удалось определить сообщение или чат.');
     if(sourceChatId===targetChatId)throw new Error('Выбери другой чат для пересылки.');
@@ -2176,6 +2181,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       var targetPatch={lastMessage:preview,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
       Object.assign(targetPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(targetData.participants||[],uid):{});
       targetRef.update(targetPatch).catch(function(metaError){console.warn('LINI forwarded-message preview update failed:',metaError);});
+      window.liniNotifyPush(messageRef.id,targetChatId);
     }
     if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
     return true;
@@ -2236,6 +2242,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         }
         if(window.liniSyncComposer)window.liniSyncComposer();
         if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
+        if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===sentUid)window.liniNotifyPush(messageRef.id,sentChatId);
         if(uid===sentUid&&window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
         if(!lateAck)input.focus({preventScroll:true});
       }
