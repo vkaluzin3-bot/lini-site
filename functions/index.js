@@ -67,14 +67,14 @@ exports.notifyNewChatMessage = onDocumentCreated(
         .digest("hex");
       const deliveryRef = db.collection("liniPushNotificationDeliveries").doc(deliveryId);
       const now = Date.now();
-      const claimed = await db.runTransaction(async (tx) => {
+      const claimState = await db.runTransaction(async (tx) => {
         const snap = await tx.get(deliveryRef);
         const data = snap.exists ? snap.data() || {} : {};
-        if (data.status === "sent") return false;
+        if (data.status === "sent") return "sent";
         const leaseUntil = data.leaseUntil && typeof data.leaseUntil.toMillis === "function"
           ? data.leaseUntil.toMillis()
           : 0;
-        if (data.status === "sending" && leaseUntil > now) return false;
+        if (data.status === "sending" && leaseUntil > now) return "busy";
         tx.set(deliveryRef, {
           chatId: event.params.chatId,
           messageId: event.params.messageId,
@@ -83,9 +83,12 @@ exports.notifyNewChatMessage = onDocumentCreated(
           leaseUntil: new Date(now + 2 * 60 * 1000),
           updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
-        return true;
+        return "claimed";
       });
-      if (!claimed) return;
+      if (claimState === "sent") return;
+      // Do not acknowledge an overlapping invocation while another sender holds
+      // the lease. Retrying lets this event recover if that sender crashes.
+      if (claimState === "busy") throw new Error("Push delivery is already in progress for " + recipientId);
 
       try {
         const response = await getMessaging().sendEachForMulticast({
