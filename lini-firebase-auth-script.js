@@ -30,7 +30,7 @@
     ]);
     if(window.liniPerfMark)window.liniPerfMark('firebase-sdks-ready');
   })().catch(function(error){firebaseCoreError=error;});
-  document.addEventListener('DOMContentLoaded',async function(){
+  document.addEventListener('lini-core-ready',async function(){
     setBootStage('Подготавливаем вход…');
     var message=document.getElementById('authMessage'),form=document.getElementById('authForm');
     var submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword'),forgotPassword=document.getElementById('authForgotPassword');
