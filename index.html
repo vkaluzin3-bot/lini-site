@@ -10413,14 +10413,29 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
-      await ref.set({senderId:senderId,type:'circle',isVideoNote:true,videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/webm',createdAt:now});
-      if(!isSaved){
-        var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
-        var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
-        Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
-        chatRef.update(patch).catch(function(metaError){console.warn('LINI circle preview update failed:',metaError);});
+      var circlePayload={senderId:senderId,type:'circle',isVideoNote:true,videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/webm',createdAt:now};
+      var circleWritePromise=ref.set(circlePayload).then(function(){return {ok:true};},function(error){return {ok:false,error:error};});
+      var circleWriteTimer=null,circleWriteResult=await Promise.race([circleWritePromise,new Promise(function(resolve){circleWriteTimer=setTimeout(function(){resolve({pending:true});},8000);})]);
+      if(circleWriteTimer)clearTimeout(circleWriteTimer);
+      function finishCircleSave(){
+        if(!isSaved){
+          var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
+          var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
+          Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
+          chatRef.update(patch).catch(function(metaError){console.warn('LINI circle preview update failed:',metaError);});
+        }
+        if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
+        if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+        if(window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
       }
-      var messageId=ref.id;cleanup();if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageId,chatId);if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();if(window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
+      if(circleWriteResult.pending){
+        setStatus('ОЖИДАЕТ СЕТЬ');
+        circleWritePromise.then(function(result){if(result.ok)finishCircleSave();else console.warn('LINI circle write failed after timeout:',result.error);});
+        cleanup();
+        return;
+      }
+      if(!circleWriteResult.ok)throw circleWriteResult.error;
+      finishCircleSave();cleanup();
     }catch(e){
       busy=false;if(state!=='idle')state='preview';setStatus('НЕ УДАЛОСЬ ОТПРАВИТЬ');syncControls();if(finish)finish.disabled=false;
       alert('Не удалось отправить кружок: '+e.message);
