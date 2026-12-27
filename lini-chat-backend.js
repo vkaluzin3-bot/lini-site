@@ -934,7 +934,7 @@ function startBackendHealthCheck(){
     if(more){more.disabled=true;more.textContent='Загружаем…';more.style.display='block';}
     try{
       var query=db.collection('publicProfiles').orderBy('usernameLower');
-      if(liniGlobalPeopleTerm)query=query.startAt(liniGlobalPeopleTerm).endAt(liniGlobalPeopleTerm+'\\uf8ff');
+      if(liniGlobalPeopleTerm)query=query.startAt(liniGlobalPeopleTerm).endAt(liniGlobalPeopleTerm+'\uf8ff');
       if(liniGlobalPeopleCursor)query=query.startAfter(liniGlobalPeopleCursor);
       var snap=await query.limit(31).get();if(request!==liniGlobalPeopleRequest)return;
       snap.docs.forEach(function(d){if(d.id===uid)return;var p=d.data()||{};if(!p.usernameLower)return;liniGlobalPeopleRows[d.id]={id:d.id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:p.avatarUrl||p.avatarKey||'',role:p.role||''};});
