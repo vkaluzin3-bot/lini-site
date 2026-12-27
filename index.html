@@ -935,6 +935,10 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
    <label class="lini-privacy-row"><span><b>Кто видит мой профиль в списке людей</b><small>При выборе «Никто» карточка исчезнет из каталога и поиска</small></span><select data-lini-privacy="profileVisibility"><option value="everyone">Все пользователи</option><option value="nobody">Никто</option></select></label>
    <p class="profile-hint" id="liniPrivacySaveStatus" aria-live="polite">Настройки приватности сохраняются автоматически.</p>
   </section>
+  <section class="settings-account" id="liniPasswordSettings" style="margin-bottom:18px">
+   <div><div class="settings-account-kicker">БЕЗОПАСНОСТЬ</div><div class="settings-account-title">Пароль аккаунта</div><p>Для смены пароля потребуется подтвердить текущий пароль.</p></div>
+   <button type="button" class="settings-logout" onclick="window.liniChangePassword&&window.liniChangePassword()">Изменить пароль</button>
+  </section>
   <section class="settings-account" id="liniPushSettings" style="display:block;margin-bottom:18px">
    <div class="settings-account-kicker">УВЕДОМЛЕНИЯ</div>
    <div class="settings-account-title">Сообщения вне LINI</div>
