@@ -156,13 +156,6 @@
             pushEnabled:true,
             pushUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
           },{merge:true});
-          // Legacy fields are no longer used. Delete them directly without an
-          // existence read; a missing legacy document is harmless.
-          await userRef.update({
-            pushTokens:firebase.firestore.FieldValue.delete(),
-            pushEnabled:firebase.firestore.FieldValue.delete(),
-            pushUpdatedAt:firebase.firestore.FieldValue.delete()
-          }).catch(function(error){if(error&&error.code!=='not-found')console.warn('Legacy push fields cleanup:',error);});
           liniPushSilentRetryCount=0;
           if(liniPushRetryTimer){clearTimeout(liniPushRetryTimer);liniPushRetryTimer=null;}
           window.liniPushToken=token;
