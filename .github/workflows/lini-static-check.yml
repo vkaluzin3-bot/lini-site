@@ -1,0 +1,61 @@
+name: LINI static checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "*.js"
+      - "functions/**/*.js"
+      - "apps-script/Code.gs"
+      - "index.html"
+      - ".github/workflows/lini-static-check.yml"
+  pull_request:
+    paths:
+      - "*.js"
+      - "functions/**/*.js"
+      - "apps-script/Code.gs"
+      - "index.html"
+      - ".github/workflows/lini-static-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Check external JavaScript and Cloud Functions
+        run: |
+          for file in *.js functions/*.js; do
+            [ -f "$file" ] && node --check "$file"
+          done
+
+      - name: Check Google Apps Script syntax
+        run: node --check < apps-script/Code.gs
+
+      - name: Check inline scripts in index.html
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+            .filter(match => !/\\bsrc\\s*=/.test(match[1]));
+          for (let i = 0; i < scripts.length; i++) {
+            try {
+              new Function(scripts[i][2]);
+            } catch (error) {
+              console.error('Inline script #' + (i + 1) + ' failed:', error);
+              process.exitCode = 1;
+            }
+          }
+          console.log('Checked ' + scripts.length + ' inline scripts.');
+          NODE
