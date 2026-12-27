@@ -1,5 +1,6 @@
 const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onUserDeleted } = require("firebase-functions/v2/identity");
 const { logger } = require("firebase-functions");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
@@ -35,10 +36,18 @@ exports.syncPublicProfile = onDocumentWritten(
     const db = getFirestore();
     const ref = db.collection("publicProfiles").doc(event.params.userId);
     if (!after || !after.exists) {
-      // Do not delete public cards automatically; account deletion is handled separately.
+      await ref.delete().catch((error) => {
+        if (error.code !== 5) throw error;
+      });
       return;
     }
-    await ref.set(toPublicProfile(event.params.userId, after.data()), { merge: true });
+    const source = after.data() || {};
+    const privacy = source.privacy || {};
+    if (privacy.profileVisibility === "nobody") {
+      await ref.delete();
+      return;
+    }
+    await ref.set(toPublicProfile(event.params.userId, source), { merge: true });
   }
 );
 
@@ -52,24 +61,46 @@ exports.backfillPublicProfiles = onCall(
     if (!caller.exists || caller.get("role") !== "creator") {
       throw new HttpsError("permission-denied", "Только создатель LINI может обновить каталог.");
     }
-    const users = await db.collection("users").get();
-    let batch = db.batch();
-    let writes = 0;
+
+    // Walk the collection in bounded pages. Never load the whole user base into memory.
+    let cursor = null;
+    let scanned = 0;
     let synced = 0;
-    for (const userDoc of users.docs) {
-      const profile = toPublicProfile(userDoc.id, userDoc.data());
-      if (!profile.usernameLower) continue;
-      batch.set(db.collection("publicProfiles").doc(userDoc.id), profile, { merge: true });
-      writes++;
-      synced++;
-      if (writes === 450) {
-        await batch.commit();
-        batch = db.batch();
-        writes = 0;
+    let hidden = 0;
+    while (true) {
+      let query = db.collection("users").orderBy("__name__").limit(400);
+      if (cursor) query = query.startAfter(cursor);
+      const page = await query.get();
+      if (page.empty) break;
+
+      const batch = db.batch();
+      for (const userDoc of page.docs) {
+        scanned++;
+        const source = userDoc.data() || {};
+        const ref = db.collection("publicProfiles").doc(userDoc.id);
+        if ((source.privacy || {}).profileVisibility === "nobody") {
+          batch.delete(ref);
+          hidden++;
+          continue;
+        }
+        batch.set(ref, toPublicProfile(userDoc.id, source), { merge: true });
+        synced++;
       }
+      await batch.commit();
+      cursor = page.docs[page.docs.length - 1];
+      if (page.size < 400) break;
     }
-    if (writes) await batch.commit();
-    return { scanned: users.size, synced };
+    return { scanned, synced, hidden };
+  }
+);
+
+exports.cleanupDeletedAuthProfile = onUserDeleted(
+  { region: "us-central1" },
+  async (event) => {
+    const uid = event.data && event.data.uid;
+    if (!uid) return;
+    await getFirestore().collection("publicProfiles").doc(uid).delete();
+    logger.info("Public profile removed after Auth account deletion", { uid });
   }
 );
 
