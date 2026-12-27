@@ -17,7 +17,8 @@ function toPublicProfile(uid, source) {
     ? rawUsername
     : "user_" + uid.replace(/[^a-z0-9]/gi, "").slice(0, 10).toLowerCase();
   const displayName = cleanString(data.displayName || data.name) || "Пользователь";
-  const avatarUrl = cleanString(data.avatarUrl || data.photoURL || data.photoUrl || data.photo);
+  const avatarField = ["avatarUrl", "avatarKey", "photoURL", "photoUrl", "photo"].find((key) => cleanString(data[key]));
+  const avatarUrl = avatarField ? cleanString(data[avatarField]) : "";
   const profile = {
     uid,
     displayName,
@@ -35,7 +36,7 @@ function toPublicProfile(uid, source) {
   for (const key of ["avatarKey", "role", "mirrorFeaturedReward", "mirrorUnlockedAwards", "createdAt"]) {
     if (data[key] !== undefined && data[key] !== null) profile[key] = data[key];
   }
-  return { profile, fixedUsername: !validUsername, missingAvatar: !avatarUrl, fallbackName: !cleanString(data.displayName || data.name) };
+  return { profile, fixedUsername: !validUsername, missingAvatar: !avatarUrl, avatarField: avatarField || null, fallbackName: !cleanString(data.displayName || data.name) };
 }
 
 async function main() {
@@ -46,6 +47,7 @@ async function main() {
   let fixedUsernames = 0;
   let missingAvatars = 0;
   let fallbackNames = 0;
+  const diagnostics = [];
 
   while (true) {
     let query = db.collection("users").orderBy(FieldPath.documentId()).limit(400);
@@ -61,6 +63,7 @@ async function main() {
       if ((source.privacy || {}).profileVisibility === "nobody") {
         batch.delete(ref);
         hidden++;
+        diagnostics.push({ uidSuffix: userDoc.id.slice(-6), status: "hidden_by_privacy" });
         continue;
       }
       const result = toPublicProfile(userDoc.id, source);
@@ -69,6 +72,7 @@ async function main() {
       if (result.fixedUsername) fixedUsernames++;
       if (result.missingAvatar) missingAvatars++;
       if (result.fallbackName) fallbackNames++;
+      diagnostics.push({ uidSuffix: userDoc.id.slice(-6), status: "synced", usernameGenerated: result.fixedUsername, avatarSource: result.avatarField, missingAvatar: result.missingAvatar, fallbackName: result.fallbackName });
     }
     await batch.commit();
     cursor = page.docs[page.docs.length - 1];
@@ -87,7 +91,8 @@ async function main() {
     missingAvatars,
     fallbackNames,
     usersTotal: usersCount.data().count,
-    publicProfilesTotal: profilesCount.data().count
+    publicProfilesTotal: profilesCount.data().count,
+    diagnostics
   };
   console.log("PUBLIC_PROFILE_BACKFILL_SUMMARY=" + JSON.stringify(summary));
   if (summary.usersTotal < summary.synced) throw new Error("Backfill count invariant failed.");
