@@ -848,15 +848,21 @@ function startBackendHealthCheck(){
       if(typeof privacy[key]==='string')publicPrivacy[key]=privacy[key];
     });
     var username=typeof source.username==='string'?source.username.trim():'';
-    var usernameLower=typeof source.usernameLower==='string'&&source.usernameLower.trim()?source.usernameLower.trim().toLowerCase():username.toLowerCase();
+    if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){
+      username='user_'+String(uid).replace(/[^a-z0-9]/gi,'').slice(0,10).toLowerCase();
+    }
+    var usernameLower=username.toLowerCase();
+    var displayName=String(source.displayName||source.name||'').trim()||'Пользователь';
+    var avatarUrl=source.avatarUrl||source.photoURL||source.photoUrl||source.photo||'';
     var publicRef=db.collection('publicProfiles').doc(uid);
     if(privacy.profileVisibility==='nobody'){
       return publicRef.delete().catch(function(){
         return publicRef.set({uid:uid,usernameLower:'',privacy:publicPrivacy,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
       });
     }
-    var profile={uid:uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),privacy:publicPrivacy,usernameLower:usernameLower};
-    ['displayName','username','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','createdAt'].forEach(function(key){
+    var profile={uid:uid,displayName:displayName,username:username,usernameLower:usernameLower,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),privacy:publicPrivacy};
+    if(avatarUrl)profile.avatarUrl=avatarUrl;
+    ['avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','createdAt'].forEach(function(key){
       if(source[key]!==undefined&&source[key]!==null)profile[key]=source[key];
     });
     return publicRef.set(profile,{merge:true});
@@ -928,7 +934,7 @@ function startBackendHealthCheck(){
         }
         if(!profileUnsubs[id])profileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
-          var data=Object.assign({},usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});if(usnap.exists&&!usnap.metadata.fromCache)liniWatchPeerPresence(id);
+          var priorProfile=profileCache[id]||contactProfileCache[id]||{};var data=Object.assign({},priorProfile,usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});if(!data.avatarUrl&&!data.avatarKey){data.avatarUrl=priorProfile.avatarUrl||priorProfile.avatarKey||'';}if(usnap.exists&&!usnap.metadata.fromCache)liniWatchPeerPresence(id);
           /* Firestore may emit an empty local-cache profile before the server copy arrives.
              Never let that temporary snapshot erase a name or avatar already on screen. */
           if(usnap.metadata&&usnap.metadata.fromCache){var cachedProfile=profileCache[id]||contactProfileCache[id]||{};data=Object.assign({},cachedProfile,data);}
@@ -1052,7 +1058,7 @@ function startBackendHealthCheck(){
         }
         if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
-          var data=Object.assign({},usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});if(usnap.exists&&!usnap.metadata.fromCache)liniWatchPeerPresence(id);
+          var priorProfile=contactProfileCache[id]||profileCache[id]||{};var data=Object.assign({},priorProfile,usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});if(!data.avatarUrl&&!data.avatarKey){data.avatarUrl=priorProfile.avatarUrl||priorProfile.avatarKey||'';}if(usnap.exists&&!usnap.metadata.fromCache)liniWatchPeerPresence(id);
           /* Keep locally restored contact details until the authoritative server snapshot arrives. */
           if(usnap.metadata&&usnap.metadata.fromCache){var cachedProfile=contactProfileCache[id]||profileCache[id]||{};data=Object.assign({},cachedProfile,data);}
           var signature;try{signature=JSON.stringify(data);}catch(e){signature='[profile-update]';}var changed=profileDataSignatures[id]!==signature;profileDataSignatures[id]=signature;
