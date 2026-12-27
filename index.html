@@ -2174,7 +2174,7 @@ function startBackendHealthCheck(){
         chatRows=incomingChatRows;
       }
       snap.docs.forEach(function(doc){var unread=Number((doc.data().unreadCounts||{})[uid]||0);if(doc.id===activeChatId&&unread>0)doc.ref.update('unreadCounts.'+uid,0).catch(function(e){console.warn('Active chat read state:',e);});});
-      Object.keys(profileUnsubs).forEach(function(id){if(!needed[id]){profileUnsubs[id]();delete profileUnsubs[id];delete profileCache[id];if(!contactProfileUnsubs[id]){delete profileServerConfirmed[id];delete profileDataSignatures[id];}}});
+      Object.keys(profileUnsubs).forEach(function(id){if(!needed[id]){profileUnsubs[id]();delete profileUnsubs[id];delete profileCache[id];if(!contactProfileUnsubs[id]){if(presenceUnsubs[id]){presenceUnsubs[id]();delete presenceUnsubs[id];}delete presenceCache[id];delete profileServerConfirmed[id];delete profileDataSignatures[id];}}});
       // A single profile listener serves both the local cache and live server updates.
       // Avoid duplicate forced-server get() requests for every chat participant.
       Object.keys(needed).forEach(function(id){
@@ -2300,7 +2300,7 @@ function startBackendHealthCheck(){
     contactsUnsub=db.collection('users').doc(uid).collection('contacts').onSnapshot({includeMetadataChanges:true},function(snap){
       if(!snap.metadata||!snap.metadata.fromCache)markBackendStartupReady('contacts');
       var next=Object.create(null);snap.forEach(function(d){next[d.id]=true;});contactIds=next;liniSaveLocalData();
-      Object.keys(contactProfileUnsubs).forEach(function(id){if(!contactIds[id]){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];delete contactProfileCache[id];if(!profileUnsubs[id]){delete profileServerConfirmed[id];delete profileDataSignatures[id];}}});
+      Object.keys(contactProfileUnsubs).forEach(function(id){if(!contactIds[id]){contactProfileUnsubs[id]();delete contactProfileUnsubs[id];delete contactProfileCache[id];if(!profileUnsubs[id]){if(presenceUnsubs[id]){presenceUnsubs[id]();delete presenceUnsubs[id];}delete presenceCache[id];delete profileServerConfirmed[id];delete profileDataSignatures[id];}}});
       Object.keys(contactIds).forEach(function(id){
         var knownContactProfile=profileCache[id]||contactProfileCache[id]||{};if(!knownContactProfile.avatarUrl&&!knownContactProfile.avatarKey){try{var cachedContactAvatar=localStorage.getItem('lini-peer-avatar-v1:'+id);if(cachedContactAvatar){contactProfileCache[id]=Object.assign({},knownContactProfile,{avatarUrl:cachedContactAvatar});if(!profileCache[id]||!profileCache[id].avatarUrl)profileCache[id]=contactProfileCache[id];}}catch(e){}}
         // Share one live profile subscription between the chat list and contacts.
