@@ -73,37 +73,43 @@
   }
   var LEGACY_SAVED_CHAT_ID='__lini_saved__null';
   function migrateLegacySavedChat(ref,savedId){
-    var migrationKey='lini-saved-migrated-v1:'+uid,alreadyChecked=false;
-    try{alreadyChecked=localStorage.getItem(migrationKey)==='1';}catch(e){}
-    if(alreadyChecked||savedId===LEGACY_SAVED_CHAT_ID)return Promise.resolve();
+    var migrationKey='lini-saved-migrated-v2:'+uid;
     var legacyRef=db.collection('chats').doc(LEGACY_SAVED_CHAT_ID);
+    var checkpoint={lastDocId:''};
+    try{
+      if(localStorage.getItem('lini-saved-migrated-v1:'+uid)==='1'||localStorage.getItem(migrationKey+':done')==='1')return Promise.resolve();
+      var raw=localStorage.getItem(migrationKey+':checkpoint');
+      if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.version===2&&typeof parsed.lastDocId==='string')checkpoint=parsed;}
+    }catch(e){}
+    if(savedId===LEGACY_SAVED_CHAT_ID)return Promise.resolve();
     return legacyRef.get().then(function(legacySnap){
-      if(!legacySnap.exists||(legacySnap.data()||{}).savedFor!==uid)return;
+      if(!legacySnap.exists||(legacySnap.data()||{}).savedFor!==uid){
+        try{localStorage.setItem(migrationKey+':done','1');}catch(e){}
+        return;
+      }
       var source=legacyRef.collection('messages');
       var target=ref.collection('messages');
-      function copyPage(cursor){
+      function copyPage(){
         var query=source.orderBy(firebase.firestore.FieldPath.documentId()).limit(400);
-        if(cursor)query=query.startAfter(cursor);
+        if(checkpoint.lastDocId)query=query.startAfter(checkpoint.lastDocId);
         return query.get().then(function(messageSnap){
           if(messageSnap.empty)return;
           var batch=db.batch();
-          messageSnap.docs.forEach(function(messageDoc){
-            batch.set(target.doc(messageDoc.id),messageDoc.data(),{merge:true});
-          });
+          messageSnap.docs.forEach(function(messageDoc){batch.set(target.doc(messageDoc.id),messageDoc.data(),{merge:true});});
+          var lastId=messageSnap.docs[messageSnap.docs.length-1].id;
           return batch.commit().then(function(){
+            checkpoint={version:2,lastDocId:lastId};
+            try{localStorage.setItem(migrationKey+':checkpoint',JSON.stringify(checkpoint));}
+            catch(e){console.warn('Saved chat migration checkpoint could not be stored:',e);}
             if(messageSnap.size<400)return;
-            return copyPage(messageSnap.docs[messageSnap.docs.length-1]);
+            return copyPage();
           });
         });
       }
-      return copyPage(null).then(function(){
-        return ref.set({legacySavedMigrated:true},{merge:true});
+      return copyPage().then(function(){return ref.set({legacySavedMigrated:true},{merge:true});}).then(function(){
+        try{localStorage.setItem(migrationKey+':done','1');localStorage.removeItem(migrationKey+':checkpoint');}catch(e){}
       });
-    }).then(function(){try{localStorage.setItem(migrationKey,'1');}catch(e){};})
-      .catch(function(err){
-        if(err&&err.code==='permission-denied'){try{localStorage.setItem(migrationKey,'1');}catch(e){};return;}
-        console.warn('Saved chat migration:',err);
-      });
+    }).catch(function(err){console.warn('Saved chat migration paused; it will resume from the last committed page:',err);});
   }
   function ensureSavedChatDocument(){
     if(savedChatEnsurePromise)return savedChatEnsurePromise;
