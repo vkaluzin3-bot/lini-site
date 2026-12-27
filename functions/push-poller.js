@@ -64,7 +64,7 @@ async function notifyForMessage(messageDoc) {
     const recipient = recipientSnap.data() || {};
     const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
     const activeAt = security.activeChatUpdatedAt && typeof security.activeChatUpdatedAt.toMillis === "function"
-      ? recipient.activeChatUpdatedAt.toMillis()
+      ? security.activeChatUpdatedAt.toMillis()
       : 0;
     const viewingThisChat = security.activeChatId === chatId &&
       activeAt > 0 && Date.now() - activeAt < 120000;
