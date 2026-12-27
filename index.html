@@ -912,7 +912,10 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       window.liniServerTimestamp=firebase.firestore.FieldValue.serverTimestamp;
       window.liniShowApp=showApp;
       window.liniSetAuthMessage=say;
+      var liniPushSetupInFlight=false,liniPushSilentRetryCount=0,liniPushRetryTimer=null;
       window.liniEnablePush=async function(silent){
+        if(liniPushSetupInFlight)return;
+        liniPushSetupInFlight=true;
         var status=document.getElementById('liniPushStatus'),button=document.getElementById('liniEnablePushBtn');
         function setStatus(t,bad){if(status){status.textContent=t;status.style.color=bad?'#d36b62':'';}}
         try{
@@ -937,17 +940,22 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
           if(!window.liniDb)throw new Error('База данных LINI ещё не готова.');
           var userRef=window.liniDb.collection('users').doc(window.liniAuth.currentUser.uid);
           var privateRef=userRef.collection('private').doc('security');
-          var privateSnap=await privateRef.get();
-          var saved=privateSnap.exists?privateSnap.data():{};
-          var savedTokens=Array.isArray(saved.pushTokens)?saved.pushTokens:[];
-          if(savedTokens.indexOf(token)===-1||saved.pushEnabled!==true){
-            // Keep registrations from the user's other devices. Replacing the whole
-            // array here silently disconnects every previously registered device.
-            await privateRef.set({pushTokens:firebase.firestore.FieldValue.arrayUnion(token),pushEnabled:true,pushUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-          }
-          if((await userRef.get()).exists){
-            await userRef.update({pushTokens:firebase.firestore.FieldValue.delete(),pushEnabled:firebase.firestore.FieldValue.delete(),pushUpdatedAt:firebase.firestore.FieldValue.delete()}).catch(function(error){if(error&&error.code!=='not-found')console.warn('Legacy push fields cleanup:',error);});
-          }
+          // One write, no serial read-before-write. arrayUnion preserves every other
+          // device and also repairs a missing/stale registration after a reconnect.
+          await privateRef.set({
+            pushTokens:firebase.firestore.FieldValue.arrayUnion(token),
+            pushEnabled:true,
+            pushUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
+          },{merge:true});
+          // Legacy fields are no longer used. Delete them directly without an
+          // existence read; a missing legacy document is harmless.
+          await userRef.update({
+            pushTokens:firebase.firestore.FieldValue.delete(),
+            pushEnabled:firebase.firestore.FieldValue.delete(),
+            pushUpdatedAt:firebase.firestore.FieldValue.delete()
+          }).catch(function(error){if(error&&error.code!=='not-found')console.warn('Legacy push fields cleanup:',error);});
+          liniPushSilentRetryCount=0;
+          if(liniPushRetryTimer){clearTimeout(liniPushRetryTimer);liniPushRetryTimer=null;}
           window.liniPushToken=token;
           var tokenWrap=document.getElementById('liniPushTokenWrap');
           if(tokenWrap)tokenWrap.style.display='none';
@@ -957,8 +965,23 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
           console.error('LINI push setup:',err);
           setStatus('Не удалось подключить уведомления: '+(err&&err.message?err.message:'ошибка'),true);
           if(button){button.textContent='Повторить подключение';button.style.display='';}
-        }finally{if(button)button.disabled=false;}
+          // Permission is already granted, so retry token registration silently.
+          // This recovers from temporary mobile-network or Firestore failures.
+          if(silent&&('Notification' in window)&&Notification.permission==='granted'&&navigator.onLine&&liniPushSilentRetryCount<2){
+            liniPushSilentRetryCount++;
+            if(liniPushRetryTimer)clearTimeout(liniPushRetryTimer);
+            liniPushRetryTimer=setTimeout(function(){liniPushRetryTimer=null;if(window.liniEnablePush)window.liniEnablePush(true);},15000*liniPushSilentRetryCount);
+          }
+        }finally{
+          if(button)button.disabled=false;
+          liniPushSetupInFlight=false;
+        }
       };
+      window.addEventListener('online',function(){
+        if(!window.liniAuth||!window.liniAuth.currentUser||!('Notification' in window)||Notification.permission!=='granted')return;
+        if(liniPushRetryTimer)clearTimeout(liniPushRetryTimer);
+        liniPushRetryTimer=setTimeout(function(){liniPushRetryTimer=null;if(window.liniEnablePush)window.liniEnablePush(true);},2500);
+      });
       window.liniShowPushOnboarding=function(user){
         if(!user||!user.uid||!('Notification' in window))return;
         if(Notification.permission==='granted'){/* Push token refresh is background maintenance; keep it off the critical first-load network path. */setTimeout(function(){if(document.visibilityState==='visible'&&navigator.onLine)window.liniEnablePush(true);},12000);return;}
