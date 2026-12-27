@@ -2285,7 +2285,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       var payload={senderId:sentUid,text:text,type:'text',createdAt:now,clientMessageId:messageRef.id},replySnapshot=pendingReply;
       if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};
       if(!isSaved){
-        var ownProfile=window.liniCurrentProfileData||{},ownPreview={displayName:ownProfile.displayName||ownProfile.username||'Участник',username:ownProfile.username||'',avatarUrl:ownProfile.avatarUrl||'',avatarKey:ownProfile.avatarKey||'',role:ownProfile.role||''};
+        var ownProfile=window.liniCurrentProfileData||{},ownPreview={displayName:ownProfile.displayName||ownProfile.username||'Участник',username:ownProfile.username||'',avatarUrl:ownProfile.avatarUrl||'',avatarKey:ownProfile.avatarKey||''};
         var chatPatch={lastMessage:text,lastSenderId:sentUid,lastSenderName:ownPreview.displayName,updatedAt:now,lastMessageAt:now};
         chatPatch['participantsPreview.'+sentUid]=ownPreview;
         chatPatch['typing.'+sentUid]=false;chatPatch['typingAt.'+sentUid]=now;
