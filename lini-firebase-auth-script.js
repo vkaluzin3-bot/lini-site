@@ -170,13 +170,15 @@
       // Let Firestore detect restrictive mobile networks and select long polling only when needed.
       // Forcing long polling for every connection adds avoidable overhead on normal networks.
       try{window.liniDb.settings({experimentalAutoDetectLongPolling:true});}catch(firestoreSettingsError){console.warn('LINI Firestore transport settings:',firestoreSettingsError);}
-      // Firebase Auth already defaults to LOCAL persistence in supported browsers.
-      // Do not migrate persistence on every launch: it can delay initial auth restoration.
-      // LINI maintains its own lightweight localStorage cache for chats/messages.
-      // Do not block the first live listeners on IndexedDB persistence startup:
-      // Safari/PWA can make that initialization noticeably slow on mobile networks.
-      // Firestore uses its normal in-memory cache; the app's local cache handles instant paint.
-      window.liniFirestoreReady=Promise.resolve(false);
+      // Enable Firestore's IndexedDB cache without awaiting it on the first-message path.
+      // Multi-tab synchronization avoids the single-tab persistence failure where supported.
+      // The app's account-scoped local cache still paints immediately while this initializes.
+      window.liniFirestoreReady=window.liniDb.enablePersistence({synchronizeTabs:true}).then(function(){
+        console.info('LINI Firestore IndexedDB persistence enabled.');return true;
+      }).catch(function(error){
+        console.warn('LINI Firestore persistence unavailable; using account-scoped app cache:',error&&error.code||error);
+        return false;
+      });
       window.liniServerTimestamp=firebase.firestore.FieldValue.serverTimestamp;
       window.liniShowApp=showApp;
       window.liniSetAuthMessage=say;
