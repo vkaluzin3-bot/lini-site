@@ -7,6 +7,7 @@ on:
     paths:
       - "*.js"
       - "functions/**/*.js"
+      - "scripts/**/*.js"
       - "apps-script/Code.gs"
       - "index.html"
       - ".github/workflows/lini-static-check.yml"
@@ -35,7 +36,7 @@ jobs:
 
       - name: Check external JavaScript and Cloud Functions
         run: |
-          for file in *.js functions/*.js; do
+          for file in *.js functions/*.js scripts/*.js; do
             [ -f "$file" ] && node --check "$file"
           done
 
