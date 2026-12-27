@@ -99,7 +99,7 @@
         });
       }
       return copyPage(null).then(function(){
-        return ref.set({legacySavedMigrated:true,legacySavedMigratedAt:firebase.firestore.FieldValue.serverTimestamp(),legacySavedMessagesCopied:copied},{merge:true});
+        return ref.set({legacySavedMigrated:true},{merge:true});
       });
     }).then(function(){try{localStorage.setItem(migrationKey,'1');}catch(e){};})
       .catch(function(err){
