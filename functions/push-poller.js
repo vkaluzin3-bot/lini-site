@@ -37,11 +37,12 @@ async function notifyForMessage(messageDoc) {
   const recipientIds = participants.filter((id) => id && id !== message.senderId);
   if (!recipientIds.length) return;
 
-  const [recipientSnaps, senderSnap] = await Promise.all([
-    Promise.all(recipientIds.map((id) => db.collection("users").doc(id).get())),
-    db.collection("users").doc(message.senderId).get()
+  // Only the private security document is needed for push delivery.
+  // Read sender profile and recipient settings concurrently to avoid a second RTT.
+  const [senderSnap, securitySnaps] = await Promise.all([
+    db.collection("users").doc(message.senderId).get(),
+    Promise.all(recipientIds.map((id) => db.collection("users").doc(id).collection("private").doc("security").get()))
   ]);
-  const securitySnaps = await Promise.all(recipientIds.map((id) => db.collection("users").doc(id).collection("private").doc("security").get()));
   const sender = senderSnap.exists ? senderSnap.data() || {} : {};
   const senderName = String(sender.displayName || sender.username || "Новое сообщение").slice(0, 80);
   const isGroup = chatSnap.get("isGroup") === true;
@@ -58,10 +59,10 @@ async function notifyForMessage(messageDoc) {
   const body = ((isGroup ? senderName + ": " : "") + messageBody).slice(0, 140);
   let successCount = 0, failureCount = 0, eligibleRecipients = 0, invalidTokenCount = 0;
 
-  await Promise.all(recipientSnaps.map(async (recipientSnap, index) => {
-    if (!recipientSnap.exists) return;
+  await Promise.all(securitySnaps.map(async (securitySnap, index) => {
     const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
-    const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
+    if (!securitySnap.exists) return;
+    const security = securitySnap.data() || {};
     const activeAt = security.activeChatUpdatedAt && typeof security.activeChatUpdatedAt.toMillis === "function"
       ? security.activeChatUpdatedAt.toMillis()
       : 0;
