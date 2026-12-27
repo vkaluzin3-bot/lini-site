@@ -95,7 +95,16 @@
         return query.get().then(function(messageSnap){
           if(messageSnap.empty)return;
           var batch=db.batch();
-          messageSnap.docs.forEach(function(messageDoc){batch.set(target.doc(messageDoc.id),messageDoc.data(),{merge:true});});
+          var allowedFields=['senderId','text','type','createdAt','replyTo','forwardedFrom','imageUrl','images','fileName','imageWidth','imageHeight','audioUrl','duration','mimeType','videoUrl','originalVideoUrl','trimStart','trimEnd','fileSize','isVideoNote'];
+          messageSnap.docs.forEach(function(messageDoc){
+            var sourceData=messageDoc.data()||{};
+            if(sourceData.senderId!==uid||!sourceData.createdAt||['text','image','audio','video_file','circle'].indexOf(sourceData.type)===-1){
+              throw new Error('Миграция «Избранного» остановлена: старое сообщение '+messageDoc.id+' не проходит проверку отправителя, даты или типа. Данные не пропущены.');
+            }
+            var safeData={};
+            allowedFields.forEach(function(key){if(Object.prototype.hasOwnProperty.call(sourceData,key))safeData[key]=sourceData[key];});
+            batch.set(target.doc(messageDoc.id),safeData,{merge:true});
+          });
           var lastId=messageSnap.docs[messageSnap.docs.length-1].id;
           return batch.commit().then(function(){
             checkpoint={version:2,lastDocId:lastId};
