@@ -898,8 +898,8 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       // Let Firestore detect restrictive mobile networks and select long polling only when needed.
       // Forcing long polling for every connection adds avoidable overhead on normal networks.
       try{window.liniDb.settings({experimentalAutoDetectLongPolling:true});}catch(firestoreSettingsError){console.warn('LINI Firestore transport settings:',firestoreSettingsError);}
-      // Keep the signed-in session across Safari/PWA launches and page reloads.
-      try{window.liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);});}catch(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);}
+      // Firebase Auth already defaults to LOCAL persistence in supported browsers.
+      // Do not migrate persistence on every launch: it can delay initial auth restoration.
       // LINI maintains its own lightweight localStorage cache for chats/messages.
       // Do not block the first live listeners on IndexedDB persistence startup:
       // Safari/PWA can make that initialization noticeably slow on mobile networks.
@@ -991,6 +991,8 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       if(mode==='signup'&&pass!==confirm.value){say('Пароли не совпадают.',true);return;}
       busy(true);submit.textContent='Подожди…';
       try{
+        // Set LOCAL persistence for explicit sign-in/registration, not on every app launch.
+        try{await liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);}
         if(mode==='signup'){
           var usernameLower=username.toLowerCase();
           var cred=await liniAuth.createUserWithEmailAndPassword(email,pass);
