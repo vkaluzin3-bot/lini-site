@@ -69,7 +69,7 @@ service cloud.firestore {
     request.resource.data.keys().hasOnly(['uid','displayName','username','usernameLower','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','privacy','createdAt','updatedAt']) &&
     request.resource.data.get('role',null)==get(/databases/$(database)/documents/users/$(userId)).data.get('role',null) &&
     request.resource.data.get('uid',userId)==resource.data.get('uid',userId);
-   allow delete: if false;
+   allow delete: if signedIn() && request.auth.uid==userId;
   }
   match /users/{userId} {
    allow read: if signedIn() && request.auth.uid==userId;
