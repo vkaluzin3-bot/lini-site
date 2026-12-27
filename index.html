@@ -1419,11 +1419,18 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     if(!uid||!db)return Promise.reject(new Error('Аккаунт ещё загружается.'));
     var savedId=SAVED_CHAT_ID,ref=db.collection('chats').doc(savedId);
     var savedData={participants:[uid,uid],savedFor:uid,isSaved:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
-    savedChatEnsurePromise=ref.set(savedData,{merge:true}).then(function(){
+    // Bound the first Saved-chat setup write: it previously ran before the
+    // message-write timeout and could leave the composer locked indefinitely.
+    var setupTimer=null;
+    var setupWrite=ref.set(savedData,{merge:true}).then(function(){
       // Legacy history migration must never block sending new messages.
       Promise.resolve().then(function(){return migrateLegacySavedChat(ref,savedId);}).catch(function(err){console.warn('Saved chat migration deferred:',err);});
       return true;
-    }).catch(function(err){savedChatEnsurePromise=null;throw err;});
+    });
+    savedChatEnsurePromise=Promise.race([
+      setupWrite,
+      new Promise(function(resolve,reject){setupTimer=setTimeout(function(){var error=new Error('Не удалось подключить «Избранное» к серверу за 8 секунд. Проверь соединение и повтори отправку.');error.code='lini/saved-chat-timeout';reject(error);},8000);})
+    ]).then(function(value){if(setupTimer)clearTimeout(setupTimer);return value;},function(error){if(setupTimer)clearTimeout(setupTimer);savedChatEnsurePromise=null;throw error;});
     return savedChatEnsurePromise;
   }
   window.liniEnsureSavedChat=ensureSavedChatDocument;
