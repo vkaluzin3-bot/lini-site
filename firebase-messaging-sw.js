@@ -1,7 +1,7 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v33';
-const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v1';
+const LINI_SHELL_CACHE = 'lini-shell-v34';
+const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v2';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
 self.addEventListener('install', function(event) {
@@ -47,7 +47,7 @@ self.addEventListener('fetch', function(event) {
   /* Firebase's versioned SDK files are immutable. Keep a local copy so a
      weak or missing mobile connection does not block the next app launch. */
   if (url.origin === 'https://www.gstatic.com' &&
-      url.pathname.indexOf('/firebasejs/10.14.1/') !== -1 &&
+      url.pathname.indexOf('/firebasejs/13.5.1/') !== -1 &&
       request.destination === 'script') {
     /* Firebase SDK URLs include an exact version and are immutable. Once
        cached, serve them locally instead of downloading them again on every
@@ -150,8 +150,8 @@ self.addEventListener('notificationclick', function(event) {
   );
 });
 
-importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js');
 
 firebase.initializeApp({
   apiKey: "AIzaSyBSLzmOF85i4tD0QAvrSX-BcqpgCpEb5lE",
