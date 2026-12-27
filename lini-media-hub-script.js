@@ -1,5 +1,5 @@
 (function(){
-  var overlay=null,content=null,tabs=null,currentType='photos',mediaItems=[];
+  var overlay=null,content=null,tabs=null,currentType='photos',mediaItems=[],mediaCursor=null,mediaHasMore=false,mediaLoading=false,mediaLoadGeneration=0,mediaChatId=null;
   var labels={photos:'Фото',videos:'Видео',circles:'Кружки',audio:'Голосовые',files:'Файлы',links:'Ссылки'};
   function applyLiniTheme(target){
     var root=document.querySelector('.app')||document.body,cs=getComputedStyle(root);
@@ -254,19 +254,26 @@
     currentType=type;content.innerHTML='';
     tabs.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',b.dataset.type===type);});
     var list=mediaItems.filter(function(item){return item.kind===type;});
-    if(!list.length){var empty=document.createElement('div');empty.className='lini-media-empty';empty.textContent=type==='files'?'Файлы появятся здесь, когда в LINI появится отправка документов.':'В этом разделе пока нет вложений.';content.appendChild(empty);return;}
-    if(type==='photos'||type==='videos'||type==='circles'){
+    if(!list.length){var empty=document.createElement('div');empty.className='lini-media-empty';empty.textContent=type==='files'?'Файлы появятся здесь, когда в LINI появится отправка документов.':'В этом разделе пока нет вложений.';content.appendChild(empty);}
+    else if(type==='photos'||type==='videos'||type==='circles'){
       var grid=document.createElement('div');grid.className='lini-media-grid';
       list.forEach(function(item){var button=document.createElement('button');button.type='button';button.className='lini-media-tile'+(type!=='photos'?' video':'');var img=document.createElement('img');img.loading='lazy';img.src=item.thumb||item.url;img.alt=type==='photos'?'Фотография':'Видео';button.appendChild(img);button.addEventListener('click',function(){openPreview(item);});grid.appendChild(button);});
-      content.appendChild(grid);return;
+      content.appendChild(grid);
+    }else{
+      list.forEach(function(item){
+        if(type==='audio'){
+          var row=document.createElement('div');row.className='lini-media-row';var main=document.createElement('div');main.className='lini-media-row-main';var title=document.createElement('b');title.textContent='Голосовое сообщение';var audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=item.url;main.append(title,audio);row.appendChild(main);content.appendChild(row);
+        }else if(type==='links'){
+          var a=document.createElement('a');a.className='lini-media-link';a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.url;content.appendChild(a);
+        }
+      });
     }
-    list.forEach(function(item){
-      if(type==='audio'){
-        var row=document.createElement('div');row.className='lini-media-row';var main=document.createElement('div');main.className='lini-media-row-main';var title=document.createElement('b');title.textContent='Голосовое сообщение';var audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=item.url;main.append(title,audio);row.appendChild(main);content.appendChild(row);
-      }else if(type==='links'){
-        var a=document.createElement('a');a.className='lini-media-link';a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.url;content.appendChild(a);
-      }
-    });
+    if(mediaHasMore){
+      var more=document.createElement('button');more.type='button';more.className='lini-media-tab';more.style.cssText='display:block;width:100%;margin:14px 0;padding:13px;border-radius:14px;';
+      more.textContent=mediaLoading?'Загружаем…':'Загрузить ещё';more.disabled=mediaLoading;
+      more.addEventListener('click',function(){loadMediaPage(mediaChatId,mediaLoadGeneration);});
+      content.appendChild(more);
+    }
   }
   function ensureOverlay(){
     if(overlay)return;
@@ -302,13 +309,16 @@
   function addItem(kind,url,doc,extra){
     if(!url)return;mediaItems.push(Object.assign({kind:kind,url:url,docId:doc.id,createdAt:doc.data().createdAt},extra||{}));
   }
-  window.liniShowChatMedia=async function(){
-    var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),collection=window.liniMessageCollection;
-    if(!chatId||typeof collection!=='function')return;
-    ensureOverlay();overlay.classList.add('is-open');content.innerHTML='<div class="lini-media-empty">Загружаем вложения…</div>';
-    mediaItems=[];
+  async function loadMediaPage(chatId,generation){
+    if(!chatId||mediaLoading||generation!==mediaLoadGeneration)return;
+    var collection=window.liniMessageCollection;
+    if(typeof collection!=='function')return;
+    mediaLoading=true;showTab(currentType);
     try{
-      var snapshot=await collection(chatId).orderBy('createdAt','desc').get();
+      var query=collection(chatId).orderBy('createdAt','desc').limit(100);
+      if(mediaCursor)query=query.startAfter(mediaCursor);
+      var snapshot=await query.get();
+      if(generation!==mediaLoadGeneration||chatId!==mediaChatId)return;
       snapshot.forEach(function(doc){
         var m=doc.data()||{};
         if(m.type==='image'){
@@ -317,14 +327,26 @@
         }else if(m.type==='video_file'&&m.videoUrl){
           var thumb=m.videoUrl.indexOf('/video/upload/')!==-1?m.videoUrl.replace('/video/upload/','/video/upload/so_0,w_420,h_420,c_fill,f_jpg/').replace(/\.(mp4|webm|mov)(\?|$)/i,'.jpg$2'):m.videoUrl;
           addItem('videos',m.videoUrl,doc,{thumb:thumb});
-        }else if(m.type==='video'&&m.videoUrl){
+        }else if((m.type==='circle'||m.type==='video')&&m.videoUrl){
           var circleThumb=m.videoUrl.indexOf('/video/upload/')!==-1?m.videoUrl.replace('/video/upload/','/video/upload/so_0,w_420,h_420,c_fill,f_jpg/').replace(/\.(mp4|webm|mov)(\?|$)/i,'.jpg$2'):m.videoUrl;
           addItem('circles',m.videoUrl,doc,{thumb:circleThumb});
         }else if(m.type==='audio'&&m.audioUrl)addItem('audio',m.audioUrl,doc);
         if(m.text){var matches=m.text.match(/https?:\/\/[^\s<>()]+/g)||[];matches.forEach(function(url){addItem('links',url,doc);});}
       });
-      showTab(currentType);
-    }catch(error){content.innerHTML='';var note=document.createElement('div');note.className='lini-media-empty';note.textContent='Не удалось загрузить вложения: '+error.message;content.appendChild(note);}
+      if(snapshot.docs.length)mediaCursor=snapshot.docs[snapshot.docs.length-1];
+      mediaHasMore=snapshot.docs.length===100;
+    }catch(error){
+      if(generation===mediaLoadGeneration){content.innerHTML='';var note=document.createElement('div');note.className='lini-media-empty';note.textContent='Не удалось загрузить вложения: '+error.message;content.appendChild(note);}
+    }finally{
+      if(generation===mediaLoadGeneration){mediaLoading=false;showTab(currentType);}
+    }
+  }
+  window.liniShowChatMedia=async function(){
+    var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),collection=window.liniMessageCollection;
+    if(!chatId||typeof collection!=='function')return;
+    mediaLoadGeneration++;mediaChatId=chatId;mediaCursor=null;mediaHasMore=true;mediaLoading=false;mediaItems=[];
+    ensureOverlay();overlay.classList.add('is-open');content.innerHTML='<div class="lini-media-empty">Загружаем вложения…</div>';
+    await loadMediaPage(chatId,mediaLoadGeneration);
   };
   window.liniShowChatOptions=function(){
     var old=document.getElementById('liniChatOptions');if(old)old.remove();
