@@ -30,6 +30,7 @@ exports.notifyNewChatMessage = onDocumentCreated(
       Promise.all(recipientIds.map((id) => db.collection("users").doc(id).get())),
       db.collection("users").doc(message.senderId).get()
     ]);
+    const securitySnaps = await Promise.all(recipientIds.map((id) => db.collection("users").doc(id).collection("private").doc("security").get()));
     const sender = senderSnap.exists ? senderSnap.data() || {} : {};
     const senderName = sender.displayName || sender.username || "Новое сообщение";
     const isGroup = chatSnap.get("isGroup") === true;
@@ -48,14 +49,15 @@ exports.notifyNewChatMessage = onDocumentCreated(
       if (!recipientSnap.exists) return;
       const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
       const recipient = recipientSnap.data() || {};
-      if (recipient.pushEnabled === false) return;
-      const activeAt = recipient.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
+      const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
+      if (security.pushEnabled === false) return;
+      const activeAt = security.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
         ? recipient.activeChatUpdatedAt.toMillis()
         : 0;
-      const viewingThisChat = recipient.activeChatId === event.params.chatId &&
+      const viewingThisChat = security.activeChatId === event.params.chatId &&
         activeAt > 0 && Date.now() - activeAt < 120000;
       if (viewingThisChat) return;
-      const tokens = Array.isArray(recipient.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
+      const tokens = Array.isArray(security.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
       if (!tokens.length) { logger.info("Recipient has no registered push tokens", { recipientId, pushEnabled: recipient.pushEnabled }); return; }
       const response = await getMessaging().sendEachForMulticast({
         tokens, notification: { title: String(title).slice(0, 80), body },
@@ -71,7 +73,7 @@ exports.notifyNewChatMessage = onDocumentCreated(
           if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") invalidTokens.push(tokens[tokenIndex]);
         }
       });
-      if (invalidTokens.length) await recipientRef.update({ pushTokens: FieldValue.arrayRemove(...invalidTokens) });
+      if (invalidTokens.length) await recipientRef.collection("private").doc("security").update({ pushTokens: FieldValue.arrayRemove(...invalidTokens) });
       logger.info("Push send completed", { recipientId, successCount: response.successCount, failureCount: response.failureCount });
     }));
   }
