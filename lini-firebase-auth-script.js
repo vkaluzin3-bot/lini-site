@@ -33,7 +33,7 @@
   document.addEventListener('DOMContentLoaded',async function(){
     setBootStage('Подготавливаем вход…');
     var message=document.getElementById('authMessage'),form=document.getElementById('authForm');
-    var submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword');
+    var submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword'),forgotPassword=document.getElementById('authForgotPassword');
     var confirm=document.getElementById('authConfirm'),confirmWrap=document.getElementById('authConfirmWrap'),usernameInput=document.getElementById('authUsername'),usernameWrap=document.getElementById('authUsernameWrap');
     var tabs=document.querySelectorAll('[data-auth-mode]'),mode='signup';
     try{var savedAuthMode=localStorage.getItem('lini_auth_mode_v1');if(savedAuthMode==='login'||savedAuthMode==='signup')mode=savedAuthMode;}catch(e){}
@@ -62,8 +62,20 @@
       say('Введи почту и пароль от существующего аккаунта.');
     }
     function showApp(){verifyPanel.style.display='none';authScreen.classList.add('hidden');setTimeout(function(){authScreen.style.display='none';},280);}
-    function setMode(m){mode=m;try{localStorage.setItem('lini_auth_mode_v1',m);}catch(e){}tabs.forEach(function(t){t.classList.toggle('active',t.dataset.authMode===m);});var up=m==='signup';confirmWrap.style.display=up?'flex':'none';usernameWrap.style.display=up?'flex':'none';usernameInput.required=up;confirm.required=up;password.autocomplete=up?'new-password':'current-password';document.getElementById('authTitle').innerHTML=up?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';document.getElementById('authCopy').textContent=up?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';submit.innerHTML=up?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';document.getElementById('authLegal').style.display=up?'block':'none';say('');}
+    function setMode(m){mode=m;try{localStorage.setItem('lini_auth_mode_v1',m);}catch(e){}tabs.forEach(function(t){t.classList.toggle('active',t.dataset.authMode===m);});var up=m==='signup';confirmWrap.style.display=up?'flex':'none';usernameWrap.style.display=up?'flex':'none';usernameInput.required=up;confirm.required=up;password.autocomplete=up?'new-password':'current-password';document.getElementById('authTitle').innerHTML=up?'Связь<br><em>начинается.</em>':'Снова<br><em>привет.</em>';document.getElementById('authCopy').textContent=up?'Твои люди, разговоры и моменты. Всё важное — в одном месте.':'Продолжи разговоры там, где остановился.';submit.innerHTML=up?'Создать аккаунт <span>↗</span>':'Войти в LINI <span>↗</span>';document.getElementById('authLegal').style.display=up?'block':'none';if(forgotPassword)forgotPassword.style.display=up?'none':'inline-flex';say('');}
     tabs.forEach(function(t){t.addEventListener('click',function(){setMode(t.dataset.authMode);});});
+    if(forgotPassword)forgotPassword.addEventListener('click',async function(){
+      var email=document.getElementById('authEmail').value.trim().toLowerCase();
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){say('Сначала введи корректную электронную почту.',true);return;}
+      forgotPassword.disabled=true;
+      try{
+        await liniAuth.sendPasswordResetEmail(email);
+        say('Если аккаунт с этой почтой существует, письмо для восстановления уже отправлено. Проверь входящие и спам.');
+      }catch(error){
+        console.error('LINI password recovery failed:',error);
+        say(error&&error.code==='auth/invalid-email'?'Проверь адрес электронной почты.':'Не удалось отправить письмо. Проверь подключение и попробуй позже.',true);
+      }finally{forgotPassword.disabled=false;}
+    });
     setMode(mode);
     window.liniLogout=async function(){
       if(!window.liniAuth){say('Сервис входа ещё загружается.',true);return;}
