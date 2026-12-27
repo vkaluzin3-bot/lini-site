@@ -41,6 +41,7 @@ async function notifyForMessage(messageDoc) {
     Promise.all(recipientIds.map((id) => db.collection("users").doc(id).get())),
     db.collection("users").doc(message.senderId).get()
   ]);
+  const securitySnaps = await Promise.all(recipientIds.map((id) => db.collection("users").doc(id).collection("private").doc("security").get()));
   const sender = senderSnap.exists ? senderSnap.data() || {} : {};
   const senderName = String(sender.displayName || sender.username || "Новое сообщение").slice(0, 80);
   const isGroup = chatSnap.get("isGroup") === true;
@@ -61,14 +62,15 @@ async function notifyForMessage(messageDoc) {
     if (!recipientSnap.exists) return;
     const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
     const recipient = recipientSnap.data() || {};
-    const activeAt = recipient.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
+    const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
+    const activeAt = security.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
       ? recipient.activeChatUpdatedAt.toMillis()
       : 0;
-    const viewingThisChat = recipient.activeChatId === chatId &&
+    const viewingThisChat = security.activeChatId === chatId &&
       activeAt > 0 && Date.now() - activeAt < 120000;
     if (viewingThisChat) return;
-    const tokens = Array.isArray(recipient.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
-    if (recipient.pushEnabled === false || tokens.length === 0) return;
+    const tokens = Array.isArray(security.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
+    if (security.pushEnabled === false || tokens.length === 0) return;
     eligibleRecipients += 1;
     const response = await messaging.sendEachForMulticast({
       tokens, notification: { title, body },
@@ -86,7 +88,7 @@ async function notifyForMessage(messageDoc) {
       }
     });
     invalidTokenCount += invalidTokens.length;
-    if (invalidTokens.length) await recipientRef.update({ pushTokens: admin.firestore.FieldValue.arrayRemove(...invalidTokens) });
+    if (invalidTokens.length) await recipientRef.collection("private").doc("security").update({ pushTokens: admin.firestore.FieldValue.arrayRemove(...invalidTokens) });
   }));
 
   if (successCount > 0) {
