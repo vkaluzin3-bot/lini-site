@@ -3534,14 +3534,14 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         }
         if(window.liniSyncComposer)window.liniSyncComposer();
         if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
-        if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,sentChatId);
-        if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+        if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===sentUid)window.liniNotifyPush(messageRef.id,sentChatId);
+        if(uid===sentUid&&window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
         if(!lateAck)input.focus({preventScroll:true});
       }
       function handleDelayedMessageFailure(error){
         if(messagePersisted)return;
-        console.warn('LINI delayed message write failed:',error);if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(error,'delayed-message-send');
-        var sameChatActive=activeChatId===sentChatId;
+        console.warn('LINI delayed message write failed:',error);if(uid===sentUid&&db===sentDb&&window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(error,'delayed-message-send');
+        var sameChatActive=activeChatId===sentChatId&&uid===sentUid&&db===sentDb;
         if(optimisticBubble&&optimisticBubble.isConnected){
           if(!input.value.trim()&&sameChatActive){
             optimisticBubble.remove();
@@ -3582,9 +3582,9 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       if(!writeOutcome.ok)throw writeOutcome.error;
       finishPersistedMessage(false);
     }catch(e){
-      console.error('LINI message send failed:',e);if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(e,'message-send');
+      console.error('LINI message send failed:',e);if(uid===sentUid&&db===sentDb&&window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(e,'message-send');
       if(!messagePersisted){
-        var sameChatAfterFailure=activeChatId===sentChatId,restoredText=false;
+        var sameChatAfterFailure=activeChatId===sentChatId&&uid===sentUid&&db===sentDb,restoredText=false;
         if(optimisticBubble&&optimisticBubble.isConnected){
           if(!input.value.trim()&&sameChatAfterFailure){
             optimisticBubble.remove();
@@ -5185,9 +5185,11 @@ input, textarea {
       for(var workerIndex=0;workerIndex<Math.min(2,files.length);workerIndex++)uploadWorkers.push(uploadPhotoWorker());
       await Promise.all(uploadWorkers);
       if(uploadErrors.length)throw uploadErrors[0];
+      if(!window.liniAuth||!window.liniAuth.currentUser||window.liniAuth.currentUser.uid!==currentUser.uid||window.liniDb!==db)throw new Error('Аккаунт изменился во время загрузки. Фото не отправлено.');
 
       var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),chatRef=isSaved?null:window.liniDb.collection('chats').doc(chatId),senderId=window.liniAuth.currentUser.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
+      if(!window.liniAuth||!window.liniAuth.currentUser||window.liniAuth.currentUser.uid!==currentUser.uid||window.liniDb!==db)throw new Error('Аккаунт изменился во время загрузки. Фото не отправлено.');
       if(window.liniStopTyping)window.liniStopTyping(chatId,true);
       var messageRef=window.liniMessageCollection(chatId).doc();messageId=messageRef.id;
       preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());
@@ -5206,7 +5208,7 @@ input, textarea {
         var savedPreviewImages=preview?preview.querySelectorAll('img.lini-message-image'):[];
         uploadedImages.forEach(function(item,index){if(savedPreviewImages[index])savedPreviewImages[index].src=item.url;});
         if(photoChatPatch)chatRef.update(photoChatPatch).catch(function(metaError){console.warn('LINI photo preview update failed after message save:',metaError);});
-        if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
+        if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===currentUser.uid)window.liniNotifyPush(messageRef.id,chatId);
         if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.remove();preview.style.opacity='1';}
       }
       var photoWritePromise=messageRef.set(payload).then(function(){return {ok:true};},function(error){return {ok:false,error:error};});
@@ -8170,8 +8172,11 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
     var messages=document.getElementById('messages');messages.appendChild(placeholder);
     if(window.liniScrollLatest)window.liniScrollLatest();
     try{
-      var url=await uploadAudio(blob),isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
+      var url=await uploadAudio(blob);
+      if(!window.liniAuth||!window.liniAuth.currentUser||window.liniAuth.currentUser.uid!==user.uid||window.liniDb!==db)throw new Error('Аккаунт изменился во время загрузки. Голосовое не отправлено.');
+      var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
+      if(!window.liniAuth||!window.liniAuth.currentUser||window.liniAuth.currentUser.uid!==user.uid||window.liniDb!==db)throw new Error('Аккаунт изменился во время загрузки. Голосовое не отправлено.');
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
       placeholder.dataset.messageId=ref.id;placeholder.dataset.chatId=chatId;
       if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(ref.id,placeholder);
@@ -8188,7 +8193,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
           chatRef.update(patch).catch(function(metaError){console.warn('LINI voice preview update failed:',metaError);});
         }
         if(placeholder.isConnected)placeholder.remove();
-        if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
+        if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===user.uid)window.liniNotifyPush(ref.id,chatId);
         if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
       }
       if(writeOutcome.pending){
@@ -8839,8 +8844,10 @@ window.liniSendVideoFile=async function(file,trim,caption){
     var bar=document.getElementById('liniPendingVideoBar');if(bar){var hint=bar.querySelector('span');if(hint)hint.textContent='Загрузка видео · '+pct+'%';}
   },600000);
   var url=trim&&trim.end>trim.start?liniTrimVideoUrl(uploadedUrl,trim.start,trim.end):uploadedUrl;
+  if(!window.liniAuth||!window.liniAuth.currentUser||window.liniAuth.currentUser.uid!==user.uid||window.liniDb!==db)throw new Error('Аккаунт изменился во время загрузки. Видео не отправлено.');
   var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
   if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
+  if(!window.liniAuth||!window.liniAuth.currentUser||window.liniAuth.currentUser.uid!==user.uid||window.liniDb!==db)throw new Error('Аккаунт изменился во время загрузки. Видео не отправлено.');
   if(window.liniStopTyping)window.liniStopTyping(chatId,true);
   var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
   var payload={senderId:senderId,type:'video_file',videoUrl:url,originalVideoUrl:uploadedUrl,trimStart:trim?trim.start:0,trimEnd:trim?trim.end:null,fileName:file.name||'Видео',fileSize:file.size,duration:duration,mimeType:file.type||'video/mp4',createdAt:now};
@@ -8857,8 +8864,8 @@ window.liniSendVideoFile=async function(file,trim,caption){
       Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
       chatRef.update(patch).catch(function(metaError){console.warn('LINI video preview update failed after message save:',metaError);});
     }
-    if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
-    if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+    if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===user.uid)window.liniNotifyPush(ref.id,chatId);
+    if(window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===user.uid&&window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
   }
   if(writeOutcome.pending){
     writeOutcomePromise.then(function(result){if(result.ok)finishVideoFileSave();else console.warn('LINI video message write failed after timeout:',result.error);});
