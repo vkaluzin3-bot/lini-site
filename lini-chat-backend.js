@@ -843,7 +843,7 @@ function startBackendHealthCheck(){
   function saveCachedCurrentProfile(data){if(!uid||!data)return;try{var cached={};['displayName','username','email','role','avatarUrl','avatarKey','mirrorFeaturedReward','privacy'].forEach(function(key){var value=data[key];if(value===undefined||value===null)return;if(typeof value==='string'&&value.length>260000)return;cached[key]=value;});localStorage.setItem('lini-profile-cache-v1:'+uid,JSON.stringify(cached));}catch(error){console.warn('Own profile cache save:',error);}}
   function liniRefreshMyChatPreviews(profile){
     if(!uid||!db||!profile)return Promise.resolve();
-    var ownerUid=uid,ownerDb=db,avatarUrl=String(profile.photoUrl||profile.avatarUrl||profile.photoURL||profile.photo||''),preview={
+    var ownerUid=uid,ownerDb=db,profilePrivacy=profile.privacy||{},avatarAllowed=profilePrivacy.profileVisibility!=='nobody'&&profilePrivacy.profilePhoto!=='nobody',avatarUrl=avatarAllowed?String(profile.photoUrl||profile.avatarUrl||profile.photoURL||profile.photo||''):'',preview={
       displayName:String(profile.displayName||'Пользователь'),
       username:String(profile.username||''),photoUrl:avatarUrl,avatarUrl:avatarUrl,avatarKey:String(profile.avatarKey||'')
     };
@@ -885,7 +885,7 @@ function startBackendHealthCheck(){
       ?publicRef.delete().catch(function(){return publicRef.set({uid:uid,usernameLower:'',privacy:publicPrivacy,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});})
       :publicRef.set(profile,{merge:true});
     return writeProfile.then(function(){
-      return liniRefreshMyChatPreviews({displayName:displayName,username:username,avatarUrl:avatarUrl,photoUrl:avatarUrl,avatarKey:source.avatarKey||''});
+      return liniRefreshMyChatPreviews({displayName:displayName,username:username,avatarUrl:avatarUrl,photoUrl:avatarUrl,avatarKey:source.avatarKey||'',privacy:privacy});
     });
   }
   function liniWatchPeerPresence(targetUid){if(!targetUid||presenceUnsubs[targetUid]||!db)return;presenceUnsubs[targetUid]=db.collection('users').doc(targetUid).collection('private').doc('presence').onSnapshot({includeMetadataChanges:true},function(snap){var presence=snap.exists?snap.data()||{}:{};presenceCache[targetUid]=presence;var base=profileCache[targetUid]||contactProfileCache[targetUid]||{};var merged=Object.assign({},base,presence);profileCache[targetUid]=merged;if(contactIds[targetUid])contactProfileCache[targetUid]=merged;renderChatPresence();renderChatListPresence();},function(error){console.warn('Peer presence listener:',error);});}
@@ -2341,7 +2341,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       var payload={senderId:sentUid,text:text,type:'text',createdAt:now,clientMessageId:messageRef.id},replySnapshot=pendingReply;
       if(replySnapshot)payload.replyTo={messageId:replySnapshot.messageId,senderId:replySnapshot.senderId,senderName:replySnapshot.senderName,type:replySnapshot.type,text:replySnapshot.text};
       if(!isSaved){
-        var ownProfile=window.liniCurrentProfileData||{},ownAvatar=String(ownProfile.photoUrl||ownProfile.avatarUrl||ownProfile.photoURL||''),ownPreview={displayName:ownProfile.displayName||ownProfile.username||'Участник',username:ownProfile.username||'',photoUrl:ownAvatar,avatarUrl:ownAvatar,avatarKey:ownProfile.avatarKey||''};
+        var ownProfile=window.liniCurrentProfileData||{},ownPrivacy=ownProfile.privacy||{},ownAvatar=ownPrivacy.profileVisibility==='nobody'||ownPrivacy.profilePhoto==='nobody'?'':String(ownProfile.photoUrl||ownProfile.avatarUrl||ownProfile.photoURL||''),ownPreview={displayName:ownProfile.displayName||ownProfile.username||'Участник',username:ownProfile.username||'',photoUrl:ownAvatar,avatarUrl:ownAvatar,avatarKey:ownProfile.avatarKey||''};
         var chatPatch={lastMessage:text,lastSenderId:sentUid,lastSenderName:ownPreview.displayName,updatedAt:now,lastMessageAt:now};
         chatPatch['participantsPreview.'+sentUid]=ownPreview;
         chatPatch['typing.'+sentUid]=false;chatPatch['typingAt.'+sentUid]=now;
