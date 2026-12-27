@@ -52,7 +52,7 @@ exports.notifyNewChatMessage = onDocumentCreated(
       const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
       if (security.pushEnabled === false) return;
       const activeAt = security.activeChatUpdatedAt && typeof security.activeChatUpdatedAt.toMillis === "function"
-        ? recipient.activeChatUpdatedAt.toMillis()
+        ? security.activeChatUpdatedAt.toMillis()
         : 0;
       const viewingThisChat = security.activeChatId === event.params.chatId &&
         activeAt > 0 && Date.now() - activeAt < 120000;
