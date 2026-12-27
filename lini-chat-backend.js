@@ -81,7 +81,6 @@
       if(!legacySnap.exists||(legacySnap.data()||{}).savedFor!==uid)return;
       var source=legacyRef.collection('messages');
       var target=ref.collection('messages');
-      var copied=0;
       function copyPage(cursor){
         var query=source.orderBy(firebase.firestore.FieldPath.documentId()).limit(400);
         if(cursor)query=query.startAfter(cursor);
@@ -92,7 +91,6 @@
             batch.set(target.doc(messageDoc.id),messageDoc.data(),{merge:true});
           });
           return batch.commit().then(function(){
-            copied+=messageSnap.size;
             if(messageSnap.size<400)return;
             return copyPage(messageSnap.docs[messageSnap.docs.length-1]);
           });
