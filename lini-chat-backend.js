@@ -77,7 +77,7 @@
     var legacyRef=db.collection('chats').doc(LEGACY_SAVED_CHAT_ID);
     var checkpoint={lastDocId:''};
     try{
-      if(localStorage.getItem('lini-saved-migrated-v1:'+uid)==='1'||localStorage.getItem(migrationKey+':done')==='1')return Promise.resolve();
+      if(localStorage.getItem(migrationKey+':done')==='1')return Promise.resolve();
       var raw=localStorage.getItem(migrationKey+':checkpoint');
       if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.version===2&&typeof parsed.lastDocId==='string')checkpoint=parsed;}
     }catch(e){}
@@ -98,7 +98,7 @@
           var allowedFields=['senderId','text','type','createdAt','replyTo','forwardedFrom','imageUrl','images','fileName','imageWidth','imageHeight','audioUrl','duration','mimeType','videoUrl','originalVideoUrl','trimStart','trimEnd','fileSize','isVideoNote'];
           messageSnap.docs.forEach(function(messageDoc){
             var sourceData=messageDoc.data()||{};
-            if(sourceData.senderId!==uid||!sourceData.createdAt||['text','image','audio','video_file','circle'].indexOf(sourceData.type)===-1){
+            if(sourceData.senderId!==uid||!sourceData.createdAt||typeof sourceData.createdAt.toMillis!=='function'||['text','image','audio','video_file','circle'].indexOf(sourceData.type)===-1){
               throw new Error('Миграция «Избранного» остановлена: старое сообщение '+messageDoc.id+' не проходит проверку отправителя, даты или типа. Данные не пропущены.');
             }
             var safeData={};
