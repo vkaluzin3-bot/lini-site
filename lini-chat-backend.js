@@ -530,8 +530,13 @@
       chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);activeChatId=null;activeOther=null;window.liniActiveChatId=null;
     }
     db=window.liniDb;auth=window.liniAuth;uid=nextUid;SAVED_CHAT_ID='__lini_saved__'+uid;savedChatEnsurePromise=null;
-    migrateLegacyPrivateUserFields(nextUid,db).catch(function(error){console.error('Private profile migration:',error);});
     liniRestoreLocalData();restoreCachedCurrentProfile();
+    // Legacy private-field migration is maintenance work, not part of the first-message path.
+    // Let cached chats and the first live listeners start before it consumes network/CPU.
+    var migrationUid=nextUid,migrationDb=db;
+    var runPrivateMigration=function(){if(uid!==migrationUid||db!==migrationDb)return;migrateLegacyPrivateUserFields(migrationUid,migrationDb).catch(function(error){console.error('Private profile migration:',error);});};
+    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(runPrivateMigration,{timeout:5000});
+    else setTimeout(runPrivateMigration,1600);
     var begin=function(){
       if(uid!==nextUid)return;
       if(chatsUnsub&&hiddenUnsub&&contactsUnsub&&myProfileUnsub&&groupInvitesUnsub)return;
