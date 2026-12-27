@@ -58,31 +58,13 @@ function doPost(e) {
     const chat = firestoreGet_('chats/' + chatId, accessToken);
     const participants = Array.isArray(chat && chat.participants) ? chat.participants : [];
     if (!participants.includes(senderId)) throw new Error('sender-not-in-chat');
-    const recipientId = participants.find(function(id) { return id !== senderId; });
-    if (!recipientId) throw new Error('recipient-not-found');
-
-    const recipient = firestoreGet_('users/' + recipientId, accessToken);
-    const security = firestoreGet_('users/' + recipientId + '/private/security', accessToken) || {};
-    const tokens = Array.isArray(security.pushTokens)
-      ? Array.from(new Set(security.pushTokens.filter(function(t) {
-          return typeof t === 'string' && t.length > 20;
-        })))
-      : [];
-    if (!recipient || security.pushEnabled === false || !tokens.length) {
-      return json_({ ok: true, sent: 0, reason: 'no-enabled-recipient-token' });
-    }
-
-    const activeAt = security.activeChatUpdatedAt instanceof Date
-      ? security.activeChatUpdatedAt.getTime()
-      : 0;
-    const viewingThisChat = security.activeChatId === chatId &&
-      activeAt > 0 && Date.now() - activeAt < 120000;
-    if (viewingThisChat) {
-      return json_({ ok: true, sent: 0, reason: 'recipient-viewing-chat' });
-    }
+    const recipientIds = participants.filter(function(id) { return id && id !== senderId; });
+    if (!recipientIds.length) return json_({ ok: true, sent: 0, reason: 'no-recipient' });
 
     const sender = firestoreGet_('users/' + senderId, accessToken) || {};
-    const title = String(sender.displayName || sender.username || 'Новое сообщение').slice(0, 80);
+    const senderName = String(sender.displayName || sender.username || 'Новое сообщение').slice(0, 80);
+    const isGroup = chat.isGroup === true;
+    const title = isGroup ? String(chat.name || 'Группа').slice(0, 80) : senderName;
     const text = message.type === 'image'
       ? 'Отправил(а) фотографию'
       : message.type === 'video_file'
@@ -92,20 +74,46 @@ function doPost(e) {
           : message.type === 'audio'
             ? 'Отправил(а) голосовое сообщение'
             : String(message.text || 'Новое сообщение').slice(0, 140);
+    const bodyText = (isGroup ? senderName + ': ' : '') + text;
 
-    let sent = 0;
-    const failures = [];
-    tokens.forEach(function(token) {
-      const result = UrlFetchApp.fetch(
-        'https://fcm.googleapis.com/v1/projects/' + LINI_PROJECT_ID + '/messages:send',
-        {
+    let sent = 0, failed = 0, skipped = 0;
+    recipientIds.forEach(function(recipientId) {
+      const recipient = firestoreGet_('users/' + recipientId, accessToken);
+      if (!recipient) { skipped++; return; }
+      const security = firestoreGet_('users/' + recipientId + '/private/security', accessToken) || {};
+      if (security.pushEnabled === false) { skipped++; return; }
+
+      const activeAt = security.activeChatUpdatedAt instanceof Date
+        ? security.activeChatUpdatedAt.getTime()
+        : 0;
+      const viewingThisChat = security.activeChatId === chatId &&
+        activeAt > 0 && Date.now() - activeAt < 120000;
+      if (viewingThisChat) { skipped++; return; }
+
+      const tokens = Array.isArray(security.pushTokens)
+        ? Array.from(new Set(security.pushTokens.filter(function(t) {
+            return typeof t === 'string' && t.length > 20;
+          })))
+        : [];
+      if (!tokens.length) { skipped++; return; }
+
+      // The Cloud Function and poller use the same per-recipient SHA-256 marker.
+      // Only one sender can hold the short lease for this recipient/message pair.
+      if (!claimPushDelivery_(chatId, messageId, recipientId, accessToken)) {
+        skipped++;
+        return;
+      }
+
+      const requests = tokens.map(function(token) {
+        return {
+          url: 'https://fcm.googleapis.com/v1/projects/' + LINI_PROJECT_ID + '/messages:send',
           method: 'post',
           contentType: 'application/json',
           headers: { Authorization: 'Bearer ' + accessToken },
           payload: JSON.stringify({
             message: {
               token: token,
-              notification: { title: title, body: text },
+              notification: { title: title, body: bodyText.slice(0, 140) },
               data: { chatId: chatId, url: LINI_APP_URL + '?openChat=' + encodeURIComponent(chatId) },
               webpush: {
                 fcmOptions: { link: LINI_APP_URL + '?openChat=' + encodeURIComponent(chatId) },
@@ -118,18 +126,121 @@ function doPost(e) {
             }
           }),
           muteHttpExceptions: true
+        };
+      });
+
+      try {
+        const responses = UrlFetchApp.fetchAll(requests);
+        let recipientSent = 0;
+        const errors = [];
+        responses.forEach(function(result) {
+          if (result.getResponseCode() >= 200 && result.getResponseCode() < 300) {
+            recipientSent++;
+          } else {
+            errors.push(result.getContentText().slice(0, 250));
+          }
+        });
+        if (recipientSent > 0) {
+          sent += recipientSent;
+          firestorePatchFields_('liniPushNotificationDeliveries/' + pushDeliveryId_(chatId, messageId, recipientId), {
+            chatId: { stringValue: chatId },
+            messageId: { stringValue: messageId },
+            recipientId: { stringValue: recipientId },
+            status: { stringValue: 'sent' },
+            successCount: { integerValue: String(recipientSent) },
+            failureCount: { integerValue: String(errors.length) },
+            sentAt: { timestampValue: new Date().toISOString() }
+          }, accessToken);
+        } else {
+          failed += errors.length;
+          firestorePatchFields_('liniPushNotificationDeliveries/' + pushDeliveryId_(chatId, messageId, recipientId), {
+            chatId: { stringValue: chatId },
+            messageId: { stringValue: messageId },
+            recipientId: { stringValue: recipientId },
+            status: { stringValue: 'failed' },
+            failureCount: { integerValue: String(errors.length) },
+            lastError: { stringValue: errors.join(' | ').slice(0, 500) },
+            failedAt: { timestampValue: new Date().toISOString() }
+          }, accessToken);
         }
-      );
-      if (result.getResponseCode() >= 200 && result.getResponseCode() < 300) {
-        sent++;
-      } else {
-        failures.push(result.getContentText().slice(0, 300));
+      } catch (sendError) {
+        failed++;
+        firestorePatchFields_('liniPushNotificationDeliveries/' + pushDeliveryId_(chatId, messageId, recipientId), {
+          chatId: { stringValue: chatId },
+          messageId: { stringValue: messageId },
+          recipientId: { stringValue: recipientId },
+          status: { stringValue: 'failed' },
+          lastError: { stringValue: String(sendError && sendError.message || sendError).slice(0, 500) },
+          failedAt: { timestampValue: new Date().toISOString() }
+        }, accessToken);
       }
     });
-    return json_({ ok: true, sent: sent, failed: failures.length, details: failures });
+
+    return json_({ ok: true, sent: sent, failed: failed, skipped: skipped });
   } catch (err) {
     console.error(err && err.stack ? err.stack : err);
     return json_({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+function pushDeliveryId_(chatId, messageId, recipientId) {
+  const raw = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    chatId + '/' + messageId + '/' + recipientId,
+    Utilities.Charset.UTF_8
+  );
+  return raw.map(function(byte) {
+    const value = (byte + 256) % 256;
+    return ('0' + value.toString(16)).slice(-2);
+  }).join('');
+}
+
+function claimPushDelivery_(chatId, messageId, recipientId, accessToken) {
+  const id = pushDeliveryId_(chatId, messageId, recipientId);
+  const path = 'liniPushNotificationDeliveries/' + id;
+  const existing = firestoreGet_(path, accessToken);
+  if (existing && existing.status === 'sent') return false;
+  const leaseMs = existing && existing.leaseUntil instanceof Date ? existing.leaseUntil.getTime() : 0;
+  if (existing && existing.status === 'sending' && leaseMs > Date.now()) return false;
+
+  const fields = {
+    chatId: { stringValue: chatId },
+    messageId: { stringValue: messageId },
+    recipientId: { stringValue: recipientId },
+    status: { stringValue: 'sending' },
+    leaseUntil: { timestampValue: new Date(Date.now() + 120000).toISOString() },
+    updatedAt: { timestampValue: new Date().toISOString() }
+  };
+  const precondition = existing && existing._updateTime
+    ? '&currentDocument.updateTime=' + encodeURIComponent(existing._updateTime)
+    : '&currentDocument.exists=false';
+  const url = 'https://firestore.googleapis.com/v1/projects/' + LINI_PROJECT_ID +
+    '/databases/(default)/documents/' + path.split('/').map(encodeURIComponent).join('/') + '?' + precondition;
+  const response = UrlFetchApp.fetch(url, {
+    method: 'patch',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    payload: JSON.stringify({ fields: fields }),
+    muteHttpExceptions: true
+  });
+  if (response.getResponseCode() >= 200 && response.getResponseCode() < 300) return true;
+  const errorText = response.getContentText();
+  if (response.getResponseCode() === 409 || errorText.indexOf('FAILED_PRECONDITION') !== -1 || errorText.indexOf('ALREADY_EXISTS') !== -1) return false;
+  throw new Error('push-delivery-claim-failed-' + response.getResponseCode() + ': ' + errorText.slice(0, 250));
+}
+
+function firestorePatchFields_(documentPath, fields, accessToken) {
+  const url = 'https://firestore.googleapis.com/v1/projects/' + LINI_PROJECT_ID +
+    '/databases/(default)/documents/' + documentPath.split('/').map(encodeURIComponent).join('/');
+  const response = UrlFetchApp.fetch(url, {
+    method: 'patch',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    payload: JSON.stringify({ fields: fields }),
+    muteHttpExceptions: true
+  });
+  if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
+    throw new Error('firestore-write-failed-' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 250));
   }
 }
 
@@ -150,6 +261,7 @@ function firestoreGet_(documentPath, accessToken) {
   Object.keys(doc.fields || {}).forEach(function(key) {
     out[key] = decodeFirestoreValue_(doc.fields[key]);
   });
+  if (doc.updateTime) out._updateTime = doc.updateTime;
   return out;
 }
 
