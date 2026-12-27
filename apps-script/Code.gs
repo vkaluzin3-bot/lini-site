@@ -52,16 +52,21 @@ function doPost(e) {
     if (!senderId) throw new Error('invalid-firebase-user');
 
     const accessToken = ScriptApp.getOAuthToken();
-    const message = firestoreGet_('chats/' + chatId + '/messages/' + messageId, accessToken);
+    const initialDocs = firestoreGetMany_([
+      'chats/' + chatId + '/messages/' + messageId,
+      'chats/' + chatId,
+      'users/' + senderId
+    ], accessToken);
+    const message = initialDocs[0];
+    const chat = initialDocs[1];
+    const sender = initialDocs[2] || {};
     if (!message || message.senderId !== senderId) throw new Error('message-not-owned-by-sender');
 
-    const chat = firestoreGet_('chats/' + chatId, accessToken);
     const participants = Array.isArray(chat && chat.participants) ? chat.participants : [];
     if (!participants.includes(senderId)) throw new Error('sender-not-in-chat');
     const recipientIds = participants.filter(function(id) { return id && id !== senderId; });
     if (!recipientIds.length) return json_({ ok: true, sent: 0, reason: 'no-recipient' });
 
-    const sender = firestoreGet_('users/' + senderId, accessToken) || {};
     const senderName = String(sender.displayName || sender.username || 'Новое сообщение').slice(0, 80);
     const isGroup = chat.isGroup === true;
     const title = isGroup ? String(chat.name || 'Группа').slice(0, 80) : senderName;
@@ -77,10 +82,11 @@ function doPost(e) {
     const bodyText = (isGroup ? senderName + ': ' : '') + text;
 
     let sent = 0, failed = 0, skipped = 0;
-    recipientIds.forEach(function(recipientId) {
-      // The private security document is sufficient for push delivery; avoid
-      // an extra serial read of the public user document for every recipient.
-      const security = firestoreGet_('users/' + recipientId + '/private/security', accessToken);
+    const securityRecords = firestoreGetMany_(recipientIds.map(function(recipientId) {
+      return 'users/' + recipientId + '/private/security';
+    }), accessToken);
+    recipientIds.forEach(function(recipientId, recipientIndex) {
+      const security = securityRecords[recipientIndex];
       if (!security) { skipped++; return; }
       if (security.pushEnabled === false) { skipped++; return; }
 
@@ -243,6 +249,32 @@ function firestorePatchFields_(documentPath, fields, accessToken) {
   if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
     throw new Error('firestore-write-failed-' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 250));
   }
+}
+
+function firestoreGetMany_(documentPaths, accessToken) {
+  const requests = documentPaths.map(function(documentPath) {
+    const url = 'https://firestore.googleapis.com/v1/projects/' + LINI_PROJECT_ID +
+      '/databases/(default)/documents/' + documentPath.split('/').map(encodeURIComponent).join('/');
+    return {
+      url: url,
+      method: 'get',
+      headers: { Authorization: 'Bearer ' + accessToken },
+      muteHttpExceptions: true
+    };
+  });
+  return UrlFetchApp.fetchAll(requests).map(function(response, index) {
+    if (response.getResponseCode() === 404) return null;
+    if (response.getResponseCode() !== 200) {
+      throw new Error('firestore-read-failed-' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 250));
+    }
+    const doc = JSON.parse(response.getContentText());
+    const out = {};
+    Object.keys(doc.fields || {}).forEach(function(key) {
+      out[key] = decodeFirestoreValue_(doc.fields[key]);
+    });
+    if (doc.updateTime) out._updateTime = doc.updateTime;
+    return out;
+  });
 }
 
 function firestoreGet_(documentPath, accessToken) {
