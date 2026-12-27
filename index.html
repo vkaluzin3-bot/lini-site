@@ -899,7 +899,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
       // Forcing long polling for every connection adds avoidable overhead on normal networks.
       try{window.liniDb.settings({experimentalAutoDetectLongPolling:true});}catch(firestoreSettingsError){console.warn('LINI Firestore transport settings:',firestoreSettingsError);}
       // Keep the signed-in session across Safari/PWA launches and page reloads.
-      try{await window.liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);}
+      try{window.liniAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);});}catch(persistenceError){console.warn('Auth persistence setup unavailable; continuing with browser default:',persistenceError);}
       // LINI maintains its own lightweight localStorage cache for chats/messages.
       // Do not block the first live listeners on IndexedDB persistence startup:
       // Safari/PWA can make that initialization noticeably slow on mobile networks.
@@ -1750,6 +1750,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
   var backendReconnectTimer=null,backendHealthTimer=null,backendHealthWarmupTimer=null,backendStartupTimer=null,backendStartupGeneration=0,backendStartupReady={profile:false,chats:false},backendReconnectDelay=1500,backendReconnectNeeded=false,backendReconnectBusy=false,backendReconnectGeneration=0;
   function markBackendStartupReady(part){backendStartupReady[part]=true;if(backendStartupReady.profile&&backendStartupReady.chats&&backendStartupTimer){clearTimeout(backendStartupTimer);backendStartupTimer=null;}}
   function armBackendStartupWatchdog(expectedUid){if(backendStartupTimer)clearTimeout(backendStartupTimer);var generation=++backendStartupGeneration;backendStartupTimer=setTimeout(function(){backendStartupTimer=null;if(generation!==backendStartupGeneration||uid!==expectedUid||!db||window.liniOfflineMode)return;if(backendStartupReady.profile&&backendStartupReady.chats)return;console.warn('LINI startup listeners did not receive server data in time:',JSON.stringify(backendStartupReady));requestBackendReconnect('startup-listener-timeout',true);},8000);}
+  function backendRequestWithTimeout(promise,timeoutMs,label){return new Promise(function(resolve,reject){var settled=false,timer=setTimeout(function(){if(settled)return;settled=true;reject(new Error((label||'Firebase request')+' timed out after '+timeoutMs+'ms'));},timeoutMs);Promise.resolve(promise).then(function(value){if(settled)return;settled=true;clearTimeout(timer);resolve(value);},function(error){if(settled)return;settled=true;clearTimeout(timer);reject(error);});});}
   function requestBackendReconnect(reason,immediate){
     if(!uid||!db||window.liniOfflineMode)return;
     var reconnectUid=uid,reconnectDb=db,reconnectGeneration=backendReconnectGeneration;
@@ -1760,8 +1761,8 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       if(reconnectGeneration!==backendReconnectGeneration||uid!==reconnectUid||db!==reconnectDb||backendReconnectBusy)return;
       backendReconnectBusy=true;
       try{
-        await reconnectDb.enableNetwork();
-        await reconnectDb.collection('users').doc(reconnectUid).get({source:'server'});
+        await backendRequestWithTimeout(reconnectDb.enableNetwork(),10000,'Firebase network enable');
+        await backendRequestWithTimeout(reconnectDb.collection('users').doc(reconnectUid).get({source:'server'}),10000,'Firebase server check');
         if(reconnectGeneration!==backendReconnectGeneration||uid!==reconnectUid||db!==reconnectDb)return;
         if(backendReconnectNeeded){
           backendReconnectNeeded=false;
