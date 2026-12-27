@@ -9,7 +9,6 @@ on:
       - "firestore.rules"
       - "firebase.json"
       - ".github/workflows/firebase-backend-deploy.yml"
-      - ".github/workflows/firebase-backend-deploy.yml"
   workflow_dispatch:
 
 permissions:
@@ -27,25 +26,21 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Check Cloud Functions syntax
+      - name: Check Cloud Functions syntax (validation only)
         run: |
           node --check functions/index.js
           node --check functions/push-poller.js
 
-      - name: Install Cloud Functions dependencies
-        working-directory: functions
-        run: npm install --omit=dev
-
-      - name: Deploy Firestore rules and Cloud Functions
+      - name: Deploy Firestore rules without enabling paid-billing services
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error title=Firebase backend not deployed::Add the FIREBASE_SERVICE_ACCOUNT repository secret. This workflow must not report success when the backend was not deployed."
-            echo "Firebase deployment blocked: FIREBASE_SERVICE_ACCOUNT secret is not configured."
+            echo "::error title=Firestore rules not deployed::Add the FIREBASE_SERVICE_ACCOUNT repository secret."
             exit 1
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
           node -e 'const fs=require("fs"); const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/firebase-service-account.json","utf8")); console.log("Firebase credential project:", a.project_id || "(missing)"); console.log("Firebase credential account:", a.client_email || "(missing)"); if (a.project_id !== "lini-a1bcf" || !a.client_email) process.exit(1);'
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
-          npx --yes firebase-tools deploy --only firestore:rules,functions --project lini-a1bcf --non-interactive
+          npx --yes firebase-tools deploy --only firestore:rules --project lini-a1bcf --non-interactive
+          echo "Firestore rules deployed. Cloud Functions deployment is intentionally skipped because Google Cloud currently requires a billing account for Artifact Registry."
