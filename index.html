@@ -8073,17 +8073,29 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       var url=await uploadAudio(blob),isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
-      await ref.set({senderId:senderId,type:'audio',audioUrl:url,duration:Math.round(duration/1000),mimeType:blob.type||'audio/mp4',createdAt:now});
-      if(!isSaved){
-        var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
-        var patch={lastMessage:'🎤 Голосовое сообщение',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
-        patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
-        Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
-        chatRef.update(patch).catch(function(metaError){console.warn('LINI voice preview update failed:',metaError);});
+      var payload={senderId:senderId,type:'audio',audioUrl:url,duration:Math.round(duration/1000),mimeType:blob.type||'audio/mp4',createdAt:now};
+      var writeOutcomePromise=ref.set(payload).then(function(){return {ok:true};},function(error){return {ok:false,error:error};});
+      var writeTimer=null,writeOutcome=await Promise.race([writeOutcomePromise,new Promise(function(resolve){writeTimer=setTimeout(function(){resolve({pending:true});},8000);})]);
+      if(writeTimer)clearTimeout(writeTimer);
+      function finishVoiceSave(lateAck){
+        if(!isSaved){
+          var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
+          var patch={lastMessage:'🎤 Голосовое сообщение',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
+          patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
+          Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
+          chatRef.update(patch).catch(function(metaError){console.warn('LINI voice preview update failed:',metaError);});
+        }
+        if(placeholder.isConnected)placeholder.remove();
+        if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
+        if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
       }
-      placeholder.remove();
-      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
-      if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+      if(writeOutcome.pending){
+        note.textContent='Голосовое ожидает сеть…';
+        writeOutcomePromise.then(function(result){if(result.ok)finishVoiceSave(true);else if(placeholder.isConnected)note.textContent='Не удалось отправить голосовое';});
+        return;
+      }
+      if(!writeOutcome.ok)throw writeOutcome.error;
+      finishVoiceSave(false);
     }catch(err){placeholder.remove();throw err;}
   }
   function resetVoiceUI(){
@@ -8731,16 +8743,26 @@ window.liniSendVideoFile=async function(file,trim,caption){
   var payload={senderId:senderId,type:'video_file',videoUrl:url,originalVideoUrl:uploadedUrl,trimStart:trim?trim.start:0,trimEnd:trim?trim.end:null,fileName:file.name||'Видео',fileSize:file.size,duration:duration,mimeType:file.type||'video/mp4',createdAt:now};
   if(caption)payload.text=caption;
   // Persist the video message independently from its chat-list preview.
-  await ref.set(payload);
-  if(!isSaved){
-    var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
-    var patch={lastMessage:caption||'🎬 Видео',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
-    patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
-    Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
-    chatRef.update(patch).catch(function(metaError){console.warn('LINI video preview update failed after message save:',metaError);});
+  var writeOutcomePromise=ref.set(payload).then(function(){return {ok:true};},function(error){return {ok:false,error:error};});
+  var writeTimer=null,writeOutcome=await Promise.race([writeOutcomePromise,new Promise(function(resolve){writeTimer=setTimeout(function(){resolve({pending:true});},8000);})]);
+  if(writeTimer)clearTimeout(writeTimer);
+  function finishVideoFileSave(){
+    if(!isSaved){
+      var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
+      var patch={lastMessage:caption||'🎬 Видео',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
+      patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
+      Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
+      chatRef.update(patch).catch(function(metaError){console.warn('LINI video preview update failed after message save:',metaError);});
+    }
+    if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
+    if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
   }
-  if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
-  if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+  if(writeOutcome.pending){
+    writeOutcomePromise.then(function(result){if(result.ok)finishVideoFileSave();else console.warn('LINI video message write failed after timeout:',result.error);});
+    return;
+  }
+  if(!writeOutcome.ok)throw writeOutcome.error;
+  finishVideoFileSave();
 };
 
 </script>
