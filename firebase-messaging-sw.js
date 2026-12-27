@@ -1,6 +1,6 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v28';
+const LINI_SHELL_CACHE = 'lini-shell-v29';
 const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v1';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
@@ -10,7 +10,10 @@ self.addEventListener('install', function(event) {
       .then(function(cache) {
         /* Do not activate a new worker or delete the previous working shell
            unless this release was actually cached successfully. */
-        return cache.add(new Request(LINI_SHELL_URL, { cache: 'reload' }));
+        return cache.add(new Request(LINI_SHELL_URL, { cache: 'reload' }))
+          .then(function() {
+            return cache.add(new Request(new URL('./lini-chat-backend.js', self.registration.scope).href, { cache: 'reload' }));
+          });
       })
       .then(function() { return self.skipWaiting(); })
   );
@@ -49,6 +52,21 @@ self.addEventListener('fetch', function(event) {
       }
       return response;
     })());
+    return;
+  }
+
+  /* The large chat backend is a separate immutable-per-release asset.
+     Cache it with the app shell so repeat launches and offline starts do not
+     need another network round trip for the main chat logic. */
+  if (url.origin === self.location.origin &&
+      url.pathname === new URL('./lini-chat-backend.js', self.registration.scope).pathname) {
+    event.respondWith(caches.open(LINI_SHELL_CACHE).then(async function(cache) {
+      var cached = await cache.match(request);
+      if (cached) return cached;
+      var response = await fetch(request);
+      if (response && response.ok) await cache.put(request, response.clone()).catch(function() {});
+      return response;
+    }));
     return;
   }
 
