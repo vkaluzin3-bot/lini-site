@@ -46,5 +46,6 @@ jobs:
             exit 1
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          node -e 'const fs=require("fs"); const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/firebase-service-account.json","utf8")); console.log("Firebase credential project:", a.project_id || "(missing)"); console.log("Firebase credential account:", a.client_email || "(missing)"); if (a.project_id !== "lini-a1bcf" || !a.client_email) process.exit(1);'
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
           npx --yes firebase-tools deploy --only firestore:rules,functions --project lini-a1bcf --non-interactive
