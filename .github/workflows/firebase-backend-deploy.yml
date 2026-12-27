@@ -17,6 +17,8 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,17 +38,15 @@ jobs:
         run: npm install --omit=dev
 
       - name: Authenticate with Firebase service account
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' }}
         run: |
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
       - name: Deploy Firestore rules and Cloud Functions
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' }}
         run: npx --yes firebase-tools deploy --only firestore:rules,functions --project lini-a1bcf --non-interactive
 
       - name: Explain skipped deployment
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT == '' }}
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT == '' }}
         run: echo "Firebase deployment skipped: add the FIREBASE_SERVICE_ACCOUNT repository secret to enable automatic backend deployment."
