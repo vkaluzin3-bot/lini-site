@@ -15,7 +15,7 @@
   var messagingSdkPromise=null;
   function ensureMessagingSdk(){
     if(firebase.messaging)return Promise.resolve();
-    if(!messagingSdkPromise){messagingSdkPromise=load('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js').catch(function(err){messagingSdkPromise=null;throw err;});}
+    if(!messagingSdkPromise){messagingSdkPromise=load('https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js').catch(function(err){messagingSdkPromise=null;throw err;});}
     return messagingSdkPromise;
   }
   // Start downloading Firebase while the browser is still parsing the page.
@@ -23,10 +23,10 @@
   // latency on slow mobile connections.
   var firebaseCoreError=null;
   var firebaseCoreReady=(async function(){
-    await load('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+    await load('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js');
     await Promise.all([
-      load('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'),
-      load('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js')
+      load('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js'),
+      load('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js')
     ]);
     if(window.liniPerfMark)window.liniPerfMark('firebase-sdks-ready');
   })().catch(function(error){firebaseCoreError=error;});
