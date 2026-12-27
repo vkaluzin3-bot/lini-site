@@ -54,6 +54,19 @@
 
   window.liniUploadCloudinaryMedia=function(file,filename,resourceType,onProgress,timeout){
     return new Promise(function(resolve,reject){
+      if(!file||typeof file.size!=='number'||!Number.isFinite(file.size)){
+        reject(new Error('Не удалось проверить файл перед загрузкой.'));
+        return;
+      }
+      var maxUploadBytes=resourceType==='image'?8*1024*1024:(resourceType==='video'?80*1024*1024:0);
+      if(!maxUploadBytes){
+        reject(new Error('Этот тип загрузки не поддерживается.'));
+        return;
+      }
+      if(file.size<=0||file.size>maxUploadBytes){
+        reject(new Error(resourceType==='image'?'Фото слишком большое. Максимум 8 МБ.':'Видео или аудио слишком большое. Максимум 80 МБ.'));
+        return;
+      }
       var form=new FormData();
       form.append('file',file,filename||file.name||'lini-media');
       form.append('upload_preset',UPLOAD_PRESET);
@@ -68,6 +81,16 @@
           return;
         }
         if(!result.secure_url){reject(new Error('Хранилище не вернуло ссылку на файл.'));return;}
+        try{
+          var uploadedUrl=new URL(result.secure_url);
+          if(uploadedUrl.protocol!=='https:'||uploadedUrl.hostname!=='res.cloudinary.com'||uploadedUrl.pathname.indexOf('/'+CLOUD_NAME+'/')!==0){
+            reject(new Error('Хранилище вернуло недопустимую ссылку на файл.'));
+            return;
+          }
+        }catch(urlError){
+          reject(new Error('Хранилище вернуло некорректную ссылку на файл.'));
+          return;
+        }
         resolve(result.secure_url);
       };
       xhr.onerror=function(){reject(new Error('Не удалось соединиться с сервером хранения. Проверь интернет и доступ к нему.'));};
