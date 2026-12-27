@@ -1801,9 +1801,10 @@ function startBackendHealthCheck(){
     backendHealthWarmupTimer=setTimeout(check,5000);
     backendHealthTimer=setInterval(check,20000);
   }
-  window.addEventListener('online',function(){requestBackendReconnect('online-event',true);});
-  window.addEventListener('pageshow',function(){if(document.visibilityState!=='hidden')requestBackendReconnect('pageshow',true);});
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')requestBackendReconnect('visible',true);});
+  function recoverBackendIfNeeded(reason){if(!uid||!db||window.liniOfflineMode)return;var startupIncomplete=!backendStartupReady.profile||!backendStartupReady.chats;if(backendReconnectNeeded||startupIncomplete)requestBackendReconnect(reason,true);}
+  window.addEventListener('online',function(){recoverBackendIfNeeded('online-event');});
+  window.addEventListener('pageshow',function(){if(document.visibilityState!=='hidden')recoverBackendIfNeeded('pageshow');});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')recoverBackendIfNeeded('visible');});
   window.liniStartBackend=start;
   window.liniStopBackend=function(){
     /* Stop every account-scoped listener and timer before showing the sign-in screen. */
