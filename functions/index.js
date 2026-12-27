@@ -51,14 +51,14 @@ exports.notifyNewChatMessage = onDocumentCreated(
       const recipient = recipientSnap.data() || {};
       const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
       if (security.pushEnabled === false) return;
-      const activeAt = security.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
+      const activeAt = security.activeChatUpdatedAt && typeof security.activeChatUpdatedAt.toMillis === "function"
         ? recipient.activeChatUpdatedAt.toMillis()
         : 0;
       const viewingThisChat = security.activeChatId === event.params.chatId &&
         activeAt > 0 && Date.now() - activeAt < 120000;
       if (viewingThisChat) return;
-      const tokens = Array.isArray(security.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
-      if (!tokens.length) { logger.info("Recipient has no registered push tokens", { recipientId, pushEnabled: recipient.pushEnabled }); return; }
+      const tokens = Array.isArray(security.pushTokens) ? [...new Set(security.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
+      if (!tokens.length) { logger.info("Recipient has no registered push tokens", { recipientId, pushEnabled: security.pushEnabled }); return; }
       const response = await getMessaging().sendEachForMulticast({
         tokens, notification: { title: String(title).slice(0, 80), body },
         data: { chatId: event.params.chatId, url: APP_URL + "?openChat=" + encodeURIComponent(event.params.chatId) },
