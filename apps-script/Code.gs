@@ -78,9 +78,10 @@ function doPost(e) {
 
     let sent = 0, failed = 0, skipped = 0;
     recipientIds.forEach(function(recipientId) {
-      const recipient = firestoreGet_('users/' + recipientId, accessToken);
-      if (!recipient) { skipped++; return; }
-      const security = firestoreGet_('users/' + recipientId + '/private/security', accessToken) || {};
+      // The private security document is sufficient for push delivery; avoid
+      // an extra serial read of the public user document for every recipient.
+      const security = firestoreGet_('users/' + recipientId + '/private/security', accessToken);
+      if (!security) { skipped++; return; }
       if (security.pushEnabled === false) { skipped++; return; }
 
       const activeAt = security.activeChatUpdatedAt instanceof Date
