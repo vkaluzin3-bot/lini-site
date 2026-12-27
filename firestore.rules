@@ -90,7 +90,16 @@ service cloud.firestore {
    allow delete: if false;
    match /private/{privateDocId} {
     allow read: if signedIn() && ((request.auth.uid==userId && privateDocId=='security') || (privateDocId=='presence' && canReadPresence(userId)));
-    allow create,update,delete: if signedIn() && request.auth.uid==userId && privateDocId in ['security','presence'];
+    function privateDocumentFieldsAreSafe() {
+     return privateDocId=='security'
+      ? request.resource.data.keys().hasOnly(['pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt'])
+      : privateDocId=='presence'
+       ? request.resource.data.keys().hasOnly(['presenceSessions','presenceState','lastSeenAt','lastSeenAtMs'])
+       : false;
+    }
+    allow create,update: if signedIn() && request.auth.uid==userId &&
+     privateDocId in ['security','presence'] && privateDocumentFieldsAreSafe();
+    allow delete: if signedIn() && request.auth.uid==userId && privateDocId in ['security','presence'];
    }
    match /contacts/{contactId} {
     allow read: if signedIn() && (request.auth.uid==userId || contactId==request.auth.uid);
