@@ -45,6 +45,7 @@ service cloud.firestore {
    allow read: if signedIn();
    allow create: if signedIn() && request.auth.uid==userId &&
     request.resource.data.keys().hasOnly(['uid','displayName','username','usernameLower','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','privacy','createdAt','updatedAt']) &&
+    request.resource.data.get('uid',userId)==userId &&
     request.resource.data.get('role',null)==get(/databases/$(database)/documents/users/$(userId)).data.get('role',null);
    allow update: if signedIn() && request.auth.uid==userId &&
     request.resource.data.keys().hasOnly(['uid','displayName','username','usernameLower','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','privacy','createdAt','updatedAt']) &&
