@@ -63,13 +63,13 @@ async function notifyForMessage(messageDoc) {
     const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
     const recipient = recipientSnap.data() || {};
     const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
-    const activeAt = security.activeChatUpdatedAt && typeof recipient.activeChatUpdatedAt.toMillis === "function"
+    const activeAt = security.activeChatUpdatedAt && typeof security.activeChatUpdatedAt.toMillis === "function"
       ? recipient.activeChatUpdatedAt.toMillis()
       : 0;
     const viewingThisChat = security.activeChatId === chatId &&
       activeAt > 0 && Date.now() - activeAt < 120000;
     if (viewingThisChat) return;
-    const tokens = Array.isArray(security.pushTokens) ? [...new Set(recipient.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
+    const tokens = Array.isArray(security.pushTokens) ? [...new Set(security.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
     if (security.pushEnabled === false || tokens.length === 0) return;
     eligibleRecipients += 1;
     const response = await messaging.sendEachForMulticast({
