@@ -77,6 +77,50 @@
       }finally{forgotPassword.disabled=false;}
     });
     setMode(mode);
+    window.liniChangePassword=async function(){
+      var user=liniAuth&&liniAuth.currentUser;
+      if(!user||!user.email){alert('Сначала войди в аккаунт LINI.');return;}
+      var overlay=document.createElement('div');overlay.className='lini-dialog-backdrop';overlay.setAttribute('role','presentation');
+      var panel=document.createElement('section');panel.className='lini-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Изменение пароля');
+      panel.style.cssText='width:min(420px,calc(100vw - 36px));padding:22px;box-sizing:border-box;';
+      var title=document.createElement('h2');title.textContent='Изменить пароль';title.style.cssText='margin:0 0 8px;font-size:20px;';
+      var note=document.createElement('p');note.textContent='Подтверди текущий пароль и задай новый не короче 8 символов.';note.style.cssText='margin:0 0 16px;color:var(--muted);font-size:12px;line-height:1.5;';
+      var form=document.createElement('form');form.style.cssText='display:grid;gap:10px;';
+      function field(label,autocomplete,placeholder){
+        var input=document.createElement('input');input.type='password';input.autocomplete=autocomplete;input.placeholder=placeholder;input.required=true;input.setAttribute('aria-label',label);
+        input.style.cssText='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:13px;background:var(--field);color:var(--ink);padding:14px;font:inherit;';
+        return input;
+      }
+      var current=field('Текущий пароль','current-password','Текущий пароль');
+      var next=field('Новый пароль','new-password','Новый пароль');
+      var confirmNext=field('Повтори новый пароль','new-password','Повтори новый пароль');
+      var status=document.createElement('p');status.setAttribute('aria-live','polite');status.style.cssText='min-height:18px;margin:0;color:var(--muted);font-size:11px;';
+      var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:4px;';
+      var cancel=document.createElement('button');cancel.type='button';cancel.className='settings-logout';cancel.textContent='Отмена';
+      var save=document.createElement('button');save.type='submit';save.className='settings-logout';save.textContent='Сохранить';
+      actions.append(cancel,save);form.append(current,next,confirmNext,status,actions);panel.append(title,note,form);overlay.appendChild(panel);document.body.appendChild(overlay);
+      function close(){overlay.remove();}
+      cancel.addEventListener('click',close);
+      overlay.addEventListener('click',function(event){if(event.target===overlay)close();});
+      form.addEventListener('submit',async function(event){
+        event.preventDefault();
+        if(next.value.length<8){status.textContent='Новый пароль должен содержать минимум 8 символов.';return;}
+        if(next.value!==confirmNext.value){status.textContent='Новые пароли не совпадают.';return;}
+        save.disabled=true;cancel.disabled=true;status.textContent='Подтверждаем аккаунт…';
+        try{
+          var credential=firebase.auth.EmailAuthProvider.credential(user.email,current.value);
+          await user.reauthenticateWithCredential(credential);
+          status.textContent='Сохраняем новый пароль…';
+          await user.updatePassword(next.value);
+          close();alert('Пароль LINI успешно изменён.');
+        }catch(error){
+          console.error('LINI password change failed:',error);
+          status.textContent=error&&error.code==='auth/wrong-password'?'Текущий пароль неверный.':error&&error.code==='auth/too-many-requests'?'Слишком много попыток. Подожди и повтори.':'Не удалось изменить пароль. Проверь текущий пароль и подключение.';
+          save.disabled=false;cancel.disabled=false;
+        }
+      });
+      current.focus();
+    };
     window.liniLogout=async function(){
       if(!window.liniAuth){say('Сервис входа ещё загружается.',true);return;}
       if(!window.confirm('Выйти из аккаунта LINI на этом устройстве?'))return;
