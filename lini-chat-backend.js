@@ -648,7 +648,7 @@ function startBackendHealthCheck(){
     profileUnsubs=Object.create(null);contactProfileUnsubs=Object.create(null);presenceUnsubs=Object.create(null);
     clearPrivateAccountCache(uid);
     uid=null;db=null;auth=null;activeChatId=null;activeOther=null;activeChatState=null;
-    chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);
+    chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);chatListCursorDoc=null;chatListHasMore=false;chatListLoadingMore=false;chatListPagingStarted=false;
     profileCache=Object.create(null);contactProfileCache=Object.create(null);presenceCache=Object.create(null);profileServerConfirmed=Object.create(null);
     savedChatEnsurePromise=null;SAVED_CHAT_ID=null;
     firstChatSnapshot=true;backendReconnectNeeded=false;backendReconnectBusy=false;backendReconnectDelay=1500;
