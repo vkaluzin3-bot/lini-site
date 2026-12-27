@@ -910,7 +910,7 @@ function startBackendHealthCheck(){
         incomingChatRows.forEach(function(row){mergedServerRows[row.id]=row;});
         chatRows=Object.keys(mergedServerRows).map(function(id){return mergedServerRows[id];});
       }
-      if(snap.docs&&snap.docs.length){if(!chatListCursorDoc||!chatListHasMore)chatListCursorDoc=snap.docs[snap.docs.length-1];chatListHasMore=snap.docs.length===30;}
+      if(snap.docs&&snap.docs.length){if(!chatListCursorDoc)chatListCursorDoc=snap.docs[snap.docs.length-1];if(!chatListLoadingMore&&chatRows.length<=30)chatListHasMore=snap.docs.length===30;}
       snap.docs.forEach(function(doc){var unread=Number((doc.data().unreadCounts||{})[uid]||0);if(doc.id===activeChatId&&unread>0)doc.ref.update('unreadCounts.'+uid,0).catch(function(e){console.warn('Active chat read state:',e);});});
       Object.keys(profileUnsubs).forEach(function(id){if(!needed[id]){profileUnsubs[id]();delete profileUnsubs[id];delete profileCache[id];if(!contactProfileUnsubs[id]){if(presenceUnsubs[id]){presenceUnsubs[id]();delete presenceUnsubs[id];}delete presenceCache[id];delete profileServerConfirmed[id];delete profileDataSignatures[id];}}});
       // A single profile listener serves both the local cache and live server updates.
