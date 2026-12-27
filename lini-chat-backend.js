@@ -808,12 +808,18 @@ function startBackendHealthCheck(){
       if(typeof privacy[key]==='string')publicPrivacy[key]=privacy[key];
     });
     var username=typeof source.username==='string'?source.username.trim():'';
-    var usernameLower=privacy.profileVisibility==='nobody'?'':(typeof source.usernameLower==='string'&&source.usernameLower.trim()?source.usernameLower.trim().toLowerCase():username.toLowerCase());
+    var usernameLower=typeof source.usernameLower==='string'&&source.usernameLower.trim()?source.usernameLower.trim().toLowerCase():username.toLowerCase();
+    var publicRef=db.collection('publicProfiles').doc(uid);
+    if(privacy.profileVisibility==='nobody'){
+      return publicRef.delete().catch(function(){
+        return publicRef.set({uid:uid,usernameLower:'',privacy:publicPrivacy,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+      });
+    }
     var profile={uid:uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),privacy:publicPrivacy,usernameLower:usernameLower};
     ['displayName','username','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','createdAt'].forEach(function(key){
       if(source[key]!==undefined&&source[key]!==null)profile[key]=source[key];
     });
-    return db.collection('publicProfiles').doc(uid).set(profile,{merge:true});
+    return publicRef.set(profile,{merge:true});
   }
   function liniWatchPeerPresence(targetUid){if(!targetUid||presenceUnsubs[targetUid]||!db)return;presenceUnsubs[targetUid]=db.collection('users').doc(targetUid).collection('private').doc('presence').onSnapshot({includeMetadataChanges:true},function(snap){var presence=snap.exists?snap.data()||{}:{};presenceCache[targetUid]=presence;var base=profileCache[targetUid]||contactProfileCache[targetUid]||{};var merged=Object.assign({},base,presence);profileCache[targetUid]=merged;if(contactIds[targetUid])contactProfileCache[targetUid]=merged;renderChatPresence();renderChatListPresence();},function(error){console.warn('Peer presence listener:',error);});}
   async function liniRunCreatorDirectoryBackfill(){
