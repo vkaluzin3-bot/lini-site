@@ -1041,6 +1041,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 </script>
 
 <script id="lini-firestore-chat-backend" src="./lini-chat-backend.js"></script>
+<script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
   function stopPinch(event) {
