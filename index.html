@@ -5146,6 +5146,7 @@ input, textarea {
     var chatId=(window.liniGetActiveChatId&&window.liniGetActiveChatId())||window.liniActiveChatId||(chatScreen&&chatScreen.dataset.chatId)||null;
     var input=document.getElementById('messageInput'),preview=null,previewUrls=[],messageId=null;
     var currentUser=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
+    var chatStateSnapshot=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
     if(picker.dataset.liniSending==='1')return;
     picker.dataset.liniSending='1';
     try{
@@ -5203,7 +5204,7 @@ input, textarea {
       if(uploadedImages.length>1)payload.images=uploadedImages;
       var photoChatPatch=null;
       if(!isSaved){
-        var chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
+        var chatData=chatStateSnapshot;
         photoChatPatch={lastMessage:uploadedImages.length>1?'📷 '+uploadedImages.length+' фотографии':'📷 Фото',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
         photoChatPatch['typing.'+senderId]=false;photoChatPatch['typingAt.'+senderId]=now;
         Object.assign(photoChatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
@@ -8169,6 +8170,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
   }
   async function sendBlob(blob,duration){
     var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
+    var chatStateSnapshot=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
     if(!chatId||!user||!db)throw new Error('Открой диалог и войди в аккаунт.');
     if(blob.size>20*1024*1024)throw new Error('Запись слишком большая. Максимум 20 МБ.');
     var placeholder=document.createElement('div');placeholder.className='bubble mine voice-message';
@@ -8190,7 +8192,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
       if(writeTimer)clearTimeout(writeTimer);
       function finishVoiceSave(lateAck){
         if(!isSaved){
-          var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
+          var chatRef=db.collection('chats').doc(chatId),chatData=chatStateSnapshot;
           var patch={lastMessage:'🎤 Голосовое сообщение',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
           patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
           Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
@@ -8198,7 +8200,7 @@ body:not(.lini-theme-dark):not(.lini-dark-theme):not(.lini-theme-rose):not(.lini
         }
         if(placeholder.isConnected)placeholder.remove();
         if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===user.uid)window.liniNotifyPush(ref.id,chatId);
-        if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+        if(window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===user.uid&&window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
       }
       if(writeOutcome.pending){
         note.textContent='Голосовое ожидает сеть…';
@@ -8838,6 +8840,7 @@ window.liniClearPendingVideo=function(){
 };
 window.liniSendVideoFile=async function(file,trim,caption){
   var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
+  var chatStateSnapshot=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
   if(!file||!chatId||!user||!db)throw new Error('Открой диалог и войди в аккаунт.');
   if(file.size>80*1024*1024)throw new Error('Видео слишком большое. Максимальный размер 80 МБ.');
   var duration=trim&&trim.duration?trim.duration:0,uploadStarted=Date.now();
@@ -8862,7 +8865,7 @@ window.liniSendVideoFile=async function(file,trim,caption){
   if(writeTimer)clearTimeout(writeTimer);
   function finishVideoFileSave(){
     if(!isSaved){
-      var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
+      var chatRef=db.collection('chats').doc(chatId),chatData=chatStateSnapshot;
       var patch={lastMessage:caption||'🎬 Видео',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
       patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
       Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
@@ -10528,13 +10531,17 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
     if(busy||!blob)return;busy=true;state='uploading';setStatus('ПОДГОТОВКА К ОТПРАВКЕ');syncControls();
     var finish=panel&&panel.querySelector('[data-action="finish"]');if(finish)finish.disabled=true;
     try{
-      var chatId=window.liniGetActiveChatId&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
+      var chatId=window.liniGetActiveChatId&&window.liniAuth&&window.liniAuth.currentUser&&window.liniGetActiveChatId(),user=window.liniAuth&&window.liniAuth.currentUser,db=window.liniDb;
+      var chatStateSnapshot=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
       if(!chatId||!user||!db)throw new Error('Открой диалог и войди в аккаунт.');
       if(blob.size>18*1024*1024)throw new Error('Кружок слишком большой. Попробуй записать покороче.');
-      var url=await uploadVideo(blob);setStatus('СОХРАНЯЕМ В ЧАТЕ');
+      var url=await uploadVideo(blob);
+      if(!window.liniAuth||!window.liniAuth.currentUser||window.liniAuth.currentUser.uid!==user.uid||window.liniDb!==db)throw new Error('Аккаунт изменился во время загрузки. Кружок не отправлен.');
+      setStatus('СОХРАНЯЕМ В ЧАТЕ');
       var label=panel&&panel.querySelector('.lini-video-timer');if(label)label.textContent='Сохранение…';
       var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
       if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
+      if(!window.liniAuth||!window.liniAuth.currentUser||window.liniAuth.currentUser.uid!==user.uid||window.liniDb!==db)throw new Error('Аккаунт изменился во время загрузки. Кружок не отправлен.');
       var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
       var circlePayload={senderId:senderId,type:'circle',isVideoNote:true,videoUrl:url,duration:videoDuration,mimeType:blob.type||'video/webm',createdAt:now};
       var circleWritePromise=ref.set(circlePayload).then(function(){return {ok:true};},function(error){return {ok:false,error:error};});
@@ -10542,14 +10549,14 @@ body.lini-theme-teal #chatScreen #messages .bubble.voice-message.mine .message-s
       if(circleWriteTimer)clearTimeout(circleWriteTimer);
       function finishCircleSave(){
         if(!isSaved){
-          var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
+          var chatRef=db.collection('chats').doc(chatId),chatData=chatStateSnapshot;
           var patch={lastMessage:'🎥 Видеокружок',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
           Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
           chatRef.update(patch).catch(function(metaError){console.warn('LINI circle preview update failed:',metaError);});
         }
-        if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
-        if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
-        if(window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
+        if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===user.uid)window.liniNotifyPush(ref.id,chatId);
+        if(window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===user.uid&&window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
+        if(window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===user.uid&&window.liniLoadMirrorStats)window.liniLoadMirrorStats(true);
       }
       if(circleWriteResult.pending){
         setStatus('ОЖИДАЕТ СЕТЬ');
