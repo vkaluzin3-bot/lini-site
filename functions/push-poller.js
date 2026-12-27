@@ -27,6 +27,10 @@ async function notifyForMessage(messageDoc) {
   const chatRef = messageDoc.ref.parent.parent;
   if (!chatRef) return;
   const chatId = chatRef.id;
+  // Respect legacy message-level markers written by earlier poller releases.
+  // This prevents the overlap window from replaying notifications already sent.
+  const legacyMarker = await db.collection("liniPushNotificationDeliveries").doc(markerId(chatId, messageDoc.id)).get();
+  if (legacyMarker.exists) return;
   const chatSnap = await chatRef.get();
   if (!chatSnap.exists) return;
   const participants = chatSnap.get("participants") || [];
