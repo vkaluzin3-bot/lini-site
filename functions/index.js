@@ -1,4 +1,5 @@
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { logger } = require("firebase-functions");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
@@ -8,6 +9,70 @@ const crypto = require("node:crypto");
 initializeApp();
 
 const APP_URL = "https://vkaluzin3-bot.github.io/lini-site/";
+
+// Keep the public directory synchronized independently of the browser session.
+function toPublicProfile(uid, data) {
+  const source = data || {};
+  const username = typeof source.username === "string" ? source.username.trim() : "";
+  const usernameLower = typeof source.usernameLower === "string" && source.usernameLower.trim()
+    ? source.usernameLower.trim().toLowerCase()
+    : username.toLowerCase();
+  const profile = { uid, updatedAt: FieldValue.serverTimestamp() };
+  for (const key of [
+    "displayName", "username", "avatarUrl", "avatarKey", "role",
+    "mirrorFeaturedReward", "mirrorUnlockedAwards", "privacy", "createdAt"
+  ]) {
+    if (source[key] !== undefined && source[key] !== null) profile[key] = source[key];
+  }
+  if (usernameLower) profile.usernameLower = usernameLower;
+  return profile;
+}
+
+exports.syncPublicProfile = onDocumentWritten(
+  { document: "users/{userId}", region: "us-central1" },
+  async (event) => {
+    const after = event.data && event.data.after;
+    const db = getFirestore();
+    const ref = db.collection("publicProfiles").doc(event.params.userId);
+    if (!after || !after.exists) {
+      // Do not delete public cards automatically; account deletion is handled separately.
+      return;
+    }
+    await ref.set(toPublicProfile(event.params.userId, after.data()), { merge: true });
+  }
+);
+
+// One-time, creator-only backfill for accounts created before publicProfiles existed.
+exports.backfillPublicProfiles = onCall(
+  { region: "us-central1", timeoutSeconds: 300, memory: "512MiB" },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Требуется вход в LINI.");
+    const db = getFirestore();
+    const caller = await db.collection("users").doc(request.auth.uid).get();
+    if (!caller.exists || caller.get("role") !== "creator") {
+      throw new HttpsError("permission-denied", "Только создатель LINI может обновить каталог.");
+    }
+    const users = await db.collection("users").get();
+    let batch = db.batch();
+    let writes = 0;
+    let synced = 0;
+    for (const userDoc of users.docs) {
+      const profile = toPublicProfile(userDoc.id, userDoc.data());
+      if (!profile.usernameLower) continue;
+      batch.set(db.collection("publicProfiles").doc(userDoc.id), profile, { merge: true });
+      writes++;
+      synced++;
+      if (writes === 450) {
+        await batch.commit();
+        batch = db.batch();
+        writes = 0;
+      }
+    }
+    if (writes) await batch.commit();
+    return { scanned: users.size, synced };
+  }
+);
+
 
 exports.notifyNewChatMessage = onDocumentCreated(
   {
