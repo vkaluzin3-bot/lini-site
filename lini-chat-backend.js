@@ -959,7 +959,7 @@ function startBackendHealthCheck(){
         if(preview)profileCache[id]=Object.assign({},profileCache[id]||{},liniNormalizePeerProfile(preview));
         var cachedPeer=profileCache[id]||contactProfileCache[id]||{};
         var cachedAvatar=liniAvatarValue(cachedPeer);
-        if(preview&&preview.displayName&&cachedAvatar){return;}
+        if(preview&&preview.displayName&&cachedAvatar&&profileServerConfirmed[id]){return;}
         // Reuse the contact profile listener when one already exists. A second
         // listener for the same user only duplicates reads and network traffic.
         if(contactProfileUnsubs[id]){
