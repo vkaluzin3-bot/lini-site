@@ -10,6 +10,7 @@
    function schedulePeerProfileRender(){if(peerProfileRenderTimer)return;peerProfileRenderTimer=setTimeout(function(){peerProfileRenderTimer=null;paintRows();},70);}
   function el(id){return document.getElementById(id);}
   var SAVED_CHAT_ID=null,savedChatEnsurePromise=null;
+  function clearPrivateAccountCache(accountUid){if(!accountUid)return;try{var prefixes=['lini-local-state-v1:'+accountUid,'lini-profile-cache-v1:'+accountUid,'lini-saved-migrated-v2:'+accountUid,'lini-message-cache-v1:'+accountUid+':','lini-pinned-message-v1:'+accountUid+':'];for(var ki=localStorage.length-1;ki>=0;ki--){var key=localStorage.key(ki);if(prefixes.some(function(prefix){return key===prefix||key.indexOf(prefix)===0;}))localStorage.removeItem(key);}}catch(cacheError){console.warn('Private account cache cleanup:',cacheError);}}
   function liniLocalCacheKey(kind){return 'lini-local-'+kind+'-v1:'+uid;}
   function liniRestoreLocalData(){
     if(!uid)return;
@@ -516,6 +517,7 @@
     var offlineBanner=document.getElementById('liniOfflineBanner');if(offlineBanner)offlineBanner.remove();
     try{localStorage.setItem('lini-last-account-uid-v1',user.uid);}catch(e){}
     if(uid&&uid!==nextUid){
+      clearPrivateAccountCache(uid);
       if(window.liniCloseChatState)window.liniCloseChatState();
       if(myProfileUnsub){myProfileUnsub();myProfileUnsub=null;}
       if(chatsUnsub){chatsUnsub();chatsUnsub=null;}
@@ -644,8 +646,7 @@ function startBackendHealthCheck(){
     Object.keys(contactProfileUnsubs).forEach(function(id){try{contactProfileUnsubs[id]();}catch(e){}});
     Object.keys(presenceUnsubs).forEach(function(id){try{presenceUnsubs[id]();}catch(e){}});
     profileUnsubs=Object.create(null);contactProfileUnsubs=Object.create(null);presenceUnsubs=Object.create(null);
-    var departingUid=uid;
-    if(departingUid){try{var prefixes=['lini-local-state-v1:'+departingUid,'lini-profile-cache-v1:'+departingUid,'lini-saved-migrated-v2:'+departingUid,'lini-message-cache-v1:'+departingUid+':','lini-pinned-message-v1:'+departingUid+':'];for(var ki=localStorage.length-1;ki>=0;ki--){var key=localStorage.key(ki);if(prefixes.some(function(prefix){return key===prefix||key.indexOf(prefix)===0;}))localStorage.removeItem(key);}}catch(cacheError){console.warn('Private account cache cleanup:',cacheError);}}
+    clearPrivateAccountCache(uid);
     uid=null;db=null;auth=null;activeChatId=null;activeOther=null;activeChatState=null;
     chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);
     profileCache=Object.create(null);contactProfileCache=Object.create(null);presenceCache=Object.create(null);profileServerConfirmed=Object.create(null);
@@ -918,7 +919,7 @@ function startBackendHealthCheck(){
       Object.keys(needed).forEach(function(id){
         var previewRow=chatRows.find(function(row){return row.other===id;});
         var preview=previewRow&&previewRow.data&&previewRow.data.participantsPreview&&previewRow.data.participantsPreview[id];
-        if(preview&&preview.displayName&&preview.avatarUrl){profileCache[id]=Object.assign({},profileCache[id]||{},preview);return;}
+        if(preview&&preview.displayName){profileCache[id]=Object.assign({},profileCache[id]||{},preview);return;}
         // Reuse the contact profile listener when one already exists. A second
         // listener for the same user only duplicates reads and network traffic.
         if(contactProfileUnsubs[id]){
