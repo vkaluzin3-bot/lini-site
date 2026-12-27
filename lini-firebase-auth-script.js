@@ -7,8 +7,11 @@
     messagingSenderId:"332555890216",
     appId:"1:332555890216:web:a2fb9d3705cd1c45444f1d"
   };
-  var liniPerfStart=(window.performance&&performance.now)?performance.now():Date.now();
-  window.liniPerfMark=function(name){try{var now=(window.performance&&performance.now)?performance.now():Date.now();console.info('[LINI PERF]',String(name),Math.round(now-liniPerfStart)+'ms');}catch(e){}};
+  var liniPerfStart=(window.performance&&performance.now)?performance.now():Date.now(),liniPerfSamples=[],liniPerfSaveTimer=null;
+  var liniPerfBudgets={'first-chat-list-render':1500,'chat-open-cache-render':1000,'chat-composer-ready':1000,'text-message-optimistic-render':100};
+  function flushLiniPerf(){liniPerfSaveTimer=null;try{localStorage.setItem('lini-perf-v1',JSON.stringify(liniPerfSamples.slice(-30)));}catch(e){}}
+  window.liniGetPerfSamples=function(){return liniPerfSamples.slice();};
+  window.liniPerfMark=function(name){try{var now=(window.performance&&performance.now)?performance.now():Date.now(),key=String(name),elapsed=Math.round(now-liniPerfStart),sample={name:key,elapsedMs:elapsed,at:Date.now()};liniPerfSamples.push(sample);if(liniPerfSamples.length>30)liniPerfSamples.shift();console.info('[LINI PERF]',key,elapsed+'ms');if(liniPerfBudgets[key]&&elapsed>liniPerfBudgets[key])console.warn('[LINI PERF BUDGET]',key,elapsed+'ms > '+liniPerfBudgets[key]+'ms');if(!liniPerfSaveTimer)liniPerfSaveTimer=setTimeout(flushLiniPerf,300);}catch(e){}};
   function setBootStage(stage){window.liniBootStage=stage;var node=document.getElementById('liniBootStatus');if(node)node.textContent=stage;}
   setBootStage('Подключаем Firebase…');
   function load(src){return new Promise(function(resolve,reject){var x=document.createElement('script'),done=false,timer=setTimeout(function(){if(done)return;done=true;x.onload=x.onerror=null;if(x.parentNode)x.parentNode.removeChild(x);reject(new Error('Firebase load timeout'));},18000);x.async=true;x.crossOrigin='anonymous';x.onload=function(){if(done)return;done=true;clearTimeout(timer);resolve();};x.onerror=function(){if(done)return;done=true;clearTimeout(timer);reject(new Error('Firebase network error'));};x.src=src;document.head.appendChild(x);});}
