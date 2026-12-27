@@ -1773,6 +1773,19 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     else{status.innerHTML=singleCheck;status.classList.remove('is-read');status.title='Отправлено';}
   }
 
+  async function migrateLegacyPrivateUserFields(targetUid,targetDb){
+    if(!targetUid||!targetDb)return;
+    var userRef=targetDb.collection('users').doc(targetUid);
+    var snap=await userRef.get();
+    if(!snap.exists)return;
+    var data=snap.data()||{},legacy={};
+    ['pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt'].forEach(function(key){if(data[key]!==undefined)legacy[key]=data[key];});
+    if(!Object.keys(legacy).length)return;
+    var privateRef=userRef.collection('private').doc('security');
+    await privateRef.set(legacy,{merge:true});
+    var removal={};Object.keys(legacy).forEach(function(key){removal[key]=firebase.firestore.FieldValue.delete();});
+    await userRef.update(removal);
+  }
   function start(user){
     if(!window.liniDb||!user)return;
     var nextUid=user.uid;
@@ -1804,6 +1817,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       chatRows=[];hiddenChatIds=Object.create(null);contactIds=Object.create(null);activeChatId=null;activeOther=null;window.liniActiveChatId=null;
     }
     db=window.liniDb;auth=window.liniAuth;uid=nextUid;SAVED_CHAT_ID='__lini_saved__'+uid;savedChatEnsurePromise=null;
+    migrateLegacyPrivateUserFields(nextUid,db).catch(function(error){console.error('Private profile migration:',error);});
     liniRestoreLocalData();restoreCachedCurrentProfile();
     var begin=function(){
       if(uid!==nextUid)return;
