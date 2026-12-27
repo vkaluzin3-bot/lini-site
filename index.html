@@ -1362,12 +1362,19 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
         });
         function safeProfiles(source){
           var out={};
-          Object.keys(source||{}).slice(0,150).forEach(function(id){
+          Object.keys(source||{}).slice(0,100).forEach(function(id){
             var p=source[id]||{},item={};
-            ['displayName','username','role','avatarUrl','avatarKey'].forEach(function(key){
+            ['displayName','username','role'].forEach(function(key){
               var value=p[key];
-              if(typeof value==='string'&&value.length<260000)item[key]=value;
+              if(typeof value==='string'&&value.length<=160)item[key]=value;
             });
+            // Never copy inline/base64 avatars into the synchronous localStorage
+            // snapshot. They can turn a tiny profile cache into several megabytes
+            // and block the iPhone's main thread during every cache refresh.
+            var avatar=p.avatarUrl;
+            if(typeof avatar==='string'&&avatar.length<=2048&&/^https?:\/\//i.test(avatar))item.avatarUrl=avatar;
+            var avatarKey=p.avatarKey;
+            if(typeof avatarKey==='string'&&avatarKey.length<=512&&!/^data:/i.test(avatarKey))item.avatarKey=avatarKey;
             out[id]=item;
           });
           return out;
