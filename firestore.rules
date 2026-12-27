@@ -29,13 +29,35 @@ service cloud.firestore {
    // Stop new messages while an administrator is permanently deleting a group.
    return !get(/databases/$(database)/documents/chats/$(chatId)).data.get('deleting',false);
   }
-  match /users/{userId} {
+  function canReadPresence(userId){
+   let p=get(/databases/$(database)/documents/publicProfiles/$(userId)).data;
+   let privacy=p.get('privacy',{});
+   let online=privacy.get('onlineStatus','everyone');
+   let lastSeen=privacy.get('lastSeen','everyone');
+   let inContacts=exists(/databases/$(database)/documents/users/$(userId)/contacts/$(request.auth.uid));
+   let mutual=inContacts && exists(/databases/$(database)/documents/users/$(request.auth.uid)/contacts/$(userId));
+   return request.auth.uid==userId ||
+    ((online=='everyone' && lastSeen=='everyone') ||
+     (online=='contacts' && lastSeen=='contacts' && inContacts) ||
+     (online=='mutual' && lastSeen=='mutual' && mutual));
+  }
+  match /publicProfiles/{userId} {
    allow read: if signedIn();
+   allow create: if signedIn() && request.auth.uid==userId &&
+    request.resource.data.keys().hasOnly(['uid','displayName','username','usernameLower','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','privacy','createdAt','updatedAt']) &&
+    request.resource.data.get('role',null)==get(/databases/$(database)/documents/users/$(userId)).data.get('role',null);
+   allow update: if signedIn() && request.auth.uid==userId &&
+    request.resource.data.keys().hasOnly(['uid','displayName','username','usernameLower','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','privacy','createdAt','updatedAt']) &&
+    request.resource.data.get('role',null)==get(/databases/$(database)/documents/users/$(userId)).data.get('role',null) &&
+    request.resource.data.get('uid',userId)==resource.data.get('uid',userId);
+   allow delete: if false;
+  }
+  match /users/{userId} {
+   allow read: if signedIn() && request.auth.uid==userId;
    // Users may create and edit only their own profile.
    // The creator role and account identity are immutable from the client.
-   allow create: if signedIn() &&
-    request.auth.uid==userId &&
-    !request.resource.data.keys().hasAny(['role','pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt']);
+   allow create: if signedIn() && request.auth.uid==userId &&
+    !request.resource.data.keys().hasAny(['role','pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt','presenceSessions','presenceState','lastSeenAt','lastSeenAtMs']);
 
    allow update: if signedIn() &&
     request.auth.uid==userId &&
@@ -43,20 +65,23 @@ service cloud.firestore {
     request.resource.data.get('uid',userId)==resource.data.get('uid',userId) &&
     request.resource.data.get('email',null)==resource.data.get('email',null) &&
     !request.resource.data.keys().hasAny([
-     'pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt'
+     'pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt',
+     'presenceSessions','presenceState','lastSeenAt','lastSeenAtMs'
     ]);
    allow delete: if false;
    match /private/{privateDocId} {
-    allow read,write: if signedIn() && request.auth.uid==userId && privateDocId=='security';
+    allow read: if signedIn() && ((request.auth.uid==userId && privateDocId=='security') || (privateDocId=='presence' && canReadPresence(userId)));
+    allow create,update,delete: if signedIn() && request.auth.uid==userId && privateDocId in ['security','presence'];
    }
    match /contacts/{contactId} {
-    allow read: if signedIn() && request.auth.uid==userId;
+    allow read: if signedIn() && (request.auth.uid==userId || contactId==request.auth.uid);
     allow create: if signedIn() && request.auth.uid==userId && contactId!=userId;
     allow delete: if signedIn() && request.auth.uid==userId;
     allow update: if false;
    }
    match /blockedUsers/{blockedId} {
-    allow read,create,delete: if signedIn() && request.auth.uid==userId;
+    allow read: if signedIn() && (request.auth.uid==userId || blockedId==request.auth.uid);
+    allow create,delete: if signedIn() && request.auth.uid==userId;
     allow update: if false;
    }
    match /hiddenChats/{chatId} {
