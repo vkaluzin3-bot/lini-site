@@ -5113,18 +5113,33 @@ input, textarea {
       var firstImage=uploadedImages[0],now=firebase.firestore.FieldValue.serverTimestamp();
       var payload={senderId:senderId,type:'image',imageUrl:firstImage.url,fileName:firstImage.fileName,imageWidth:firstImage.width,imageHeight:firstImage.height,createdAt:now};
       if(uploadedImages.length>1)payload.images=uploadedImages;
-      // Save the actual media message first. A preview/unread update must never
-      // turn a successfully uploaded photo into a failed send.
-      await messageRef.set(payload);
+      var photoChatPatch=null;
       if(!isSaved){
         var chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
-        var chatPatch={lastMessage:uploadedImages.length>1?'📷 '+uploadedImages.length+' фотографии':'📷 Фото',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
-        chatPatch['typing.'+senderId]=false;chatPatch['typingAt.'+senderId]=now;
-        Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
-        chatRef.update(chatPatch).catch(function(metaError){console.warn('LINI photo preview update failed after message save:',metaError);});
+        photoChatPatch={lastMessage:uploadedImages.length>1?'📷 '+uploadedImages.length+' фотографии':'📷 Фото',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
+        photoChatPatch['typing.'+senderId]=false;photoChatPatch['typingAt.'+senderId]=now;
+        Object.assign(photoChatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
       }
-      if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
-      if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.remove();preview.style.opacity='1';}
+      function finishPhotoSave(){
+        if(photoChatPatch)chatRef.update(photoChatPatch).catch(function(metaError){console.warn('LINI photo preview update failed after message save:',metaError);});
+        if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
+        if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.remove();preview.style.opacity='1';}
+      }
+      var photoWritePromise=messageRef.set(payload).then(function(){return {ok:true};},function(error){return {ok:false,error:error};});
+      var photoWriteTimer=null,photoWriteResult=await Promise.race([photoWritePromise,new Promise(function(resolve){photoWriteTimer=setTimeout(function(){resolve({pending:true});},8000);})]);
+      if(photoWriteTimer)clearTimeout(photoWriteTimer);
+      if(photoWriteResult.pending){
+        var previewImages=preview?preview.querySelectorAll('img.lini-message-image'):[];
+        uploadedImages.forEach(function(item,index){if(previewImages[index])previewImages[index].src=item.url;});
+        if(status)status.textContent='Фото загружено, ожидает подтверждения сети…';
+        photoWritePromise.then(function(result){
+          if(result.ok)finishPhotoSave();
+          else if(status&&status.isConnected)status.textContent='Не удалось сохранить фотографии';
+        });
+        return;
+      }
+      if(!photoWriteResult.ok)throw photoWriteResult.error;
+      finishPhotoSave();
       
     }catch(err){
       if(preview)preview.remove();
