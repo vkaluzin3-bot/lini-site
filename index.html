@@ -3459,8 +3459,9 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       function handleDelayedMessageFailure(error){
         if(messagePersisted)return;
         console.warn('LINI delayed message write failed:',error);
+        var sameChatActive=activeChatId===sentChatId;
         if(optimisticBubble&&optimisticBubble.isConnected){
-          if(!input.value.trim()){
+          if(!input.value.trim()&&sameChatActive){
             optimisticBubble.remove();
             if(messageBubbleMap[messageRef.id]===optimisticBubble)delete messageBubbleMap[messageRef.id];
             input.value=text;
@@ -3471,7 +3472,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
             var failedMeta=optimisticBubble.querySelector('.lini-pending-delivery');
             if(failedMeta)failedMeta.textContent=' · не отправлено';
           }
-        }else if(!input.value.trim()){
+        }else if(!input.value.trim()&&sameChatActive){
           input.value=text;
           if(window.liniSyncComposer)window.liniSyncComposer();
         }
