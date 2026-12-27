@@ -108,28 +108,30 @@
   window.liniApplyAvatar=function(element,url){
     if(!element||!url)return;
     url=String(url);
-    // Chat avatars are tiny UI assets: fetch a 160px crop instead of the original upload.
+    // Keep the currently visible avatar until the replacement has actually loaded.
     if(url.indexOf('res.cloudinary.com/owjeof9n/image/upload/')!==-1){url=url.replace('/image/upload/','/image/upload/w_160,h_160,c_fill,g_face,q_auto,f_auto/');}
     if(element.dataset.liniAvatarUrl===url&&element.style.backgroundImage)return;
-    var previousObjectUrl=element.dataset.liniAvatarObjectUrl;
-    if(previousObjectUrl){try{URL.revokeObjectURL(previousObjectUrl);}catch(e){}delete element.dataset.liniAvatarObjectUrl;}
     element.dataset.liniAvatarUrl=url;
-    element.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';
     element.style.backgroundSize='cover';
     element.style.backgroundPosition='center';
     element.style.backgroundRepeat='no-repeat';
     element.style.color='transparent';
     element.textContent='';
-    if(!('caches' in window)||typeof fetch!=='function'||!window.URL||!URL.createObjectURL)return;
     function applyBlob(blob){
       if(!blob||!element.isConnected||element.dataset.liniAvatarUrl!==url)return;
       try{
-        var old=element.dataset.liniAvatarObjectUrl;
-        if(old){URL.revokeObjectURL(old);delete element.dataset.liniAvatarObjectUrl;}
         var localUrl=URL.createObjectURL(blob);
-        element.dataset.liniAvatarObjectUrl=localUrl;
+        var old=element.dataset.liniAvatarObjectUrl;
         element.style.backgroundImage='url("'+localUrl+'")';
+        element.dataset.liniAvatarObjectUrl=localUrl;
+        if(old){try{URL.revokeObjectURL(old);}catch(e){}}
       }catch(e){}
+    }
+    if(!('caches' in window)||typeof fetch!=='function'||!window.URL||!URL.createObjectURL){
+      var preload=new Image();
+      preload.onload=function(){if(element.isConnected&&element.dataset.liniAvatarUrl===url)element.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';};
+      preload.src=url;
+      return;
     }
     var load=liniAvatarLoads[url];
     if(!load){
@@ -144,7 +146,12 @@
       liniAvatarLoads[url]=load;
       load.finally(function(){if(liniAvatarLoads[url]===load)delete liniAvatarLoads[url];});
     }
-    load.then(applyBlob);
+    load.then(function(blob){
+      if(blob){applyBlob(blob);return;}
+      var preload=new Image();
+      preload.onload=function(){if(element.isConnected&&element.dataset.liniAvatarUrl===url)element.style.backgroundImage='url("'+url.replace(/"/g,'%22')+'")';};
+      preload.src=url;
+    });
   };
 
   window.changeProfileAvatar=async function(picker){
