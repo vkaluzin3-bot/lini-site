@@ -935,15 +935,15 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
           if(!token)throw new Error('Firebase не выдал токен устройства.');
           if(!window.liniDb)throw new Error('База данных LINI ещё не готова.');
           var userRef=window.liniDb.collection('users').doc(window.liniAuth.currentUser.uid);
-          var userSnap=await userRef.get();
-          var saved=userSnap.exists?userSnap.data():{};
+          var privateRef=userRef.collection('private').doc('security');
+          var privateSnap=await privateRef.get();
+          var saved=privateSnap.exists?privateSnap.data():{};
           var savedTokens=Array.isArray(saved.pushTokens)?saved.pushTokens:[];
           if(savedTokens.length!==1||savedTokens[0]!==token||saved.pushEnabled!==true){
-            await userRef.set({
-              pushTokens:[token],
-              pushEnabled:true,
-              pushUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
-            },{merge:true});
+            await privateRef.set({pushTokens:[token],pushEnabled:true,pushUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+          }
+          if((await userRef.get()).exists){
+            await userRef.update({pushTokens:firebase.firestore.FieldValue.delete(),pushEnabled:firebase.firestore.FieldValue.delete(),pushUpdatedAt:firebase.firestore.FieldValue.delete()}).catch(function(error){if(error&&error.code!=='not-found')console.warn('Legacy push fields cleanup:',error);});
           }
           window.liniPushToken=token;
           var tokenWrap=document.getElementById('liniPushTokenWrap');
@@ -12197,7 +12197,7 @@ html body .app.chat-open #chatScreen.active #messages>.bubble:not(.photo-message
     var auth=window.liniAuth,db=window.liniDb,user=auth&&auth.currentUser,next=activeChat();
     if(!user||!db||next===lastPushChat)return;
     lastPushChat=next;
-    db.collection('users').doc(user.uid).set({
+    db.collection('users').doc(user.uid).collection('private').doc('security').set({
       activeChatId:next,
       activeChatUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
     },{merge:true}).catch(function(err){console.warn('Push active-chat sync:',err);lastPushChat=null;});
