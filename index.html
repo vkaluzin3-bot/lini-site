@@ -2184,9 +2184,9 @@ function startBackendHealthCheck(){
           if(!profileCache[id])profileCache[id]=contactProfileCache[id]||{};
           return;
         }
-        liniWatchPeerPresence(id);if(!profileUnsubs[id])profileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
+        if(!profileUnsubs[id])profileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
-          var data=Object.assign({},usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});
+          var data=Object.assign({},usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});if(usnap.exists&&!usnap.metadata.fromCache)liniWatchPeerPresence(id);
           /* Firestore may emit an empty local-cache profile before the server copy arrives.
              Never let that temporary snapshot erase a name or avatar already on screen. */
           if(usnap.metadata&&usnap.metadata.fromCache){var cachedProfile=profileCache[id]||contactProfileCache[id]||{};data=Object.assign({},cachedProfile,data);}
@@ -2308,9 +2308,9 @@ function startBackendHealthCheck(){
           contactProfileCache[id]=profileCache[id]||{};
           return;
         }
-        liniWatchPeerPresence(id);if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
+        if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
-          var data=Object.assign({},usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});
+          var data=Object.assign({},usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});if(usnap.exists&&!usnap.metadata.fromCache)liniWatchPeerPresence(id);
           /* Keep locally restored contact details until the authoritative server snapshot arrives. */
           if(usnap.metadata&&usnap.metadata.fromCache){var cachedProfile=contactProfileCache[id]||profileCache[id]||{};data=Object.assign({},cachedProfile,data);}
           var signature;try{signature=JSON.stringify(data);}catch(e){signature='[profile-update]';}var changed=profileDataSignatures[id]!==signature;profileDataSignatures[id]=signature;
