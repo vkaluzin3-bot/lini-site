@@ -73,8 +73,9 @@
   }
   var LEGACY_SAVED_CHAT_ID='__lini_saved__null';
   function migrateLegacySavedChat(ref,savedId){
-    var migrationKey='lini-saved-migrated-v2:'+uid;
-    var legacyRef=db.collection('chats').doc(LEGACY_SAVED_CHAT_ID);
+    var migrationUid=uid,migrationDb=db;
+    var migrationKey='lini-saved-migrated-v2:'+migrationUid;
+    var legacyRef=migrationDb.collection('chats').doc(LEGACY_SAVED_CHAT_ID);
     var checkpoint={lastDocId:''};
     try{
       if(localStorage.getItem(migrationKey+':done')==='1')return Promise.resolve();
@@ -90,15 +91,16 @@
       var source=legacyRef.collection('messages');
       var target=ref.collection('messages');
       function copyPage(){
+        if(uid!==migrationUid||db!==migrationDb)throw new Error('Миграция «Избранного» остановлена: аккаунт изменился.');
         var query=source.orderBy(firebase.firestore.FieldPath.documentId()).limit(400);
         if(checkpoint.lastDocId)query=query.startAfter(checkpoint.lastDocId);
         return query.get().then(function(messageSnap){
           if(messageSnap.empty)return;
-          var batch=db.batch();
+          var batch=migrationDb.batch();
           var allowedFields=['senderId','text','type','createdAt','replyTo','forwardedFrom','imageUrl','images','fileName','imageWidth','imageHeight','audioUrl','duration','mimeType','videoUrl','originalVideoUrl','trimStart','trimEnd','fileSize','isVideoNote'];
           messageSnap.docs.forEach(function(messageDoc){
             var sourceData=messageDoc.data()||{};
-            if(sourceData.senderId!==uid||!sourceData.createdAt||typeof sourceData.createdAt.toMillis!=='function'||['text','image','audio','video_file','circle'].indexOf(sourceData.type)===-1){
+            if(sourceData.senderId!==migrationUid||!sourceData.createdAt||typeof sourceData.createdAt.toMillis!=='function'||['text','image','audio','video_file','circle'].indexOf(sourceData.type)===-1){
               throw new Error('Миграция «Избранного» остановлена: старое сообщение '+messageDoc.id+' не проходит проверку отправителя, даты или типа. Данные не пропущены.');
             }
             var safeData={};
@@ -111,11 +113,15 @@
             try{localStorage.setItem(migrationKey+':checkpoint',JSON.stringify(checkpoint));}
             catch(e){console.warn('Saved chat migration checkpoint could not be stored:',e);}
             if(messageSnap.size<400)return;
-            return copyPage();
+            // Yield to the browser between committed pages so mobile rendering
+            // and input handling are not starved by a long migration chain.
+            return new Promise(function(resolve){setTimeout(resolve,0);}).then(copyPage);
           });
         });
       }
-      return copyPage().then(function(){return ref.set({legacySavedMigrated:true},{merge:true});}).then(function(){
+      return copyPage().then(function(){
+        // This client-only completion marker is intentionally kept in localStorage.
+        // Writing a custom field to the chat document is forbidden by Firestore rules.
         try{localStorage.setItem(migrationKey+':done','1');localStorage.removeItem(migrationKey+':checkpoint');}catch(e){}
       });
     }).catch(function(err){console.warn('Saved chat migration paused; it will resume from the last committed page:',err);});
