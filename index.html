@@ -5110,18 +5110,19 @@ input, textarea {
       var messageRef=window.liniMessageCollection(chatId).doc();messageId=messageRef.id;
       preview.dataset.messageId=messageId;preview.dataset.createdAtMs=String(Date.now());
       if(window.liniRegisterPendingMessageBubble)window.liniRegisterPendingMessageBubble(messageId,preview);
-      var firstImage=uploadedImages[0],now=firebase.firestore.FieldValue.serverTimestamp(),batch=window.liniDb.batch();
+      var firstImage=uploadedImages[0],now=firebase.firestore.FieldValue.serverTimestamp();
       var payload={senderId:senderId,type:'image',imageUrl:firstImage.url,fileName:firstImage.fileName,imageWidth:firstImage.width,imageHeight:firstImage.height,createdAt:now};
       if(uploadedImages.length>1)payload.images=uploadedImages;
-      batch.set(messageRef,payload);
+      // Save the actual media message first. A preview/unread update must never
+      // turn a successfully uploaded photo into a failed send.
+      await messageRef.set(payload);
       if(!isSaved){
-        var chatSnap=await chatRef.get(),chatData=chatSnap.data()||{};
+        var chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
         var chatPatch={lastMessage:uploadedImages.length>1?'📷 '+uploadedImages.length+' фотографии':'📷 Фото',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
         chatPatch['typing.'+senderId]=false;chatPatch['typingAt.'+senderId]=now;
         Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
-        batch.update(chatRef,chatPatch);
+        chatRef.update(chatPatch).catch(function(metaError){console.warn('LINI photo preview update failed after message save:',metaError);});
       }
-      await batch.commit();
       if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(messageRef.id,chatId);
       if(preview&&preview.isConnected){var pendingStatus=preview.querySelector('small');if(pendingStatus)pendingStatus.remove();preview.style.opacity='1';}
       
@@ -8726,18 +8727,18 @@ window.liniSendVideoFile=async function(file,trim,caption){
   var isSaved=window.liniIsSavedChat&&window.liniIsSavedChat(chatId),senderId=user.uid;
   if(isSaved&&window.liniEnsureSavedChat)await window.liniEnsureSavedChat();
   if(window.liniStopTyping)window.liniStopTyping(chatId,true);
-  var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp(),batch=db.batch();
+  var ref=window.liniMessageCollection(chatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
   var payload={senderId:senderId,type:'video_file',videoUrl:url,originalVideoUrl:uploadedUrl,trimStart:trim?trim.start:0,trimEnd:trim?trim.end:null,fileName:file.name||'Видео',fileSize:file.size,duration:duration,mimeType:file.type||'video/mp4',createdAt:now};
   if(caption)payload.text=caption;
-  batch.set(ref,payload);
+  // Persist the video message independently from its chat-list preview.
+  await ref.set(payload);
   if(!isSaved){
-    var chatRef=db.collection('chats').doc(chatId),snap=await chatRef.get(),data=snap.data()||{};
+    var chatRef=db.collection('chats').doc(chatId),chatData=(window.liniGetActiveChatState&&window.liniGetActiveChatState())||{};
     var patch={lastMessage:caption||'🎬 Видео',lastSenderId:senderId,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
     patch['typing.'+senderId]=false;patch['typingAt.'+senderId]=now;
-    Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(data.participants||[],senderId):{});
-    batch.update(chatRef,patch);
+    Object.assign(patch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(chatData.participants||[],senderId):{});
+    chatRef.update(patch).catch(function(metaError){console.warn('LINI video preview update failed after message save:',metaError);});
   }
-  await batch.commit();
   if(!isSaved&&window.liniNotifyPush)window.liniNotifyPush(ref.id,chatId);
   if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
 };
