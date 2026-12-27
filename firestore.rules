@@ -41,8 +41,14 @@ service cloud.firestore {
     request.auth.uid==userId &&
     request.resource.data.get('role',null)==resource.data.get('role',null) &&
     request.resource.data.get('uid',userId)==resource.data.get('uid',userId) &&
-    request.resource.data.get('email',null)==resource.data.get('email',null);
+    request.resource.data.get('email',null)==resource.data.get('email',null) &&
+    !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+     'pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt'
+    ]);
    allow delete: if false;
+   match /private/{privateDocId} {
+    allow read,write: if signedIn() && request.auth.uid==userId && privateDocId=='security';
+   }
    match /contacts/{contactId} {
     allow read: if signedIn() && request.auth.uid==userId;
     allow create: if signedIn() && request.auth.uid==userId && contactId!=userId;
