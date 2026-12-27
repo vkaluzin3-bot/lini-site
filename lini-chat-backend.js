@@ -84,7 +84,7 @@
     }catch(e){}
     if(savedId===LEGACY_SAVED_CHAT_ID)return Promise.resolve();
     return legacyRef.get().then(function(legacySnap){
-      if(!legacySnap.exists||(legacySnap.data()||{}).savedFor!==uid){
+      if(!legacySnap.exists||(legacySnap.data()||{}).savedFor!==migrationUid){
         try{localStorage.setItem(migrationKey+':done','1');}catch(e){}
         return;
       }
@@ -111,7 +111,7 @@
           return batch.commit().then(function(){
             checkpoint={version:2,lastDocId:lastId};
             try{localStorage.setItem(migrationKey+':checkpoint',JSON.stringify(checkpoint));}
-            catch(e){console.warn('Saved chat migration checkpoint could not be stored:',e);}
+            catch(e){throw new Error('Миграция «Избранного» остановлена: не удалось сохранить контрольную точку. Повторный запуск безопасно начнётся с последней сохранённой партии.');}
             if(messageSnap.size<400)return;
             // Yield to the browser between committed pages so mobile rendering
             // and input handling are not starved by a long migration chain.
