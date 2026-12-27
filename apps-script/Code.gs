@@ -139,14 +139,25 @@ function doPost(e) {
       try {
         const responses = UrlFetchApp.fetchAll(requests);
         let recipientSent = 0;
-        const errors = [];
-        responses.forEach(function(result) {
+        const errors = [], invalidTokens = [];
+        responses.forEach(function(result, tokenIndex) {
           if (result.getResponseCode() >= 200 && result.getResponseCode() < 300) {
             recipientSent++;
           } else {
-            errors.push(result.getContentText().slice(0, 250));
+            const responseText = result.getContentText();
+            errors.push(responseText.slice(0, 250));
+            if (result.getResponseCode() === 404 ||
+                /UNREGISTERED|registration-token-not-registered|invalid-registration-token/.test(responseText)) {
+              invalidTokens.push(tokens[tokenIndex]);
+            }
           }
         });
+        if (invalidTokens.length) firestoreArrayRemove_(
+          'users/' + recipientId + '/private/security',
+          'pushTokens',
+          invalidTokens,
+          accessToken
+        );
         if (recipientSent > 0) {
           sent += recipientSent;
           firestorePatchFields_('liniPushNotificationDeliveries/' + pushDeliveryId_(chatId, messageId, recipientId), {
@@ -234,6 +245,34 @@ function claimPushDelivery_(chatId, messageId, recipientId, accessToken) {
   const errorText = response.getContentText();
   if (response.getResponseCode() === 409 || errorText.indexOf('FAILED_PRECONDITION') !== -1 || errorText.indexOf('ALREADY_EXISTS') !== -1) return false;
   throw new Error('push-delivery-claim-failed-' + response.getResponseCode() + ': ' + errorText.slice(0, 250));
+}
+
+function firestoreArrayRemove_(documentPath, fieldPath, values, accessToken) {
+  if (!values || !values.length) return;
+  const fullDocumentPath = 'projects/' + LINI_PROJECT_ID +
+    '/databases/(default)/documents/' + documentPath.split('/').map(encodeURIComponent).join('/');
+  const url = 'https://firestore.googleapis.com/v1/projects/' + LINI_PROJECT_ID +
+    '/databases/(default)/documents:commit';
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    payload: JSON.stringify({
+      writes: [{
+        transform: {
+          document: fullDocumentPath,
+          fieldTransforms: [{
+            fieldPath: fieldPath,
+            removeAllFromArray: { values: values.map(function(value) { return { stringValue: value }; }) }
+          }]
+        }
+      }]
+    }),
+    muteHttpExceptions: true
+  });
+  if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
+    throw new Error('firestore-token-cleanup-failed-' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 250));
+  }
 }
 
 function firestorePatchFields_(documentPath, fields, accessToken) {
