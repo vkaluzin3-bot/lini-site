@@ -2,7 +2,7 @@
 
 The repository now has a GitHub Actions workflow that validates and deploys Firestore Rules and Cloud Functions.
 
-Automatic deployment is currently skipped because the repository secret `FIREBASE_SERVICE_ACCOUNT` is not configured.
+Automatic deployment is currently blocked because the repository secret `FIREBASE_SERVICE_ACCOUNT` is not configured. The workflow now fails visibly instead of reporting a false success when nothing was deployed.
 
 ## Enable automatic backend deployment
 
