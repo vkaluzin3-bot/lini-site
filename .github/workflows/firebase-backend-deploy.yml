@@ -7,6 +7,7 @@ on:
     paths:
       - "functions/**"
       - "firestore.rules"
+      - "firestore.indexes.json"
       - "firebase.json"
       - ".github/workflows/firebase-backend-deploy.yml"
   workflow_dispatch:
@@ -42,5 +43,5 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
           node -e 'const fs=require("fs"); const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/firebase-service-account.json","utf8")); console.log("Firebase credential project:", a.project_id || "(missing)"); console.log("Firebase credential account:", a.client_email || "(missing)"); if (a.project_id !== "lini-a1bcf" || !a.client_email) process.exit(1);'
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
-          npx --yes firebase-tools deploy --only firestore:rules --project lini-a1bcf --non-interactive
+          npx --yes firebase-tools deploy --only firestore:rules,firestore:indexes --project lini-a1bcf --non-interactive
           echo "Firestore rules deployed. Cloud Functions deployment is intentionally skipped because Google Cloud currently requires a billing account for Artifact Registry."
