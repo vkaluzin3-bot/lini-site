@@ -805,7 +805,26 @@ function startBackendHealthCheck(){
   function liniWatchPeerPresence(targetUid){if(!targetUid||presenceUnsubs[targetUid]||!db)return;presenceUnsubs[targetUid]=db.collection('users').doc(targetUid).collection('private').doc('presence').onSnapshot({includeMetadataChanges:true},function(snap){var presence=snap.exists?snap.data()||{}:{};presenceCache[targetUid]=presence;var base=profileCache[targetUid]||contactProfileCache[targetUid]||{};var merged=Object.assign({},base,presence);profileCache[targetUid]=merged;if(contactIds[targetUid])contactProfileCache[targetUid]=merged;renderChatPresence();renderChatListPresence();},function(error){console.warn('Peer presence listener:',error);});}
   function liniPublicProfileData(data){var d=data||{},out={};['uid','displayName','username','usernameLower','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','privacy','createdAt'].forEach(function(k){if(d[k]!==undefined&&d[k]!==null)out[k]=d[k];});out.updatedAt=firebase.firestore.FieldValue.serverTimestamp();return out;}
   async function liniSyncPublicProfile(targetUid,data){if(!targetUid||!data||!db)return;await db.collection('publicProfiles').doc(targetUid).set(liniPublicProfileData(data),{merge:true});}
-  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot({includeMetadataChanges:true},function(snap){if(snap.metadata&&!snap.metadata.fromCache)markBackendStartupReady('profile');if(!snap.exists&&snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)return;var d=snap.exists?snap.data()||{}:{};if(snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)d=Object.assign({},window.liniCurrentProfileData,d);applyCurrentProfileToUI(d);if(snap.exists&&!snap.metadata.fromCache){saveCachedCurrentProfile(d);liniSyncPublicProfile(uid,d).catch(function(e){console.warn('Public profile sync:',e);});}},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;requestBackendReconnect('profile',false);});}
+  async function liniRunCreatorDirectoryBackfill(){
+    if(!uid||!auth||!auth.currentUser||!window.liniCurrentProfileData||window.liniCurrentProfileData.role!=='creator')return;
+    var key='lini-public-directory-backfill-v1:'+uid;
+    try{if(localStorage.getItem(key)==='done')return;}catch(e){}
+    if(window.liniDirectoryBackfillPromise)return window.liniDirectoryBackfillPromise;
+    window.liniDirectoryBackfillPromise=(async function(){
+      try{
+        var token=await auth.currentUser.getIdToken();
+        var response=await fetch('https://us-central1-lini-a1bcf.cloudfunctions.net/backfillPublicProfiles',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({data:{}})});
+        var payload=await response.json().catch(function(){return {};});
+        if(!response.ok||payload.error)throw new Error(payload.error&&payload.error.message||'HTTP '+response.status);
+        try{localStorage.setItem(key,'done');}catch(e){}
+        console.info('LINI public directory backfill:',payload.result||payload.data||'completed');
+        if(liniPeopleMode==='global')liniResetGlobalPeople();
+      }catch(error){console.warn('LINI public directory backfill unavailable:',error);}
+      finally{window.liniDirectoryBackfillPromise=null;}
+    })();
+    return window.liniDirectoryBackfillPromise;
+  }
+  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot({includeMetadataChanges:true},function(snap){if(snap.metadata&&!snap.metadata.fromCache)markBackendStartupReady('profile');if(!snap.exists&&snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)return;var d=snap.exists?snap.data()||{}:{};if(snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)d=Object.assign({},window.liniCurrentProfileData,d);applyCurrentProfileToUI(d);if(snap.exists&&!snap.metadata.fromCache){saveCachedCurrentProfile(d);liniSyncPublicProfile(uid,d).catch(function(e){console.warn('Public profile sync:',e);});if(d.role==='creator')liniRunCreatorDirectoryBackfill();}},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;requestBackendReconnect('profile',false);});}
   window.liniSavePrivacySettings=async function(patch){
     if(!uid||!db)throw new Error('Аккаунт ещё загружается.');
     var allowed={addToGroups:['everyone','contacts','mutual','nobody'],sendMessages:['everyone','contacts','mutual'],onlineStatus:['everyone','contacts','mutual','nobody'],lastSeen:['everyone','contacts','mutual','nobody'],profilePhoto:['everyone','contacts','mutual','nobody']};
