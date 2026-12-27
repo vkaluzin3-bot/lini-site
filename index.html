@@ -999,7 +999,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
         if(mode==='signup'){
           var usernameLower=username.toLowerCase();
           var cred=await liniAuth.createUserWithEmailAndPassword(email,pass);
-          var taken=await liniDb.collection('users').where('usernameLower','==',usernameLower).limit(1).get();
+          var taken=await liniDb.collection('publicProfiles').where('usernameLower','==',usernameLower).limit(1).get();
           if(!taken.empty){
             await cred.user.delete();
             await liniAuth.signOut();
@@ -1519,7 +1519,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
       patch.lastSeenAtMs=now;
     }
     var next=presenceWriteQueue.catch(function(){}).then(function(){
-      return targetDb.collection('users').doc(targetUid).set(patch,{merge:true});
+      return targetDb.collection('users').doc(targetUid).collection('private').doc('presence').set(patch,{merge:true});
     });
     presenceWriteQueue=next.catch(function(){});
     next.catch(function(e){console.warn('Presence update ('+state+'):',e);});
@@ -1779,6 +1779,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     var snap=await userRef.get();
     if(!snap.exists)return;
     var data=snap.data()||{},legacy={};
+    await targetDb.collection('publicProfiles').doc(targetUid).set(liniPublicProfileData(data),{merge:true});
     ['pushTokens','pushEnabled','pushUpdatedAt','activeChatId','activeChatUpdatedAt'].forEach(function(key){if(data[key]!==undefined)legacy[key]=data[key];});
     if(!Object.keys(legacy).length)return;
     var privateRef=userRef.collection('private').doc('security');
@@ -2116,12 +2117,15 @@ function startBackendHealthCheck(){
   function applyCurrentProfileToUI(d){d=d||{};var name=d.displayName||userEmailName(),avatarUrl=d.avatarUrl||d.avatarKey||'';window.liniCurrentProfileData=Object.assign({},d);if(window.liniRenderProfileRewards)window.liniRenderProfileRewards(d);renderPrivacySettings(d);if(document.activeElement!==el('profileNameInput'))el('profileNameInput').value=name;if(document.activeElement!==el('profileUsernameInput'))el('profileUsernameInput').value=d.username||'';paintAvatar(el('profileAvatar'),avatarUrl,name);paintAvatar(el('headerProfileAvatar'),avatarUrl,name);if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(el('headerProfileAvatar'),d.mirrorFeaturedReward,null);el('profileAccountHint').textContent=(d.role==='creator'?'Создатель LINI · ':'Аккаунт: ')+(d.email||(auth&&auth.currentUser&&auth.currentUser.email)||'');}
   function restoreCachedCurrentProfile(){if(!uid)return;try{var raw=localStorage.getItem('lini-profile-cache-v1:'+uid);if(!raw)return;var cached=JSON.parse(raw);if(cached&&typeof cached==='object')applyCurrentProfileToUI(cached);}catch(error){console.warn('Cached own profile:',error);}}
   function saveCachedCurrentProfile(data){if(!uid||!data)return;try{var cached={};['displayName','username','email','role','avatarUrl','avatarKey','mirrorFeaturedReward','privacy'].forEach(function(key){var value=data[key];if(value===undefined||value===null)return;if(typeof value==='string'&&value.length>260000)return;cached[key]=value;});localStorage.setItem('lini-profile-cache-v1:'+uid,JSON.stringify(cached));}catch(error){console.warn('Own profile cache save:',error);}}
-  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot({includeMetadataChanges:true},function(snap){if(snap.metadata&&!snap.metadata.fromCache)markBackendStartupReady('profile');if(!snap.exists&&snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)return;var d=snap.exists?snap.data()||{}:{};if(snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)d=Object.assign({},window.liniCurrentProfileData,d);applyCurrentProfileToUI(d);if(snap.exists&&!snap.metadata.fromCache)saveCachedCurrentProfile(d);},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;requestBackendReconnect('profile',false);});}
+  function liniPublicProfileData(data){var d=data||{},out={};['uid','displayName','username','usernameLower','avatarUrl','avatarKey','role','mirrorFeaturedReward','mirrorUnlockedAwards','privacy','createdAt'].forEach(function(k){if(d[k]!==undefined&&d[k]!==null)out[k]=d[k];});out.updatedAt=firebase.firestore.FieldValue.serverTimestamp();return out;}
+  async function liniSyncPublicProfile(targetUid,data){if(!targetUid||!data||!db)return;await db.collection('publicProfiles').doc(targetUid).set(liniPublicProfileData(data),{merge:true});}
+  function loadProfile(){if(myProfileUnsub)myProfileUnsub();myProfileUnsub=db.collection('users').doc(uid).onSnapshot({includeMetadataChanges:true},function(snap){if(snap.metadata&&!snap.metadata.fromCache)markBackendStartupReady('profile');if(!snap.exists&&snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)return;var d=snap.exists?snap.data()||{}:{};if(snap.metadata&&snap.metadata.fromCache&&window.liniCurrentProfileData)d=Object.assign({},window.liniCurrentProfileData,d);applyCurrentProfileToUI(d);if(snap.exists&&!snap.metadata.fromCache){saveCachedCurrentProfile(d);liniSyncPublicProfile(uid,d).catch(function(e){console.warn('Public profile sync:',e);});}},function(e){console.error('Profile listener:',e);el('profileSaveHint').textContent='Не удалось загрузить профиль: '+e.message;requestBackendReconnect('profile',false);});}
   window.liniSavePrivacySettings=async function(patch){
     if(!uid||!db)throw new Error('Аккаунт ещё загружается.');
     var allowed={addToGroups:['everyone','contacts','mutual','nobody'],sendMessages:['everyone','contacts','mutual'],onlineStatus:['everyone','contacts','mutual','nobody'],lastSeen:['everyone','contacts','mutual','nobody'],profilePhoto:['everyone','contacts','mutual','nobody']};
     Object.keys(patch||{}).forEach(function(key){if(!allowed[key]||allowed[key].indexOf(patch[key])<0)throw new Error('Недопустимое значение настройки: '+key);});
     await db.collection('users').doc(uid).set({privacy:Object.assign({},(window.liniCurrentProfileData||{}).privacy||{},patch)},{merge:true});
+    await liniSyncPublicProfile(uid,Object.assign({},window.liniCurrentProfileData||{},{privacy:Object.assign({},(window.liniCurrentProfileData||{}).privacy||{},patch)}));
     window.liniCurrentProfileData=Object.assign({},window.liniCurrentProfileData||{},{privacy:Object.assign({},(window.liniCurrentProfileData||{}).privacy||{},patch)});
     return true;
   };
@@ -2141,7 +2145,7 @@ function startBackendHealthCheck(){
     document.querySelectorAll('#liniPrivacySettings select[data-lini-privacy]').forEach(function(select){var value=privacy[select.dataset.liniPrivacy]||'everyone';if(Array.prototype.some.call(select.options,function(option){return option.value===value;}))select.value=value;});
   }
   function userEmailName(){var email=(auth&&auth.currentUser&&auth.currentUser.email)||(window.liniCurrentProfileData&&window.liniCurrentProfileData.email)||'';return (email||'Пользователь').split('@')[0];}
-  window.liniSaveProfileRemote=async function(){if(!uid)return;var name=el('profileNameInput').value.trim(),username=el('profileUsernameInput').value.trim().replace(/^@/,'');var lower=username.toLowerCase();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){el('profileSaveHint').textContent='Никнейм: 3–20 символов, буквы, цифры или _. ';return;}try{var taken=await db.collection('users').where('usernameLower','==',lower).limit(2).get();if(taken.docs.some(function(d){return d.id!==uid;})){el('profileSaveHint').textContent='Этот никнейм уже занят. Выбери другой.';return;}var profilePatch={uid:uid,displayName:name,username:username,usernameLower:lower,email:auth.currentUser.email};await db.collection('users').doc(uid).set(profilePatch,{merge:true});var avatarUrl=(window.liniCurrentProfileData||{}).avatarUrl||'';if(avatarUrl&&window.liniApplyAvatar){window.liniApplyAvatar(el('profileAvatar'),avatarUrl);window.liniApplyAvatar(el('headerProfileAvatar'),avatarUrl);}else{safeText(el('profileAvatar'),initials(name));safeText(el('headerProfileAvatar'),initials(name));}el('profileSaveHint').textContent='✓ Изменения сохранены';el('profileSaveHint').style.color='var(--lime)';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;el('profileSaveHint').style.color='#d98b82';}};
+  window.liniSaveProfileRemote=async function(){if(!uid)return;var name=el('profileNameInput').value.trim(),username=el('profileUsernameInput').value.trim().replace(/^@/,'');var lower=username.toLowerCase();if(!name){el('profileSaveHint').textContent='Введи имя.';return;}if(!/^[a-zA-Zа-яА-ЯёЁ0-9_]{3,20}$/.test(username)){el('profileSaveHint').textContent='Никнейм: 3–20 символов, буквы, цифры или _. ';return;}try{var taken=await db.collection('publicProfiles').where('usernameLower','==',lower).limit(2).get();if(taken.docs.some(function(d){return d.id!==uid;})){el('profileSaveHint').textContent='Этот никнейм уже занят. Выбери другой.';return;}var profilePatch={uid:uid,displayName:name,username:username,usernameLower:lower,email:auth.currentUser.email};await db.collection('users').doc(uid).set(profilePatch,{merge:true});var avatarUrl=(window.liniCurrentProfileData||{}).avatarUrl||'';if(avatarUrl&&window.liniApplyAvatar){window.liniApplyAvatar(el('profileAvatar'),avatarUrl);window.liniApplyAvatar(el('headerProfileAvatar'),avatarUrl);}else{safeText(el('profileAvatar'),initials(name));safeText(el('headerProfileAvatar'),initials(name));}el('profileSaveHint').textContent='✓ Изменения сохранены';el('profileSaveHint').style.color='var(--lime)';}catch(e){el('profileSaveHint').textContent='Не удалось сохранить: '+e.message;el('profileSaveHint').style.color='#d98b82';}};
   function liniChatClearTime(chatId){var record=hiddenChatIds[chatId];return record?timestampMillis(record.deletedAt||record.updatedAt):0;}function liniChatIsHidden(chat){var record=hiddenChatIds[chat.id];if(!record)return false;var clearedAt=timestampMillis(record.deletedAt||record.updatedAt),updatedAt=timestampMillis(chat.data&&chat.data.updatedAt);return !clearedAt||updatedAt<=clearedAt;}function paintRows(){var rows=chatRows.filter(function(r){return !liniChatIsHidden(r);}).map(function(r){var ud=Object.assign({},contactProfileCache[r.other]||{},profileCache[r.other]||{});return Object.assign({},r,{name:r.isGroup?(r.data.name||r.name||'Группа'):(ud.displayName||ud.username||r.name||'Пользователь'),email:ud.email||r.email||'',username:ud.username||r.username||'',avatarUrl:r.isGroup?(r.data.avatarDataUrl||''):(ud.avatarUrl||ud.avatarKey||''),role:ud.role||'',mirrorFeaturedReward:ud.mirrorFeaturedReward||null,data:r.data});});rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});rows.unshift({id:SAVED_CHAT_ID,other:null,name:'Избранное',isSaved:true,data:{}});renderChats(rows);renderPeople(rows);tryOpenNotificationChat();if(activeOther){var active=rows.find(function(r){return r.other===activeOther;});if(active){safeText(el('chatTitle'),active.name);paintAvatar(el('chatAvatar'),active.avatarUrl,active.name);if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(el('chatAvatar'),active.mirrorFeaturedReward,el('chatTitle'));}}}
   function watchChats(){
     if(chatsUnsub)chatsUnsub();if(hiddenUnsub)hiddenUnsub();firstChatSnapshot=true;
@@ -2174,7 +2178,7 @@ function startBackendHealthCheck(){
           if(!profileCache[id])profileCache[id]=contactProfileCache[id]||{};
           return;
         }
-        if(!profileUnsubs[id])profileUnsubs[id]=db.collection('users').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
+        if(!profileUnsubs[id])profileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
           var data=usnap.exists?usnap.data()||{}:{};
           /* Firestore may emit an empty local-cache profile before the server copy arrives.
@@ -2228,7 +2232,7 @@ function startBackendHealthCheck(){
     liniGlobalPeopleLoading=true;var request=liniGlobalPeopleRequest,more=el('liniPeopleMore'),list=el('contactsList');
     if(more){more.disabled=true;more.textContent='Загружаем…';more.style.display='block';}
     try{
-      var query=db.collection('users').orderBy('usernameLower');
+      var query=db.collection('publicProfiles').orderBy('usernameLower');
       if(liniGlobalPeopleTerm)query=query.startAt(liniGlobalPeopleTerm).endAt(liniGlobalPeopleTerm+'\\uf8ff');
       if(liniGlobalPeopleCursor)query=query.startAfter(liniGlobalPeopleCursor);
       var snap=await query.limit(31).get();if(request!==liniGlobalPeopleRequest)return;
@@ -2298,7 +2302,7 @@ function startBackendHealthCheck(){
           contactProfileCache[id]=profileCache[id]||{};
           return;
         }
-        if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('users').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
+        if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
           var data=usnap.exists?usnap.data()||{}:{};
           /* Keep locally restored contact details until the authoritative server snapshot arrives. */
@@ -2451,7 +2455,7 @@ function startBackendHealthCheck(){
     renderChatListPresence();
     filterChats(el('search').value||'');
   }
-  window.filterNewContacts=async function(q){var list=el('newContactList');list.innerHTML='';var term=(q||'').trim().replace(/^@/,'').toLowerCase();if(!term){var note=document.createElement('div');note.className='modal-note';note.textContent='Введи никнейм пользователя, например vlad.';list.appendChild(note);return;}if(!/^[a-zа-яё0-9_]{3,20}$/i.test(term)){var hint=document.createElement('div');hint.className='modal-note';hint.textContent='Никнейм должен содержать 3–20 символов.';list.appendChild(hint);return;}try{var snap=await db.collection('users').where('usernameLower','==',term).limit(10).get();var found=snap.docs.filter(function(d){return d.id!==uid;});if(!found.length){list.innerHTML='<div class="modal-note">Пользователь с таким никнеймом не найден.</div>';return;}found.forEach(function(d){var u=d.data(),name=u.displayName||u.username||'Пользователь';var b=document.createElement('button');b.className='modal-contact';var av=document.createElement('span');av.className='avatar a1';paintAvatar(av,u.avatarUrl||u.avatarKey,name);var label=document.createElement('span');safeText(label,name+' · @'+(u.username||term));var arrow=document.createElement('b');safeText(arrow,'↗');b.append(av,label,arrow);b.addEventListener('click',function(){closeNewChat();window.liniOpenPersonProfile({id:d.id,name:name,username:u.username||term,avatarUrl:u.avatarUrl||u.avatarKey||'',role:u.role||'',isContact:!!contactIds[d.id]});});list.appendChild(b);});}catch(e){list.innerHTML='<div class="modal-note">Ошибка поиска: '+e.message+'</div>';}};
+  window.filterNewContacts=async function(q){var list=el('newContactList');list.innerHTML='';var term=(q||'').trim().replace(/^@/,'').toLowerCase();if(!term){var note=document.createElement('div');note.className='modal-note';note.textContent='Введи никнейм пользователя, например vlad.';list.appendChild(note);return;}if(!/^[a-zа-яё0-9_]{3,20}$/i.test(term)){var hint=document.createElement('div');hint.className='modal-note';hint.textContent='Никнейм должен содержать 3–20 символов.';list.appendChild(hint);return;}try{var snap=await db.collection('publicProfiles').where('usernameLower','==',term).limit(10).get();var found=snap.docs.filter(function(d){return d.id!==uid;});if(!found.length){list.innerHTML='<div class="modal-note">Пользователь с таким никнеймом не найден.</div>';return;}found.forEach(function(d){var u=d.data(),name=u.displayName||u.username||'Пользователь';var b=document.createElement('button');b.className='modal-contact';var av=document.createElement('span');av.className='avatar a1';paintAvatar(av,u.avatarUrl||u.avatarKey,name);var label=document.createElement('span');safeText(label,name+' · @'+(u.username||term));var arrow=document.createElement('b');safeText(arrow,'↗');b.append(av,label,arrow);b.addEventListener('click',function(){closeNewChat();window.liniOpenPersonProfile({id:d.id,name:name,username:u.username||term,avatarUrl:u.avatarUrl||u.avatarKey||'',role:u.role||'',isContact:!!contactIds[d.id]});});list.appendChild(b);});}catch(e){list.innerHTML='<div class="modal-note">Ошибка поиска: '+e.message+'</div>';}};
   async function liniPrivacyAllowsIncoming(targetUid,settingKey){
     if(!targetUid||targetUid===uid)return true;
     var targetSnap=await db.collection('users').doc(targetUid).get();
@@ -2485,7 +2489,7 @@ function startBackendHealthCheck(){
             closeNewChat();openRealChat(cached.id,other,name);return;
           }
         }
-        var targetSnap=await db.collection('users').doc(other).get();
+        var targetSnap=await db.collection('publicProfiles').doc(other).get();
         if(!targetSnap.exists)throw new Error('Пользователь больше не найден.');
         var target=targetSnap.data()||{},privacy=target.privacy||{},mode=privacy.sendMessages||'everyone';
         var blockedByMe=await db.collection('users').doc(uid).collection('blockedUsers').doc(other).get().then(function(x){return x.exists;});
@@ -2867,7 +2871,7 @@ function startBackendHealthCheck(){
       }catch(err){deleteGroup.disabled=false;safeText(deleteGroup,'Удалить группу у всех навсегда');liniShowGroupNotice('Не удалось удалить группу',err.message,true);}
     });
     if(typeof liniEnablePersonSheetSwipe==='function')liniEnablePersonSheetSwipe(overlay);
-    var profiles=await Promise.all(members.map(function(id){return db.collection('users').doc(id).get().catch(function(){return null;});}));
+    var profiles=await Promise.all(members.map(function(id){return db.collection('publicProfiles').doc(id).get().catch(function(){return null;});}));
     if(!overlay.isConnected)return;
     list.innerHTML='';
     members.forEach(function(id,index){var person=profiles[index]&&profiles[index].exists?profiles[index].data()||{}:(id===uid?(window.liniCurrentProfileData||{}):{}),personName=person.displayName||person.username||(id===uid?'Вы':'Участник'),row=document.createElement('div');row.className='lini-group-settings-member';var avatar=document.createElement('span');avatar.className='avatar a1';paintAvatar(avatar,person.avatarUrl||person.avatarKey,personName);var copy=document.createElement('span');var nm=document.createElement('b');safeText(nm,personName);var sub=document.createElement('small');safeText(sub,id===data.createdBy?'Создатель группы':(id===uid?'Ваш аккаунт':'Участник'));copy.append(nm,sub);row.append(avatar,copy);list.appendChild(row);});
@@ -3664,7 +3668,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
     overlay.innerHTML='<section class="lini-dialog" role="dialog" aria-modal="true"><div class="lini-dialog-grabber"></div><div class="lini-dialog-kicker">LINI / ПРОФИЛЬ</div><div class="lini-person-head"><div class="profile-avatar-wrap lini-person-avatar-wrap"><div class="avatar a1">'+initial+'</div><div><div class="lini-person-name"></div><div class="lini-person-nick"></div></div></div></div><button class="lini-person-action lini-person-rewards-trigger" type="button" data-open-rewards disabled><span class="action-icon">✦</span><span class="lini-person-rewards-label">Награды · загружаем…</span><span class="lini-person-rewards-count"></span></button><button class="lini-person-action" data-act="write"><span class="action-icon">↗</span>Написать</button><button class="lini-person-action" data-act="contact"><span class="action-icon">＋</span><span class="contact-action-label">Добавить в контакты</span></button><button class="lini-person-action danger" data-act="block"><span class="action-icon">⊘</span>Заблокировать</button><div class="lini-dialog-note">Блокировка должна также ограничивать отправку сообщений на уровне правил Firestore.</div></section>';
     var contactLabel=overlay.querySelector('.contact-action-label');if(contactLabel)contactLabel.textContent=person.isContact?'Удалить из контактов':'Добавить в контакты';var contactIcon=overlay.querySelector('[data-act="contact"] .action-icon');if(contactIcon)contactIcon.textContent=person.isContact?'×':'＋';
     overlay.querySelector('.lini-person-name').textContent=person.name||'Пользователь';
-    var personNick=overlay.querySelector('.lini-person-nick');if(person.role==='creator'){personNick.classList.add('lini-creator-label');personNick.textContent='Создатель LINI';var verified=document.createElement('span');verified.className='lini-creator-check';verified.setAttribute('aria-label','Подтверждённый создатель');verified.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.1 4.8 8.5 9.8 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';personNick.appendChild(verified);}else{personNick.textContent=person.username?'@'+person.username:'Участник LINI';}var personAvatar=overlay.querySelector('.lini-person-head .avatar');paintAvatar(personAvatar,person.avatarUrl,person.name);var personRewardButton=overlay.querySelector('[data-open-rewards]');if(personRewardButton){db.collection('users').doc(person.id).get().then(function(snap){var data=snap.exists?snap.data()||{}:{};personRewardButton._liniRewardData=data;var count=Array.isArray(data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards.length:0;personRewardButton.querySelector('.lini-person-rewards-label').textContent='Награды';personRewardButton.querySelector('.lini-person-rewards-count').textContent=count;personRewardButton.disabled=false;if(window.liniApplyPublicRewardStyle)window.liniApplyPublicRewardStyle(overlay,data);}).catch(function(){personRewardButton.querySelector('.lini-person-rewards-label').textContent='Награды недоступны';});}
+    var personNick=overlay.querySelector('.lini-person-nick');if(person.role==='creator'){personNick.classList.add('lini-creator-label');personNick.textContent='Создатель LINI';var verified=document.createElement('span');verified.className='lini-creator-check';verified.setAttribute('aria-label','Подтверждённый создатель');verified.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.1 4.8 8.5 9.8 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';personNick.appendChild(verified);}else{personNick.textContent=person.username?'@'+person.username:'Участник LINI';}var personAvatar=overlay.querySelector('.lini-person-head .avatar');paintAvatar(personAvatar,person.avatarUrl,person.name);var personRewardButton=overlay.querySelector('[data-open-rewards]');if(personRewardButton){db.collection('publicProfiles').doc(person.id).get().then(function(snap){var data=snap.exists?snap.data()||{}:{};personRewardButton._liniRewardData=data;var count=Array.isArray(data.mirrorUnlockedAwards)?data.mirrorUnlockedAwards.length:0;personRewardButton.querySelector('.lini-person-rewards-label').textContent='Награды';personRewardButton.querySelector('.lini-person-rewards-count').textContent=count;personRewardButton.disabled=false;if(window.liniApplyPublicRewardStyle)window.liniApplyPublicRewardStyle(overlay,data);}).catch(function(){personRewardButton.querySelector('.lini-person-rewards-label').textContent='Награды недоступны';});}
     overlay.addEventListener('click',async function(e){
       if(e.target===overlay){overlay.remove();return;}
       var rewardsBtn=e.target.closest('[data-open-rewards]');if(rewardsBtn&&!rewardsBtn.disabled){window.liniOpenRewardsSheet(rewardsBtn._liniRewardData||{},'Награды пользователя');return;}
@@ -3699,7 +3703,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
     [handle,head].filter(Boolean).forEach(function(zone){zone.style.touchAction='pan-y';zone.addEventListener('touchstart',start,{passive:true});zone.addEventListener('touchmove',move,{passive:false});zone.addEventListener('touchend',finish,{passive:true});zone.addEventListener('touchcancel',finish,{passive:true});});
   }
   window.liniShowCurrentPersonProfile=function(){
-    if(activeChatId&&activeOther)db.collection('users').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||'',avatarUrl:d.avatarUrl||d.avatarKey||'',role:d.role||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
+    if(activeChatId&&activeOther)db.collection('publicProfiles').doc(activeOther).get().then(function(snap){var d=snap.exists?snap.data():{};window.liniOpenPersonProfile({chatId:activeChatId,id:activeOther,name:d.displayName||'Пользователь',username:d.username||'',avatarUrl:d.avatarUrl||d.avatarKey||'',role:d.role||''});}).catch(function(err){alert('Не удалось открыть профиль: '+err.message);});
   };
   window.closeChat=(function(){
     var closing=false,closeTimer=0;
@@ -5165,6 +5169,7 @@ input, textarea {
         avatarUrl:url,
         avatarUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
       },{merge:true});
+      await window.liniDb.collection('publicProfiles').doc(user.uid).set({avatarUrl:url,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
       window.liniCurrentProfileData=Object.assign({},window.liniCurrentProfileData||{},{avatarUrl:url});
       var face=document.getElementById('profileAvatar'),header=document.getElementById('headerProfileAvatar');
       window.liniApplyAvatar(face,url);
@@ -9870,7 +9875,7 @@ window.liniSendVideoFile=async function(file,trim,caption){
    if(top&&top.rows.length){
     var participants=top.chat.participants||[],other=participants.find(function(id){return id!==user.uid;});
     if(top.chat.isGroup){setText('mirrorTopName',top.chat.name||'Группа');setText('mirrorTopAvatar','✦');}
-    else if(other){try{var p=await db.collection('users').doc(other).get(),d=p.exists?p.data()||{}:{};setText('mirrorTopName',d.displayName||d.username||'Пользователь');var av=document.getElementById('mirrorTopAvatar');if(av&&d.avatarUrl){av.textContent='';av.style.backgroundImage='url("'+String(d.avatarUrl).replace(/"/g,'%22')+'")';av.style.backgroundSize='cover';}}catch(e){setText('mirrorTopName','Личный диалог');}}
+    else if(other){try{var p=await db.collection('publicProfiles').doc(other).get(),d=p.exists?p.data()||{}:{};setText('mirrorTopName',d.displayName||d.username||'Пользователь');var av=document.getElementById('mirrorTopAvatar');if(av&&d.avatarUrl){av.textContent='';av.style.backgroundImage='url("'+String(d.avatarUrl).replace(/"/g,'%22')+'")';av.style.backgroundSize='cover';}}catch(e){setText('mirrorTopName','Личный диалог');}}
     setText('mirrorTopCount',format(top.rows.length)+' сообщений за месяц');
    }else{setText('mirrorTopName','Пока нет данных');setText('mirrorTopCount','Здесь появится твой самый активный диалог');}
    lastLoaded=Date.now();
