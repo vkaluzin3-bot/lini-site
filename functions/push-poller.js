@@ -70,7 +70,6 @@ async function notifyForMessage(messageDoc) {
     if (viewingThisChat) return;
     const tokens = Array.isArray(security.pushTokens) ? [...new Set(security.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
     if (security.pushEnabled === false || tokens.length === 0) return;
-    eligibleRecipients += 1;
 
     // Share the same per-recipient idempotency key and lease as the Firestore
     // trigger so a scheduled poller cannot send a duplicate push.
@@ -90,6 +89,7 @@ async function notifyForMessage(messageDoc) {
       return true;
     });
     if (!claimed) return;
+    eligibleRecipients += 1;
 
     try {
       const response = await messaging.sendEachForMulticast({
