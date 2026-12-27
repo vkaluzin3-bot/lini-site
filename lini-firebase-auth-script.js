@@ -66,7 +66,7 @@
     tabs.forEach(function(t){t.addEventListener('click',function(){setMode(t.dataset.authMode);});});
     if(forgotPassword)forgotPassword.addEventListener('click',async function(){
       var email=document.getElementById('authEmail').value.trim().toLowerCase();
-      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){say('Сначала введи корректную электронную почту.',true);return;}
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Сначала введи корректную электронную почту.',true);return;}
       forgotPassword.disabled=true;
       try{
         await liniAuth.sendPasswordResetEmail(email);
