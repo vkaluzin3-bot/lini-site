@@ -3396,11 +3396,16 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       if(Number(source.imageWidth)>0&&Number(source.imageHeight)>0){payload.imageWidth=Number(source.imageWidth);payload.imageHeight=Number(source.imageHeight);}
       else if(Number(forwardedImages[0].width)>0&&Number(forwardedImages[0].height)>0){payload.imageWidth=Number(forwardedImages[0].width);payload.imageHeight=Number(forwardedImages[0].height);}
     }
-    var messageRef=messageCollectionFor(targetChatId).doc(),batch=db.batch(),now=firebase.firestore.FieldValue.serverTimestamp();
-    payload.createdAt=now;batch.set(messageRef,payload);
-    var preview=type==='image'?'📷 Фото':source.text;if(!isSaved){var targetPatch={lastMessage:preview,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};Object.assign(targetPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(targetData.participants||[],uid):{});batch.update(targetRef,targetPatch);}
-    await batch.commit();
-    if(!isSaved)window.liniNotifyPush(messageRef.id,targetChatId);
+    var messageRef=messageCollectionFor(targetChatId).doc(),now=firebase.firestore.FieldValue.serverTimestamp();
+    payload.createdAt=now;
+    await messageRef.set(payload);
+    var preview=type==='image'?'📷 Фото':source.text;
+    if(!isSaved){
+      var targetPatch={lastMessage:preview,lastSenderId:uid,lastSenderName:(window.liniCurrentProfileData||{}).displayName||(window.liniCurrentProfileData||{}).username||'Участник',updatedAt:now,lastMessageAt:now};
+      Object.assign(targetPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(targetData.participants||[],uid):{});
+      targetRef.update(targetPatch).catch(function(metaError){console.warn('LINI forwarded-message preview update failed:',metaError);});
+      window.liniNotifyPush(messageRef.id,targetChatId);
+    }
     if(window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
     return true;
   };
