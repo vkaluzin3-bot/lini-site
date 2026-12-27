@@ -137,7 +137,20 @@ function doPost(e) {
       });
 
       try {
-        const responses = UrlFetchApp.fetchAll(requests);
+        let responses = UrlFetchApp.fetchAll(requests);
+        const firstAttemptHasSuccess = responses.some(function(result) {
+          return result.getResponseCode() >= 200 && result.getResponseCode() < 300;
+        });
+        const firstAttemptHasTransientFailure = responses.some(function(result) {
+          const code = result.getResponseCode();
+          return code === 429 || code >= 500;
+        });
+        // A single short retry recovers temporary FCM/API outages without
+        // repeating a batch that already delivered to at least one device.
+        if (!firstAttemptHasSuccess && firstAttemptHasTransientFailure) {
+          Utilities.sleep(700);
+          responses = UrlFetchApp.fetchAll(requests);
+        }
         let recipientSent = 0;
         const errors = [], invalidTokens = [];
         responses.forEach(function(result, tokenIndex) {
