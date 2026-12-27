@@ -103,13 +103,18 @@ service cloud.firestore {
    }
    match /contacts/{contactId} {
     allow read: if signedIn() && (request.auth.uid==userId || contactId==request.auth.uid);
-    allow create: if signedIn() && request.auth.uid==userId && contactId!=userId;
+    allow create: if signedIn() && request.auth.uid==userId && contactId!=userId &&
+     request.resource.data.keys().hasOnly(['uid','createdAt']) &&
+     request.resource.data.get('uid','')==contactId && request.resource.data.get('createdAt',null) is timestamp;
     allow delete: if signedIn() && request.auth.uid==userId;
     allow update: if false;
    }
    match /blockedUsers/{blockedId} {
     allow read: if signedIn() && (request.auth.uid==userId || blockedId==request.auth.uid);
-    allow create,delete: if signedIn() && request.auth.uid==userId;
+    allow create: if signedIn() && request.auth.uid==userId &&
+     request.resource.data.keys().hasOnly(['uid','createdAt']) &&
+     request.resource.data.get('uid','')==blockedId && request.resource.data.get('createdAt',null) is timestamp;
+    allow delete: if signedIn() && request.auth.uid==userId;
     allow update: if false;
    }
    match /hiddenChats/{chatId} {
@@ -118,6 +123,7 @@ service cloud.firestore {
    match /groupInvites/{chatId} {
     allow read: if signedIn() && request.auth.uid==userId;
     allow create: if signedIn() &&
+     request.resource.data.keys().hasOnly(['from','to','fromName','groupName','status','inviteToken','createdAt']) &&
      request.resource.data.from==request.auth.uid &&
      request.resource.data.to==userId &&
      request.resource.data.status=='pending' &&
