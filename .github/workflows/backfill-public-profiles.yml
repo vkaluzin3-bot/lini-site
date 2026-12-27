@@ -1,0 +1,41 @@
+name: LINI public profile backfill
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/backfill-public-profiles.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Install Firebase Admin SDK
+        run: npm install --prefix functions --no-save firebase-admin@^13.0.2
+
+      - name: Run bounded, idempotent public profile backfill
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NODE_PATH: ${{ github.workspace }}/functions/node_modules
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error title=Public profile backfill failed::FIREBASE_SERVICE_ACCOUNT secret is missing."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          node -e 'const fs=require("fs"); const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/firebase-service-account.json","utf8")); if (a.project_id !== "lini-a1bcf" || !a.client_email) process.exit(1); console.log("Using Firebase Admin credential for project", a.project_id);'
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          node scripts/backfill-public-profiles.js
