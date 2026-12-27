@@ -1,25 +1,29 @@
 # Firebase backend deployment
 
-The repository now has a GitHub Actions workflow that validates and deploys Firestore Rules and Cloud Functions.
+## Current free deployment mode
 
-Automatic deployment is currently blocked because the repository secret `FIREBASE_SERVICE_ACCOUNT` is not configured. The workflow now fails visibly instead of reporting a false success when nothing was deployed.
+The repository workflow deploys Firestore Rules only. Cloud Functions are intentionally not deployed because Google Cloud requires a billing account to enable Artifact Registry for this project.
 
-## Enable automatic backend deployment
+The Firebase service-account key is stored in the GitHub Actions repository secret `FIREBASE_SERVICE_ACCOUNT`. It is used by GitHub Actions to publish Firestore Rules. Do not put the JSON key in a repository file, issue, commit, or chat message.
 
-1. Open the repository on GitHub: https://github.com/vkaluzin3-bot/lini-site
-2. Open **Settings → Secrets and variables → Actions**.
-3. Choose **New repository secret**.
-4. Set the name to exactly `FIREBASE_SERVICE_ACCOUNT`.
-5. Paste the complete JSON key of a Google Cloud service account for Firebase project `lini-a1bcf`.
-6. The service account needs permission to deploy Firebase Cloud Functions and Firestore Rules, including permission to act as the runtime service account.
-7. Save the secret.
+Workflow:
+- validates the Cloud Functions source syntax;
+- deploys `firestore.rules`;
+- skips Cloud Functions deployment, so no Artifact Registry or billing activation is requested.
 
-Do not put the JSON key in a repository file, issue, commit, or chat message.
+## Features without Cloud Functions
 
-After the secret is added, run the **Firebase backend deploy** workflow from the Actions tab, or push a change to `functions/**`, `firestore.rules`, or `firebase.json`.
+- Push notifications are sent through the existing Google Apps Script gateway after the client successfully writes a message. The gateway validates the Firebase ID token, verifies chat membership and message ownership, then sends FCM notifications and records per-recipient delivery markers.
+- Public profile documents are synchronized by each signed-in user's client from that user's own profile document. The client writes only the allowlisted public fields, and Firestore Rules restrict writes to the profile owner.
+- Existing public profile documents remain available. A user who signs in and loads their profile refreshes their own public profile document.
 
-The workflow checks JavaScript syntax, installs Functions dependencies, then runs:
+## Known limitations
 
-`firebase deploy --only firestore:rules,functions --project lini-a1bcf`
+- There is no server-side trigger for profile synchronization when a user changes profile data while never opening LINI. The change is synchronized on that user's next sign-in/session.
+- There is no Auth deletion trigger to automatically remove a public profile after account deletion. Account deletion must include an explicit cleanup flow before it is offered.
+- Push delivery depends on the client reaching the Apps Script gateway after the message is persisted. It is not a server-side Firestore create trigger, so a client closing immediately after sending may delay or miss the notification.
+- The one-time privileged backfill of every user's public profile is unavailable without a trusted backend. Do not try to read the entire `users` collection from the browser; Firestore Rules intentionally prevent that.
 
-If the service account does not have the required IAM permissions, the workflow will show the exact deployment error in its logs.
+## Re-enable Cloud Functions later
+
+If a billing account is intentionally connected and Artifact Registry is enabled, the workflow can be changed to deploy the Functions source in `functions/`. Do not enable billing merely to make the workflow green. Review expected charges and budgets first.
