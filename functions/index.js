@@ -58,15 +58,22 @@ exports.notifyNewChatMessage = onDocumentCreated(
       if (!recipientSnap.exists) return;
       const recipientId = recipientIds[index], recipientRef = db.collection("users").doc(recipientId);
       const security = securitySnaps[index].exists ? securitySnaps[index].data() || {} : {};
-      if (security.pushEnabled === false) return;
+      if (security.pushEnabled === false) {
+        logger.info("Recipient push skipped", { recipientId, reason: "push-disabled" });
+        return;
+      }
       const activeAt = security.activeChatUpdatedAt && typeof security.activeChatUpdatedAt.toMillis === "function"
         ? security.activeChatUpdatedAt.toMillis()
         : 0;
       const viewingThisChat = security.activeChatId === event.params.chatId &&
         activeAt > 0 && Date.now() - activeAt < 120000;
-      if (viewingThisChat) return;
+      if (viewingThisChat) {
+        logger.info("Recipient push skipped", { recipientId, reason: "viewing-chat" });
+        return;
+      }
       const tokens = Array.isArray(security.pushTokens) ? [...new Set(security.pushTokens.filter((token) => typeof token === "string" && token.length > 20))] : [];
       if (!tokens.length) { logger.info("Recipient has no registered push tokens", { recipientId, pushEnabled: security.pushEnabled }); return; }
+      logger.info("Push delivery starting", { recipientId, chatId: event.params.chatId, messageId: event.params.messageId, tokenCount: tokens.length });
 
       // Cloud Functions retries are at-least-once. A per-recipient lease prevents
       // overlapping invocations and suppresses duplicate sends after successful delivery.
