@@ -7,11 +7,12 @@
   if(!chip||!chip.isConnected)return;
   if(!reduceMotion()){
    try{
+    chip.style.transformOrigin=chip.closest('.bubble.mine')?'bottom right':'bottom left';
     chip.animate([
-     {transform:'translateY(2px) scale(.7)',opacity:0},
-     {transform:'translateY(0) scale(1.04)',opacity:1,offset:.72},
-     {transform:'translateY(0) scale(1)',opacity:1}
-    ],{duration:165,easing:'cubic-bezier(.22,1,.36,1)'});
+     {transform:'translateY(3px) scale(.7)',opacity:0,offset:0},
+     {transform:'translateY(0) scale(1.04)',opacity:1,offset:.55},
+     {transform:'translateY(0) scale(1)',opacity:1,offset:1}
+    ],{duration:205,easing:'cubic-bezier(.22,1,.36,1)'});
    }catch(e){}
   }
   haptic();
