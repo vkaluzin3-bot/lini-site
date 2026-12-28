@@ -2198,6 +2198,7 @@ input, textarea {
       if(started||!flipBusy||!viewer||!viewer.classList.contains('is-open'))return;
       started=true;
       photoBackImage.src=target;
+      viewer.classList.add('is-card-turning');
       photoCard.classList.add('is-flipping');
       photoCard.style.willChange='transform';
       photoCard.style.transition='transform 380ms cubic-bezier(.2,.78,.18,1)';
@@ -2215,7 +2216,7 @@ input, textarea {
     photoCard.style.transition='transform 260ms cubic-bezier(.2,.8,.2,1)';
     photoCard.style.transform='rotateY(0deg)';
     var card=photoCard;
-    setTimeout(function(){if(card===photoCard){card.style.transition='';card.style.willChange='';card.classList.remove('is-flipping');}},280);
+    setTimeout(function(){if(card===photoCard){card.style.transition='';card.style.willChange='';card.classList.remove('is-flipping');if(viewer)viewer.classList.remove('is-card-turning');}},280);
   }
   function finishFlip(){
     if(!flipBusy||!photoBackImage||!photoBackImage.src)return;
@@ -2231,6 +2232,7 @@ input, textarea {
     photoCard.style.transition='';
     photoCard.style.willChange='';
     photoCard.classList.remove('is-flipping');
+    viewer.classList.remove('is-card-turning');
     flipBusy=false;flipDirection=0;
   }
   function sizeCardToImage(){
@@ -2346,7 +2348,7 @@ input, textarea {
       panX=g.panX+dx;panY=g.panY+dy;applyTransform();
     }else if(g.type==='flip'&&zoom===1){
       if(event&&event.cancelable)event.preventDefault();
-      var angle=clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-150,150);
+      var angle=clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-178,178);
       photoCard.style.transition='none';
       photoCard.style.transform='rotateY('+angle.toFixed(2)+'deg)';
       photoCard.style.setProperty('--lini-card-turn',String(Math.abs(angle)/150));
@@ -2389,7 +2391,6 @@ input, textarea {
     else if(g.type==='flip'){
       var dx=g.lastX-g.startX,dy=g.lastY-g.startY,speed=Math.abs(g.velocityX||0);
       var commit=(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.1)||(speed>.42&&Math.abs(dx)>24);
-      viewer.classList.remove('is-card-turning');
       if(commit){
         var direction=dx<0?-1:1;
         flipTo(galleryIndex+(direction<0?1:-1),direction);
@@ -9730,7 +9731,7 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 #liniPhotoViewer .lini-photo-card > img.lini-photo-viewer-image{
   position:absolute!important;
   inset:0!important;
-  z-index:4!important;
+  z-index:1!important;
   display:block!important;
   visibility:visible!important;
   opacity:1!important;
@@ -9782,42 +9783,6 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 }
 </style>
 
-<style id="lini-photo-viewer-render-fallback-v1">
-/* iOS fallback: let the loaded front image define the card size.
-   This avoids a blank fixed-size 3D layer when WebKit fails to paint
-   absolutely positioned transformed image faces. */
-#liniPhotoViewer .lini-photo-card{
-  width:auto!important;
-  height:auto!important;
-  min-width:1px!important;
-  min-height:1px!important;
-  flex:0 1 auto!important;
-  overflow:visible!important;
-  isolation:auto!important;
-}
-#liniPhotoViewer .lini-photo-card > img.lini-photo-viewer-image{
-  position:relative!important;
-  inset:auto!important;
-  display:block!important;
-  width:auto!important;
-  height:auto!important;
-  max-width:calc(100vw - 24px)!important;
-  max-height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
-  object-fit:contain!important;
-  opacity:1!important;
-  visibility:visible!important;
-  z-index:4!important;
-  transform:translate3d(0,0,0) scale(1);
-}
-#liniPhotoViewer .lini-photo-card > img.lini-photo-viewer-back{
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  max-width:100%!important;
-  max-height:100%!important;
-  z-index:2!important;
-}
-</style>
+
 </body>
 </html>
