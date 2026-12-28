@@ -1695,7 +1695,7 @@ function startBackendHealthCheck(){
     }
   };
   function updateMessageReceipts(force){
-    /* Saved is a private self-chat: keep its temporary clock, never add sent/read checks. */
+    /* Pending and failed writes must never be repainted as successful receipts. */
     lastMessageReceiptSignature=String(activeChatId||'')+'|'+(activeReceiptCache.deliveredMs||0)+'|'+(activeReceiptCache.readMs||0);
     document.querySelectorAll('#messages .bubble.mine[data-created-at-ms]').forEach(function(b){
       if(b.dataset.chatId&&activeChatId&&b.dataset.chatId!==activeChatId)return;
@@ -1703,8 +1703,7 @@ function startBackendHealthCheck(){
       if(!small)return;
       var status=small.querySelector('.message-status');
       if(activeChatId===SAVED_CHAT_ID||b.dataset.chatId===SAVED_CHAT_ID){
-        if(status&&!status.classList.contains('is-pending')){
-          status.classList.remove('is-error');
+        if(status&&!status.classList.contains('is-pending')&&!status.classList.contains('is-error')){
           status.classList.add('is-empty');
           status.innerHTML='';
           status.style.visibility='hidden';
@@ -1713,6 +1712,7 @@ function startBackendHealthCheck(){
         }
         return;
       }
+      if(status&&(status.classList.contains('is-pending')||status.classList.contains('is-error')))return;
       if(!status){status=document.createElement('span');status.className='message-status';small.appendChild(status);}
       applyReceiptStatus(status,Number(b.dataset.createdAtMs||0),activeReceiptCache);
     });
