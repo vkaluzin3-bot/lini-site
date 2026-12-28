@@ -50,11 +50,11 @@
   try{
    var motion=flyer.animate([
     {transform:'translate3d(-50%,-50%,0) scale(.25) rotate(-18deg)',opacity:0,offset:0},
-    {transform:'translate3d(-50%,-50%,0) scale(1.95) rotate(8deg)',opacity:1,offset:.18},
-    {transform:'translate3d(-50%,-50%,0) scale(1.82) rotate(-4deg)',opacity:1,offset:.43},
-    {transform:'translate3d(calc(-50% + '+(dx*.62)+'px),calc(-50% + '+(dy*.62-12)+'px),0) scale(1.22) rotate(5deg)',opacity:1,offset:.72},
+    {transform:'translate3d(-50%,-50%,0) scale(2.05) rotate(8deg)',opacity:1,offset:.14},
+    {transform:'translate3d(-50%,-50%,0) scale(1.92) rotate(-4deg)',opacity:1,offset:.66},
+    {transform:'translate3d(calc(-50% + '+(dx*.62)+'px),calc(-50% + '+(dy*.62-12)+'px),0) scale(1.22) rotate(5deg)',opacity:1,offset:.83},
     {transform:'translate3d(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px),0) scale(.42) rotate(0deg)',opacity:0,offset:1}
-   ],{duration:1120,easing:'cubic-bezier(.2,.72,.18,1)',fill:'forwards'});
+   ],{duration:1320,easing:'cubic-bezier(.2,.72,.18,1)',fill:'forwards'});
    motion.onfinish=function(){flyer.remove();animate(chip);};
    motion.oncancel=function(){flyer.remove();};
   }catch(error){flyer.remove();animate(chip);}
