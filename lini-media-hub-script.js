@@ -11,7 +11,7 @@
   function openPreview(item,photoIndex,photoDirection){
     closePreview();
     if((item.kind==='photo'||item.kind==='photos')&&typeof window.liniOpenPhotoViewer==='function'){
-      window.liniOpenPhotoViewer(item.url,'Фотография');
+      var photoList=mediaItems.filter(function(x){return x.kind==='photos'||x.kind==='photo';});var photoPos=typeof photoIndex==='number'?photoIndex:Math.max(0,photoList.indexOf(item));window.liniOpenPhotoViewer(item.url,'Фотография',photoList.map(function(x){return x.url;}),photoPos);
       return;
     }
     var p=document.createElement('div');p.className='lini-media-preview'+(['video','videos','circles'].indexOf(item.kind)>=0?' is-compact':'');applyLiniTheme(p);p.style.setProperty('--lini-media-accent',getComputedStyle(document.querySelector('.app')||document.body).getPropertyValue('--lime').trim()||'#d9f36a');
