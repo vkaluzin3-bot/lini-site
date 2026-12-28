@@ -1049,7 +1049,7 @@ function startBackendHealthCheck(){
     if(liniPeopleMode!=='contacts')return;
     var list=el('contactsList');if(!list)return;
     var rows=Object.keys(contactIds).map(function(id){
-      var p=liniNormalizePeerProfile(contactProfileCache[id]||{}),avatar=liniAvatarValue(p);
+      var p=liniNormalizePeerProfile(contactProfileCache[id]||{}),avatar=liniAvatarValue(p);if(!avatar){try{avatar=localStorage.getItem('lini-peer-avatar-v1:'+id)||'';}catch(e){}}
       if(p&&Object.keys(p).length){profileCache[id]=Object.assign({},profileCache[id]||{},p);liniCachePeerPublicProfile(id,p);if(avatar)liniCachePeerAvatar(id,avatar);}
       return {id:id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:avatar,role:p.role||'',mirrorFeaturedReward:p.mirrorFeaturedReward||null};
     }).sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
@@ -1085,10 +1085,12 @@ function startBackendHealthCheck(){
       if(name.textContent!==r.name)safeText(name,r.name);
       var nick='@'+(r.username||'участник LINI');if(note.textContent!==nick)safeText(note,nick);
       var avatarUrl=r.avatarUrl||'';
+      /* Once a contact avatar URL has been resolved, transient empty profile/presence snapshots must not replace it with initials. */
+      var retainedAvatarUrl=item.dataset.liniAvatarUrl||'';
+      if(!avatarUrl&&retainedAvatarUrl)avatarUrl=retainedAvatarUrl;
       if(item.dataset.liniAvatarUrl!==avatarUrl){
-        if(avatarUrl){paintAvatar(av,avatarUrl,r.name);}
-        else if(item.dataset.liniAvatarUrl!==undefined||!av.textContent){paintAvatar(av,'',r.name);}
-        item.dataset.liniAvatarUrl=avatarUrl;
+        if(avatarUrl){paintAvatar(av,avatarUrl,r.name);item.dataset.liniAvatarUrl=avatarUrl;}
+        else if(item.dataset.liniAvatarUrl===undefined&&!av.textContent){paintAvatar(av,'',r.name);item.dataset.liniAvatarUrl='';}
       }
       var rewardSignature='';try{rewardSignature=JSON.stringify(r.mirrorFeaturedReward||null);}catch(e){}
       if(item.dataset.liniRewardSignature!==rewardSignature){
@@ -1115,7 +1117,7 @@ function startBackendHealthCheck(){
         }
         if(!contactProfileUnsubs[id])contactProfileUnsubs[id]=db.collection('publicProfiles').doc(id).onSnapshot({includeMetadataChanges:true},function(usnap){
           if(usnap.metadata&&!usnap.metadata.fromCache)profileServerConfirmed[id]=true;
-          var priorProfile=contactProfileCache[id]||profileCache[id]||{};var data=Object.assign({},priorProfile,usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});if(!data.avatarUrl&&!data.avatarKey){data.avatarUrl=priorProfile.avatarUrl||priorProfile.avatarKey||'';}if(usnap.exists&&!usnap.metadata.fromCache)liniWatchPeerPresence(id);
+          var priorProfile=contactProfileCache[id]||profileCache[id]||{};var data=Object.assign({},priorProfile,usnap.exists?usnap.data()||{}:{},presenceCache[id]||{});var stableAvatar=liniAvatarValue(priorProfile);if(!stableAvatar){try{stableAvatar=localStorage.getItem('lini-peer-avatar-v1:'+id)||'';}catch(e){}}if(!liniAvatarValue(data)&&stableAvatar){data.photoUrl=stableAvatar;data.avatarUrl=stableAvatar;}if(usnap.exists&&!usnap.metadata.fromCache)liniWatchPeerPresence(id);
           /* Keep locally restored contact details until the authoritative server snapshot arrives. */
           if(usnap.metadata&&usnap.metadata.fromCache){var cachedProfile=contactProfileCache[id]||profileCache[id]||{};data=Object.assign({},cachedProfile,data);}
           var signature;try{signature=JSON.stringify(data);}catch(e){signature='[profile-update]';}var changed=profileDataSignatures[id]!==signature;profileDataSignatures[id]=signature;
