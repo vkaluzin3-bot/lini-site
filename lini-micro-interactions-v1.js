@@ -1,26 +1,17 @@
 (function(){
  'use strict';
- var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var motionQuery=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+ function reduceMotion(){return !!(motionQuery&&motionQuery.matches);}
  function haptic(){if(navigator.vibrate)try{navigator.vibrate(10);}catch(e){}}
  function animate(chip){
   if(!chip||!chip.isConnected)return;
-  if(!reduceMotion){
-   var emoji=chip.querySelector('.lini-reaction-emoji');
+  if(!reduceMotion()){
    try{
     chip.animate([
-     {transform:'translateY(3px) scale(.65)',opacity:0},
-     {transform:'translateY(0) scale(1.03)',opacity:1,offset:.72},
+     {transform:'translateY(2px) scale(.7)',opacity:0},
+     {transform:'translateY(0) scale(1.04)',opacity:1,offset:.72},
      {transform:'translateY(0) scale(1)',opacity:1}
-    ],{duration:180,easing:'cubic-bezier(.22,1,.36,1)'});
-    if(emoji)emoji.animate([
-     {transform:'translateY(2px) scale(.72)',opacity:0},
-     {transform:'translateY(0) scale(1)',opacity:1}
-    ],{duration:150,easing:'cubic-bezier(.22,1,.36,1)'});
-    var count=chip.querySelector('.lini-reaction-count');
-    if(count)count.animate([
-     {transform:'translateY(3px)',opacity:0},
-     {transform:'translateY(0)',opacity:1}
-    ],{duration:110,easing:'cubic-bezier(.22,1,.36,1)'});
+    ],{duration:165,easing:'cubic-bezier(.22,1,.36,1)'});
    }catch(e){}
   }
   haptic();
@@ -56,7 +47,7 @@
   picker.dataset.liniStaggered='1';
   var buttons=picker.querySelectorAll('button[data-reaction]');
   Array.prototype.forEach.call(buttons,function(button,index){
-   if(reduceMotion)return;
+   if(reduceMotion())return;
    try{button.animate([
     {transform:'translateY(4px) scale(.94)',opacity:0},
     {transform:'translateY(0) scale(1)',opacity:1}
