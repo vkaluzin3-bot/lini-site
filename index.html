@@ -945,6 +945,16 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
    <article class="mirror-stat"><span>Активных дней</span><strong id="mirrorDays">—</strong></article>
   </div>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЙ РИТМ</span><h2>Неделя в цифрах</h2></div><span id="mirrorWeekLabel">7 дней</span></div><div class="mirror-week" id="mirrorWeek"><div class="mirror-loading">Загружаем статистику…</div></div></section>
+  <section class="mirror-section mirror-weekly-share-section" aria-labelledby="mirrorWeeklyCardTitle">
+   <article class="mirror-weekly-card" id="mirrorWeeklyCard">
+    <div class="mirror-weekly-card-top"><span>LINI / MIRROR</span><span id="mirrorWeeklyRange">ПОСЛЕДНИЕ 7 ДНЕЙ</span></div>
+    <div class="mirror-weekly-card-label" id="mirrorWeeklyCardTitle">ТВОЯ НЕДЕЛЯ</div>
+    <div class="mirror-weekly-card-total"><strong id="mirrorWeeklySent">—</strong><span>сообщений отправлено тобой</span></div>
+    <div class="mirror-weekly-bars" id="mirrorWeeklyBars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="mirror-weekly-bottom"><span id="mirrorWeeklyActive">— активных дней</span><span id="mirrorWeeklyAll">— всего сообщений</span></div>
+    <button class="mirror-weekly-share" id="mirrorWeeklyShare" type="button" disabled>Поделиться карточкой ↗</button>
+   </article>
+  </section>
   <section class="mirror-section"><div class="mirror-section-head"><div><span class="mirror-kicker">ТВОИ РЕКОРДЫ</span><h2>Маленькие достижения</h2></div></div><div class="mirror-records"><article><span>🔥 Текущая серия</span><strong id="mirrorStreak">—</strong><small>дней подряд с сообщениями</small></article><article><span>🏆 Самый активный день</span><strong id="mirrorBestDay">—</strong><small id="mirrorBestDayCount">пока нет данных</small></article></div></section>
   <section class="mirror-section mirror-words-section">
    <div class="mirror-section-head"><div><span class="mirror-kicker">ТВОЙ СЛОВАРЬ</span><h2>Твои слова</h2></div><span class="mirror-words-period">ВСЕ ВРЕМЯ</span></div>
@@ -6147,6 +6157,25 @@ body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4
 @media(prefers-reduced-motion:reduce){
   #chatScreen #messages>.bubble.lini-message-lifted{transform:none!important;transition:none!important}
 }
+</style>
+
+<style id="lini-mirror-weekly-card-v1">
+.mirror-weekly-share-section{margin-top:18px}
+.mirror-weekly-card{position:relative;overflow:hidden;padding:22px;border:1px solid color-mix(in srgb,var(--lime) 22%,var(--line));border-radius:27px;background:linear-gradient(145deg,#1b2a22,#101713 78%);color:#f0f3ed;box-shadow:0 12px 36px rgba(0,0,0,.14)}
+.mirror-weekly-card:after{content:"";position:absolute;width:245px;height:245px;right:-110px;top:-115px;border:1px solid rgba(217,243,106,.14);border-radius:50%;box-shadow:0 0 0 25px rgba(217,243,106,.025),0 0 0 55px rgba(217,243,106,.02);pointer-events:none}
+.mirror-weekly-card-top,.mirror-weekly-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mirror-weekly-card-top{font-size:9px;font-weight:800;letter-spacing:1.9px;color:rgba(240,243,237,.58)}
+.mirror-weekly-card-label{margin-top:25px;font-size:10px;font-weight:800;letter-spacing:2.5px;color:#d9f36a}
+.mirror-weekly-card-total{display:flex;flex-direction:column;gap:0;margin:7px 0 19px}
+.mirror-weekly-card-total strong{font-size:54px;line-height:1;font-weight:850;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.mirror-weekly-card-total span{margin-top:7px;font-size:11px;color:rgba(240,243,237,.68)}
+.mirror-weekly-bars{display:flex;align-items:flex-end;gap:9px;height:78px;padding:0 2px 6px;border-bottom:1px solid rgba(240,243,237,.13)}
+.mirror-weekly-bars span{display:block;flex:1;min-width:0;border-radius:8px 8px 3px 3px;background:#d9f36a;opacity:.86;transition:height .25s ease}
+.mirror-weekly-bottom{margin-top:10px;font-size:9px;color:rgba(240,243,237,.58)}
+.mirror-weekly-share{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:18px;border:1px solid rgba(217,243,106,.32);border-radius:15px;background:rgba(217,243,106,.12);color:#e8f4d0;font-size:12px;font-weight:750}
+.mirror-weekly-share:active{transform:scale(.985)}
+.mirror-weekly-share:disabled{opacity:.45}
+@media(prefers-reduced-motion:reduce){.mirror-weekly-bars span,.mirror-weekly-share{transition:none}}
 </style>
 </body></html>
 
