@@ -2183,8 +2183,10 @@ input, textarea {
     if(!url)return null;
     if(galleryPreloadCache[url])return galleryPreloadCache[url];
     var img=new Image();img.decoding='async';img.loading='eager';
-    galleryPreloadCache[url]=img;galleryPreloadOrder.push(url);img.src=url;
-    if(typeof img.decode==='function')img.decode().catch(function(){});
+    galleryPreloadCache[url]=img;galleryPreloadOrder.push(url);
+    img.onerror=function(){if(galleryPreloadCache[url]===img)delete galleryPreloadCache[url];};
+    img.src=url;
+    if(typeof img.decode==='function')img.decode().catch(function(){if(galleryPreloadCache[url]===img)delete galleryPreloadCache[url];});
     while(galleryPreloadOrder.length>12){
       var expired=galleryPreloadOrder.shift();
       if(expired!==url)delete galleryPreloadCache[expired];
@@ -2559,7 +2561,19 @@ input, textarea {
     if(e.target&&e.target.closest&&e.target.closest('.lini-photo-viewer-close'))return;
     if(e.touches.length>=2){
       e.preventDefault();
-      resetTilt();
+      /* A second finger can arrive during a half-finished flip. Reset that
+         partial angle before changing the gesture to pinch, or the card
+         remains stranded between its two faces. */
+      if(gesture&&gesture.type==='flip'){
+        gesture=null;
+        photoCard.style.setProperty('transition','none','important');
+        photoCard.style.transform='rotateY('+cardRotation+'deg)';
+        void photoCard.offsetWidth;
+        photoCard.style.removeProperty('transition');
+        viewer.classList.remove('is-card-turning');
+        preparedTarget=-1;
+      }
+      clearTiltForFlip();
       var a=e.touches[0],b=e.touches[1];
       gesture={type:'pinch',distance:photoDistance(a,b),startZoom:zoom};
       viewer.classList.add('is-dragging');
@@ -6075,7 +6089,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v81';
+  var LINI_SW_VERSION='v82';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
