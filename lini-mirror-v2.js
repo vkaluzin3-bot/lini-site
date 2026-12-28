@@ -56,6 +56,67 @@
    item.append(bar,label,count);host.appendChild(item);
   });
  }
+ function paintWeeklyShareCard(days,rows,userId,weekStart,now){
+  var sent=0,all=0,active=0;
+  (days||[]).forEach(function(day){all+=Number(day.count)||0;if(day.count>0)active++;});
+  (rows||[]).forEach(function(row){var date=getDate(row.m);if(date&&date>=weekStart&&row.m&&row.m.senderId===userId)sent++;});
+  setText('mirrorWeeklySent',format(sent));
+  setText('mirrorWeeklyActive',active+' активных '+(active===1?'день':active<5?'дня':'дней'));
+  setText('mirrorWeeklyAll',format(all)+' всего сообщений');
+  var range=document.getElementById('mirrorWeeklyRange');
+  if(range)range.textContent=weekStart.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' — '+now.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+  var bars=document.getElementById('mirrorWeeklyBars');
+  if(bars){
+   bars.innerHTML='';
+   var max=Math.max(1,...days.map(function(day){return Number(day.count)||0;}));
+   days.forEach(function(day){
+    var column=document.createElement('span');
+    column.style.height=Math.max(5,Math.round((Number(day.count)||0)/max*100))+'%';
+    column.title=day.label+': '+format(day.count);
+    column.setAttribute('aria-label',day.label+': '+format(day.count)+' сообщений');
+    bars.appendChild(column);
+   });
+  }
+  var button=document.getElementById('mirrorWeeklyShare');
+  if(button){button.disabled=false;button.onclick=function(){shareWeeklyCard(days,{sent:sent,total:all,active:active,range:range?range.textContent:''});};}
+ }
+ function shareWeeklyCard(days,stats){
+  var canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
+  var ctx=canvas.getContext('2d');if(!ctx)return;
+  var gradient=ctx.createLinearGradient(0,0,1080,1350);
+  gradient.addColorStop(0,'#1b2a22');gradient.addColorStop(1,'#0d1310');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1080,1350);
+  function rounded(x,y,w,h,r,fill){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
+  rounded(62,62,956,1226,48,'rgba(255,255,255,.035)');
+  ctx.fillStyle='#d9f36a';ctx.font='700 36px -apple-system,BlinkMacSystemFont,sans-serif';ctx.fillText('lini.',100,150);
+  ctx.fillStyle='rgba(236,243,235,.58)';ctx.font='600 22px -apple-system,BlinkMacSystemFont,sans-serif';ctx.textAlign='right';ctx.fillText('MIRROR / WEEKLY',980,148);ctx.textAlign='left';
+  ctx.fillStyle='#f0f3ed';ctx.font='800 78px -apple-system,BlinkMacSystemFont,sans-serif';ctx.fillText('ТВОЯ НЕДЕЛЯ',100,305);
+  ctx.fillStyle='rgba(236,243,235,.58)';ctx.font='500 25px -apple-system,BlinkMacSystemFont,sans-serif';ctx.fillText(stats.range||'Последние 7 дней',102,355);
+  ctx.fillStyle='#d9f36a';ctx.font='800 190px -apple-system,BlinkMacSystemFont,sans-serif';ctx.fillText(String(stats.sent),95,590);
+  ctx.fillStyle='rgba(236,243,235,.75)';ctx.font='600 34px -apple-system,BlinkMacSystemFont,sans-serif';ctx.fillText('сообщений отправлено тобой',104,650);
+  var max=Math.max(1,...days.map(function(day){return Number(day.count)||0;}));
+  var baseY=1035,barW=78,gap=52,startX=112;
+  days.forEach(function(day,index){
+   var amount=Number(day.count)||0,height=Math.max(14,amount/max*290),x=startX+index*(barW+gap);
+   rounded(x,baseY-height,barW,height,22,'rgba(217,243,106,'+(amount?'.88':'.15')+')');
+   ctx.fillStyle='rgba(236,243,235,.72)';ctx.font='600 23px -apple-system,BlinkMacSystemFont,sans-serif';ctx.textAlign='center';ctx.fillText(day.label,x+barW/2,1085);
+  });
+  ctx.textAlign='left';
+  ctx.fillStyle='#f0f3ed';ctx.font='700 32px -apple-system,BlinkMacSystemFont,sans-serif';ctx.fillText(stats.active+' активных дней',105,1174);
+  ctx.fillStyle='rgba(236,243,235,.56)';ctx.font='500 24px -apple-system,BlinkMacSystemFont,sans-serif';ctx.fillText(format(stats.total)+' сообщений в твоих чатах',105,1220);
+  ctx.fillStyle='rgba(236,243,235,.36)';ctx.font='500 20px -apple-system,BlinkMacSystemFont,sans-serif';ctx.fillText('Моменты остаются здесь.',105,1280);
+  canvas.toBlob(async function(blob){
+   if(!blob)return;
+   try{
+    var file=new File([blob],'lini-week.png',{type:'image/png'});
+    if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:'Моя неделя в LINI',text:'Моя неделя в LINI MIRROR'});return;}
+   }catch(error){if(error&&error.name==='AbortError')return;console.warn('LINI weekly share:',error);}
+   try{
+    var url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='lini-week.png';document.body.appendChild(link);link.click();link.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},1500);
+   }catch(error){console.warn('LINI weekly card export:',error);}
+  },'image/png');
+ }
  var awards=[
   {id:'first',cat:'Общение',icon:'✉',name:'Первое слово',desc:'Отправь своё первое сообщение.',metric:'sent',goal:1,rarity:1},
   {id:'100',cat:'Общение',icon:'💬',name:'Есть о чём сказать',desc:'Отправь 2 500 сообщений.',metric:'sent',goal:2500,rarity:1},
@@ -294,7 +355,7 @@
    setText('mirrorMedia',format(recent.filter(function(x){return ['photo','video','voice','circle'].indexOf(typeOf(x.m))>=0;}).length));
    setText('mirrorDays',format(Object.keys((function(){var o={};recent.forEach(function(x){var d=getDate(x.m);if(d)o[d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()]=1;});return o;})()).length));
    setText('mirrorMessagesSub',errors?'Часть диалогов недоступна для подсчёта':'За последние 30 дней');
-   setText('mirrorPeriodLabel',now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}));paintWeek(week);
+   setText('mirrorPeriodLabel',now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}));paintWeek(week);paintWeeklyShareCard(week,all,user.uid,weekStart,now);
    setText('mirrorStreak',format(streak));setText('mirrorBestDay',bestDate?bestDate.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—');setText('mirrorBestDayCount',bestDate?format(bestCount)+' сообщений':'За всё время данных нет');
    paintAwards(stats);
    paintFavoriteWords(all.filter(function(row){return row.m&&row.m.senderId===user.uid;}).map(function(row){return row.m;}));
