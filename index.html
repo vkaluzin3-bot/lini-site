@@ -2149,7 +2149,7 @@ input, textarea {
     viewer.addEventListener('pointerdown',onMouseDown);
     viewer.addEventListener('pointermove',onMouseMove);
     viewer.addEventListener('pointerup',onMouseUp);
-    viewer.addEventListener('pointercancel',onMouseUp);
+    viewer.addEventListener('pointercancel',onMouseCancel);
     photoCard.addEventListener('transitionend',function(e){if(e.target===photoCard&&e.propertyName==='transform'&&flipBusy)finishFlip();});
     viewerImage.addEventListener('wheel',function(e){
       e.preventDefault();
@@ -2476,7 +2476,8 @@ input, textarea {
       var angle=clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-178,178);
       /* No turn beyond the ends of the gallery, and no empty reverse face while loading. */
       if(g.flipTarget<0)angle=0;
-      else if(!face||!face.complete||!face.naturalWidth)angle=clamp(angle,-70,70);
+      else if(!face||face.getAttribute('src')!==galleryUrls[g.flipTarget]||!face.complete||!face.naturalWidth)angle=clamp(angle,-70,70);
+      g.appliedAngle=angle;
       photoCard.style.transition='none';
       photoCard.style.transform='rotateY('+(cardRotation+angle).toFixed(2)+'deg)';
       photoCard.style.setProperty('--lini-card-turn',String(Math.abs(angle)/178));
@@ -2521,7 +2522,7 @@ input, textarea {
       var speed=Math.abs(g.velocityX||0);
       var direction=g.flipDirection||(dx<0?-1:1);
       var next=Number.isInteger(g.flipTarget)?g.flipTarget:galleryIndex+(direction<0?1:-1);
-      var releasedAngle=clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-178,178);
+      var releasedAngle=typeof g.appliedAngle==='number'?g.appliedAngle:clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-178,178);
       var progress=Math.abs(releasedAngle);
       var commit=progress>=76||(speed>.58&&progress>=44);
       if(Math.abs(dx)>5)suppressBackgroundClick=true;
@@ -2614,6 +2615,20 @@ input, textarea {
     if(e.pointerType!=='mouse'||!mouseGesture)return;
     mouseGesture=false;
     finishSingle();
+  }
+  function onMouseCancel(e){
+    if(e.pointerType!=='mouse'||!mouseGesture)return;
+    mouseGesture=false;
+    if(!gesture)return;
+    var g=gesture;gesture=null;
+    viewer.classList.remove('is-dragging');
+    if(g.type==='flip')springCardBack();
+    else if(g.type==='tilt'||g.type==='pending')resetTilt();
+    else if(g.type==='dismiss'){
+      photoCard.style.setProperty('transition','transform 220ms ease-out','important');
+      photoCard.style.transform='translate3d(0,0,0) scale(1)';
+      viewer.style.setProperty('--photo-viewer-bg-alpha','1');
+    }
   }
   function resetZoom(){
     zoom=1;panX=0;panY=0;gesture=null;mouseGesture=false;
@@ -6051,7 +6066,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v79';
+  var LINI_SW_VERSION='v80';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
