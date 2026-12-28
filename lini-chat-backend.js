@@ -2002,7 +2002,7 @@ function startBackendHealthCheck(){
       var bars=[];for(var wi=0;wi<30;wi++){seed=(seed*1664525+1013904223)>>>0;var bar=document.createElement('i');bar.style.setProperty('height',(4+(seed%13))+'px','important');bar.style.setProperty('min-height','4px','important');bar.style.setProperty('display','block','important');bar.style.setProperty('opacity','.62','important');bar.style.setProperty('--wave-index',wi);wave.appendChild(bar);bars.push(bar);}      var totalTime=document.createElement('span');totalTime.className='lini-audio-total';
       function formatVoiceTime(value){var sec=Math.max(0,Math.floor(Number(value)||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
       totalTime.textContent=formatVoiceTime(Number(m.duration)||0);
-      var voiceWidthSec=Number(m.duration)||0;b.style.setProperty('width',Math.min(248,Math.max(176,176+voiceWidthSec*6))+'px','important');b.style.setProperty('max-width','72%','important');b.style.setProperty('min-width','0','important');
+      var voiceWidthSec=Number(m.duration)||0;b.style.setProperty('width',Math.min(248,Math.max(158,158+voiceWidthSec*4))+'px','important');b.style.setProperty('max-width','72%','important');b.style.setProperty('min-width','0','important');
       function syncVoicePlayer(){
         var duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:(Number(m.duration)||0);
         var current=Number(audio.currentTime)||0,progress=duration>0?Math.max(0,Math.min(1,current/duration)):0;
