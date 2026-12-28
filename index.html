@@ -2250,8 +2250,8 @@ input, textarea {
   function finishFlip(){if(!flipBusy)return;settleGalleryTurn(galleryIndex+(flipDirection<0?1:-1),flipDirection);}
   function sizeCardToImage(){
     if(!viewerImage||!photoCard||!viewerImage.naturalWidth||!viewerImage.naturalHeight)return;
-    var boxW=Math.min(window.innerWidth*.84,(viewer.clientWidth||window.innerWidth)*.84);
-    var boxH=Math.min(window.innerHeight*.76,(viewer.clientHeight||window.innerHeight)*.76);
+    var boxW=Math.min(window.innerWidth*.70,(viewer.clientWidth||window.innerWidth)*.70);
+    var boxH=Math.min(window.innerHeight*.68,(viewer.clientHeight||window.innerHeight)*.68);
     var ratio=viewerImage.naturalWidth/viewerImage.naturalHeight;
     var width=Math.max(1,Math.min(boxW,boxH*ratio));
     var height=width/ratio;
@@ -5903,7 +5903,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v41';
+  var LINI_SW_VERSION='v65';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
