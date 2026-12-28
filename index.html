@@ -6317,6 +6317,52 @@ body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4
 })();
 </script>
 
+
+<style id="lini-mood-and-easter-egg-v1">
+.mirror-mood-card{margin:14px 0 18px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--surface,rgba(255,255,255,.48))}
+.mirror-mood-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.mirror-mood-note{font-size:11px;color:var(--muted);margin-bottom:12px}
+.mirror-mood-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.mirror-mood-option{min-height:44px;padding:7px 4px;border:1px solid var(--line);border-radius:13px;background:transparent;color:var(--ink);font:600 10px/1.2 inherit}
+.mirror-mood-option.active{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 16%,transparent)}
+body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 0 0 5px rgba(158,231,219,.13),0 0 16px rgba(158,231,219,.65)!important;transform:scale(1.12)}
+@media(prefers-reduced-motion:no-preference){.brand-dot{transition:background .25s ease,box-shadow .25s ease,transform .25s ease}.mirror-mood-option{transition:background .16s ease,border-color .16s ease,transform .16s ease}.mirror-mood-option:active{transform:scale(.96)}}
+@media(prefers-reduced-motion:reduce){.mirror-mood-option{transition:none}}
+</style>
+<script id="lini-local-mood-and-secret-logo-v1">
+(function(){
+ var weekly=document.querySelector('.mirror-weekly-share-section');
+ if(weekly&&!document.getElementById('liniMirrorMoodCard')){
+  var card=document.createElement('section');card.className='mirror-mood-card';card.id='liniMirrorMoodCard';
+  var title=document.createElement('div');title.className='mirror-mood-title';title.textContent='Как ты сегодня?';
+  var note=document.createElement('div');note.className='mirror-mood-note';note.textContent='Только для тебя. Ответ хранится на этом устройстве.';
+  var options=document.createElement('div');options.className='mirror-mood-options';
+  var values=['Спокойно','На подъёме','Устал','В раздумьях'];
+  var key='lini-mirror-mood-'+new Date().toLocaleDateString('en-CA');
+  var saved='';try{saved=localStorage.getItem(key)||'';}catch(e){}
+  values.forEach(function(value){
+   var button=document.createElement('button');button.type='button';button.className='mirror-mood-option';button.textContent=value;button.setAttribute('aria-pressed',String(saved===value));
+   if(saved===value)button.classList.add('active');
+   button.addEventListener('click',function(){
+    options.querySelectorAll('button').forEach(function(other){other.classList.remove('active');other.setAttribute('aria-pressed','false');});
+    button.classList.add('active');button.setAttribute('aria-pressed','true');
+    try{localStorage.setItem(key,value);}catch(e){}
+   });
+   options.appendChild(button);
+  });
+  card.append(title,note,options);weekly.insertAdjacentElement('afterend',card);
+ }
+ var taps=0,lastTap=0;
+ document.addEventListener('click',function(event){
+  var logo=event.target.closest&&event.target.closest('.brand,.lini-brand,.brand-mark');
+  if(!logo)return;
+  var now=Date.now();if(now-lastTap>1500)taps=0;lastTap=now;taps++;
+  if(taps>=5){taps=0;document.body.classList.toggle('lini-secret-logo-glow');try{localStorage.setItem('lini-secret-logo-glow',document.body.classList.contains('lini-secret-logo-glow')?'1':'0');}catch(e){}}
+ });
+ try{if(localStorage.getItem('lini-secret-logo-glow')==='1')document.body.classList.add('lini-secret-logo-glow');}catch(e){}
+})();
+</script>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
