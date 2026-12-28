@@ -9607,5 +9607,58 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 #liniPhotoViewer .lini-photo-viewer-back{backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
 </style>
 
+
+<style id="lini-photo-card-3d-stability-v2">
+/* Keep both photo faces in the same physical card plane. */
+#liniPhotoViewer .lini-photo-card{
+  overflow:visible!important;
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+  isolation:isolate;
+}
+#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-image,
+#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-back{
+  border-radius:12px!important;
+  -webkit-backface-visibility:hidden!important;
+  backface-visibility:hidden!important;
+}
+#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-image{
+  position:relative!important;
+  z-index:1!important;
+  transform:translate3d(0,0,0) scale(1)!important;
+  transform-origin:center center!important;
+}
+#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-back{
+  position:absolute!important;
+  z-index:2!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:fill!important;
+  transform:rotateY(180deg) translateZ(0.5px)!important;
+  transform-origin:center center!important;
+  pointer-events:none!important;
+  user-select:none!important;
+  -webkit-user-drag:none!important;
+}
+#liniPhotoViewer .lini-photo-card.is-flipping{
+  transition:transform 420ms cubic-bezier(.22,.72,.18,1)!important;
+}
+#liniPhotoViewer .lini-photo-card.is-flipping > .lini-photo-glare{
+  opacity:.22!important;
+}
+#liniPhotoViewer .lini-photo-card.is-flipping::after{
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+@media(prefers-reduced-motion:reduce){
+  #liniPhotoViewer .lini-photo-card.is-flipping{transition:none!important}
+}
+</style>
 </body>
 </html>
