@@ -2235,8 +2235,8 @@ input, textarea {
     var rect=g.cardRect||photoCard.getBoundingClientRect();
     var dx=x-g.startX,dy=y-g.startY;
     tilt.dragging=true;
-    tilt.targetY=clamp(dx/Math.max(1,rect.width)*32,-16,16);
-    tilt.targetX=clamp(-dy/Math.max(1,rect.height)*32,-16,16);
+    tilt.targetY=clamp(dx/Math.max(1,rect.width)*24,-12,12);
+    tilt.targetX=clamp(-dy/Math.max(1,rect.height)*24,-12,12);
     tilt.targetGlareX=clamp((x-rect.left)/Math.max(1,rect.width)*100,0,100);
     tilt.targetGlareY=clamp((y-rect.top)/Math.max(1,rect.height)*100,0,100);
     viewer.classList.add('is-tilting');
@@ -6597,6 +6597,65 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 .lini-video-trim-hint{display:none!important}
 </style>
 
+
+
+<style id="lini-photo-viewer-no-green-depth-v1">
+/* The image is the only visible card surface. Remove the oversized 3D glare layer
+   and decorative edge that were creating the green/grey slab during tilt. */
+#liniPhotoViewer,
+#liniPhotoViewer.is-open,
+#liniPhotoViewer.is-dismissing{
+  background:#000!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#liniPhotoViewer .lini-photo-card{
+  position:relative!important;
+  display:block!important;
+  flex:0 1 auto!important;
+  width:max-content!important;
+  height:max-content!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:12px!important;
+  background:transparent!important;
+  overflow:hidden!important;
+  transform-origin:center center!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.52)!important;
+}
+#liniPhotoViewer .lini-photo-card::before,
+#liniPhotoViewer .lini-photo-card::after{
+  content:none!important;
+  display:none!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  border:0!important;
+}
+#liniPhotoViewer .lini-photo-glare{
+  display:none!important;
+  opacity:0!important;
+  background:none!important;
+  box-shadow:none!important;
+}
+#liniPhotoViewer .lini-photo-viewer-image{
+  display:block!important;
+  width:auto!important;
+  height:auto!important;
+  max-width:calc(100vw - 24px)!important;
+  max-height:calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:12px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  transform-origin:center center!important;
+}
+</style>
 
 </body></html>
 
