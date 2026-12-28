@@ -8943,6 +8943,8 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message.mine
 }
 #messages .lini-audio-wave i.is-played{opacity:.98!important;background:var(--lime)!important}
 #messages .lini-audio-card.is-playing .lini-audio-record-disc{animation:liniVinylSpin 2.8s linear infinite}
+#messages .lini-audio-card.is-paused{transform:perspective(1000px) rotateX(2.2deg) rotateY(-2deg) scale(.99)!important;transform-origin:center!important}
+#messages .lini-audio-card.is-playing{transform:perspective(1000px) rotateX(0) rotateY(0) scale(1)!important}
 #messages .lini-audio-card.is-playing .lini-audio-wave i{animation:liniVoiceWavePulse .72s ease-in-out infinite alternate;animation-delay:var(--bar-phase,0s)}
 #messages .lini-audio-card.is-paused .lini-audio-record-disc{transform:perspective(700px) rotateX(7deg) rotateZ(-5deg)}
 #messages .bubble.voice-message>small{
