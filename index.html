@@ -53,7 +53,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261228-11" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261228-12" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-11"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-12"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -8563,5 +8563,42 @@ html,body{overscroll-behavior-x:none}
 @media(prefers-reduced-motion:reduce){
   #chatScreen.active #messages>.bubble .message-reaction-chip,
   #chatScreen.active #messages>.bubble .lini-reaction-count{animation:none!important;transition:none!important}
+}
+</style>
+
+<style id="lini-chat-loading-wave-v1">
+#chatScreen #chatPresence.lini-loading-status{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:4px!important;
+  white-space:nowrap!important;
+}
+#chatScreen #chatPresence .lini-loading-dots{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:2.5px!important;
+  height:12px!important;
+  margin-left:1px!important;
+}
+#chatScreen #chatPresence .lini-loading-dots i{
+  display:block!important;
+  width:3px!important;
+  height:3px!important;
+  flex:0 0 3px!important;
+  border-radius:50%!important;
+  background:currentColor!important;
+  opacity:.72!important;
+  transform:translateY(0)!important;
+  animation:liniLoadingDotWave 900ms cubic-bezier(.36,.07,.19,.97) infinite!important;
+}
+#chatScreen #chatPresence .lini-loading-dots i:nth-child(2){animation-delay:120ms!important}
+#chatScreen #chatPresence .lini-loading-dots i:nth-child(3){animation-delay:240ms!important}
+@keyframes liniLoadingDotWave{
+  0%,60%,100%{transform:translateY(0);opacity:.58}
+  30%{transform:translateY(-3.5px);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen #chatPresence .lini-loading-dots i{animation:none!important}
 }
 </style>
