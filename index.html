@@ -2400,11 +2400,14 @@ input, textarea {
     }else if(g.type==='flip'&&zoom===1){
       if(event&&event.cancelable)event.preventDefault();
       var direction=dx<0?-1:1,next=galleryIndex+(direction<0?1:-1);
+      g.flipDirection=direction;
+      g.flipTarget=(next>=0&&next<galleryUrls.length)?next:-1;
       var face=null;
-      if(next>=0&&next<galleryUrls.length){g.flipDirection=direction;g.flipTarget=next;face=prepareGalleryTurn(next);}
+      if(g.flipTarget>=0){preparedTarget=g.flipTarget;face=prepareGalleryTurn(g.flipTarget);}
+      else preparedTarget=-1;
       var angle=clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-178,178);
       /* No turn beyond the ends of the gallery, and no empty reverse face while loading. */
-      if(next<0||next>=galleryUrls.length)angle=0;
+      if(g.flipTarget<0)angle=0;
       else if(!face||!face.complete||!face.naturalWidth)angle=clamp(angle,-70,70);
       photoCard.style.transition='none';
       photoCard.style.transform='rotateY('+(cardRotation+angle).toFixed(2)+'deg)';
@@ -2454,7 +2457,7 @@ input, textarea {
       var progress=Math.abs(releasedAngle);
       var commit=progress>=76||(speed>.58&&progress>=44);
       if(Math.abs(dx)>5)suppressBackgroundClick=true;
-      var face=faceElement(targetFace());
+      var face=(preparedTarget===next)?faceElement(targetFace()):null;
       /* Keep both image faces mounted. Release only completes the remaining part
          of the same turn; it never fades the image out or swaps its src. */
       if(commit&&next>=0&&next<galleryUrls.length&&face&&face.complete&&face.naturalWidth){
@@ -5978,7 +5981,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v76';
+  var LINI_SW_VERSION='v77';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
