@@ -6547,7 +6547,8 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 .message-reaction-count{display:inline-block;min-width:8px;font-variant-numeric:tabular-nums;animation:liniReactionCountIn .2s cubic-bezier(.2,.8,.2,1) both;will-change:transform,opacity}
 .message-reaction-chip.lini-reaction-pop{animation:liniReactionBadgeFly .27s cubic-bezier(.34,1.56,.64,1) both!important}
 .message-reaction-chip.lini-reaction-pop .lini-reaction-emoji{animation:liniReactionEmojiSpring .25s cubic-bezier(.34,1.56,.64,1) both}
-.message-reaction-chip.lini-reaction-pop::after{content:"";position:absolute;inset:-4px;border:1px solid var(--lime);border-radius:inherit;pointer-events:none;z-index:-1;animation:liniReactionRing .18s ease-out both}
+.message-reaction-chip.lini-reaction-pop::after{content:"";position:absolute;inset:-4px;border:1px solid var(--lime);border-radius:inherit;pointer-events:none;z-index:0;animation:liniReactionRing .18s ease-out both}
+.message-reaction-emoji,.message-reaction-count{position:relative;z-index:1}
 @keyframes liniReactionBadgeFly{0%{transform:translate3d(7px,9px,0) scale(.58);opacity:0}68%{transform:translate3d(-1px,-1px,0) scale(1.09);opacity:1}100%{transform:translate3d(0,0,0) scale(1);opacity:1}}
 @keyframes liniReactionEmojiSpring{0%{transform:scale(.4) rotate(-8deg);opacity:.45}72%{transform:scale(1.3) rotate(1deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
 @keyframes liniReactionCountIn{0%{transform:translateY(5px);opacity:0}100%{transform:translateY(0);opacity:1}}
