@@ -53,7 +53,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicecompact9" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicealign10" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261229-voicecompact9"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261229-voicealign10"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -9514,6 +9514,39 @@ html body #chatScreen.active #messages .bubble.voice-message .lini-audio-play{
 }
 html body #chatScreen.active #messages .bubble.voice-message .lini-audio-wave{
   margin-left:-5px!important;
+}
+</style>
+
+
+<style id="lini-voice-alignment-height-v9">
+/* One centered player row; keep the timestamp tucked into the bottom edge. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message{
+  box-sizing:border-box!important;
+  height:auto!important;min-height:0!important;
+  padding:3px 7px 11px!important;
+  overflow:visible!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message>.lini-audio-card{
+  display:flex!important;flex-flow:row nowrap!important;
+  align-items:center!important;justify-content:flex-start!important;
+  gap:4px!important;width:100%!important;height:28px!important;min-height:28px!important;
+  margin:0!important;padding:0!important;line-height:1!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message .lini-audio-play{
+  flex:0 0 28px!important;width:28px!important;height:28px!important;
+  margin:0!important;transform:none!important;align-self:center!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message .lini-audio-wave{
+  flex:1 1 0!important;min-width:0!important;width:auto!important;height:28px!important;
+  margin:0!important;align-self:center!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message .lini-audio-total{
+  flex:0 0 30px!important;width:30px!important;min-width:30px!important;
+  margin:0!important;align-self:center!important;line-height:1!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message>small{
+  right:7px!important;bottom:2px!important;height:8px!important;min-height:0!important;
+  margin:0!important;padding:0!important;line-height:8px!important;
 }
 </style>
 
