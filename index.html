@@ -2601,15 +2601,20 @@ input, textarea {
   }
   function onTouchCancel(){
     touchSequenceActive=false;
-    if(!gesture)return;
+    if(!gesture){viewer.classList.remove('is-dragging');return;}
     var g=gesture;gesture=null;
     viewer.classList.remove('is-dragging');
-    if(g.type==='flip')springCardBack();
-    else if(g.type==='tilt'||g.type==='pending')resetTilt();
-    else if(g.type==='dismiss'){
-      photoCard.style.transition='transform .22s ease-out';
-      photoCard.style.transform='translate3d(0,0,0) scale(1)';
+    if(g.type==='flip'||g.type==='dismiss'){
       viewer.style.setProperty('--photo-viewer-bg-alpha','1');
+      springCardBack();
+    }else if(g.type==='tilt'||g.type==='pending'){
+      resetTilt();
+      if(photoCard){
+        photoCard.style.setProperty('transition','none','important');
+        photoCard.style.transform='rotateY('+cardRotation+'deg)';
+      }
+    }else if(g.type==='pan'||g.type==='pinch'){
+      applyTransform();
     }
   }
   function onTouchEnd(e){
@@ -6092,7 +6097,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v85';
+  var LINI_SW_VERSION='v86';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9912,5 +9917,34 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
   #liniPhotoViewer .lini-photo-card::before{transition:none}
 }
 </style>
+
+<style id="lini-photo-viewer-touch-stability-v86">
+#liniPhotoViewer,#liniPhotoViewer.is-open,#liniPhotoViewer.is-dragging,
+#liniPhotoViewer.is-card-turning,#liniPhotoViewer.is-springing{
+  background:#000!important;-webkit-tap-highlight-color:transparent!important;
+}
+#liniPhotoViewer,#liniPhotoViewer *,
+#liniPhotoViewer *::before,#liniPhotoViewer *::after{
+  -webkit-tap-highlight-color:transparent!important;
+  -webkit-touch-callout:none!important;
+  -webkit-user-select:none!important;user-select:none!important;
+}
+#liniPhotoViewer .lini-photo-card,
+#liniPhotoViewer .lini-photo-viewer-image,
+#liniPhotoViewer .lini-photo-viewer-back{
+  -webkit-user-drag:none!important;-webkit-user-select:none!important;
+  user-select:none!important;-webkit-touch-callout:none!important;
+}
+#liniPhotoViewer.is-dragging{background:#000!important;transition:none!important}
+</style>
+<script id="lini-photo-viewer-touch-guard-v86">
+document.addEventListener('contextmenu',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('#liniPhotoViewer'))e.preventDefault();
+},true);
+document.addEventListener('selectstart',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('#liniPhotoViewer'))e.preventDefault();
+},true);
+</script>
+
 </body>
 </html>
