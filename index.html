@@ -2385,8 +2385,9 @@ input, textarea {
       var face=null;
       if(next>=0&&next<galleryUrls.length){g.flipDirection=direction;g.flipTarget=next;face=prepareGalleryTurn(next);}
       var angle=clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-178,178);
-      /* Never expose an empty reverse face while its photo is still loading. */
-      if(!face||!face.complete||!face.naturalWidth)angle=clamp(angle,-70,70);
+      /* No turn beyond the ends of the gallery, and no empty reverse face while loading. */
+      if(next<0||next>=galleryUrls.length)angle=0;
+      else if(!face||!face.complete||!face.naturalWidth)angle=clamp(angle,-70,70);
       photoCard.style.transition='none';
       photoCard.style.transform='rotateY('+(cardRotation+angle).toFixed(2)+'deg)';
       photoCard.style.setProperty('--lini-card-turn',String(Math.abs(angle)/178));
@@ -5952,7 +5953,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v74';
+  var LINI_SW_VERSION='v75';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
