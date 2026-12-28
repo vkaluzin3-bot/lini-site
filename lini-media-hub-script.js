@@ -9,7 +9,12 @@
   function mediaUrl(m){return m.imageUrl||m.videoUrl||m.audioUrl||'';}
   function closePreview(){var p=document.querySelector('.lini-media-preview');if(p){var v=p.querySelector('video');if(v)v.pause();p.remove();}}
   function openPreview(item,photoIndex,photoDirection){
-    closePreview();var p=document.createElement('div');p.className='lini-media-preview'+(['video','videos','circles'].indexOf(item.kind)>=0?' is-compact':'');
+    closePreview();
+    if((item.kind==='photo'||item.kind==='photos')&&typeof window.liniOpenPhotoViewer==='function'){
+      window.liniOpenPhotoViewer(item.url,'Фотография');
+      return;
+    }
+    var p=document.createElement('div');p.className='lini-media-preview'+(['video','videos','circles'].indexOf(item.kind)>=0?' is-compact':'');
     var close=document.createElement('button');close.type='button';close.className='lini-video-preview-close';close.textContent='×';close.setAttribute('aria-label','Закрыть');close.onclick=closePreview;p.appendChild(close);
     var node;
     if(item.kind==='photo'||item.kind==='photos'){
