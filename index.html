@@ -53,9 +53,9 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
-<link rel="preload" href="./lini-message-actions-v21.js" as="script">
+<link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
 <link rel="preload" href="./lini-voice-messages-v2.js" as="script">
 <link rel="preload" href="./lini-video-file-and-trim-script.js" as="script">
@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-2"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -2084,7 +2084,7 @@ input, textarea {
 })();
 </script>
 
-<script id="lini-message-actions-v21" src="./lini-message-actions-v21.js"></script>
+<script id="lini-message-actions-v21" src="./lini-message-actions-v21.js?v=20261228-2"></script>
 
 
 
@@ -6482,7 +6482,7 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
  #messages .bubble.video-message{transform:none!important;transition:none!important}
 }
 </style>
-<script src="./lini-micro-interactions-v1.js" defer></script>
+<script src="./lini-micro-interactions-v1.js?v=20261228-2" defer></script>
 
 <style id="lini-mirror-theme-fit-reaction-spring-v1">
 /* Mirror card follows the active LINI palette instead of carrying a separate green theme. */
