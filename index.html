@@ -9491,5 +9491,28 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message
 }
 </style>
 
+
+<style id="lini-voice-wave-contrast-v1">
+/* Voice waveform must stay distinct from both incoming and outgoing bubbles in every palette. */
+.app{--lini-voice-wave-color:#607b25}
+.app.dark-theme{--lini-voice-wave-color:var(--lime)}
+body.lini-theme-rose .app{--lini-voice-wave-color:#ff8bc5}
+body.lini-theme-teal .app{--lini-voice-wave-color:#65e4d4}
+html body #chatScreen.active #messages .bubble.voice-message .lini-audio-wave i{
+  background:var(--lini-voice-wave-color)!important;
+  opacity:.94!important;
+  box-shadow:0 0 3px color-mix(in srgb,var(--lini-voice-wave-color) 32%,transparent)!important;
+  transform:scaleY(.9)!important;
+}
+html body #chatScreen.active #messages .bubble.voice-message .lini-audio-wave i.is-played{
+  background:var(--lini-voice-wave-color)!important;opacity:1!important;
+  box-shadow:0 0 5px color-mix(in srgb,var(--lini-voice-wave-color) 42%,transparent)!important;
+}
+html body #chatScreen.active #messages .bubble.voice-message .lini-audio-card.is-playing .lini-audio-wave i{
+  animation:liniVoiceWavePulse .68s ease-in-out infinite alternate!important;
+  animation-delay:calc(var(--wave-index,0) * -19ms)!important;
+}
+</style>
+
 </body>
 </html>
