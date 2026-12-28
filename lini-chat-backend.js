@@ -1853,6 +1853,53 @@ function startBackendHealthCheck(){
     return JSON.stringify([m.senderId||'',m.text||'',m.type||'text',m.imageUrl||'',Array.isArray(m.images)?m.images:[],m.audioUrl||'',m.videoUrl||'',m.duration||0,m.replyTo||null,m.forwardedFrom||null]);
   }
   function messageRenderSignature(m){return messageRenderContentSignature(m)+'|'+JSON.stringify(m.reactions||{});}
+  function syncMessageReactionRow(bubble,doc,m,animateNew){
+    var values=m.reactions&&typeof m.reactions==='object'?m.reactions:{};
+    var previous={};
+    try{previous=JSON.parse(bubble.dataset.reactions||'{}')||{};}catch(e){}
+    var counts={},allowed=['❤️','😎','👍','🔥'];
+    Object.keys(values).forEach(function(userId){var emoji=values[userId];if(allowed.indexOf(emoji)!==-1)counts[emoji]=(counts[emoji]||0)+1;});
+    var emojis=allowed.filter(function(emoji){return counts[emoji];});
+    var row=bubble.querySelector(':scope > .message-reaction-list');
+    bubble.dataset.reactions=JSON.stringify(values);
+    if(!emojis.length){if(row)row.remove();return;}
+    if(!row){row=document.createElement('div');row.className='message-reaction-list';bubble.appendChild(row);}
+    row.className='message-reaction-list'+(m.senderId===uid?' mine':'');
+    var keep=Object.create(null);
+    Array.prototype.forEach.call(row.querySelectorAll('.message-reaction-chip[data-reaction-emoji]'),function(chip){keep[chip.dataset.reactionEmoji]=chip;});
+    emojis.forEach(function(emoji){
+      var chip=keep[emoji],isNew=!chip;
+      if(!chip){
+        chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip';
+        chip.dataset.reactionEmoji=emoji;
+        var emojiNode=document.createElement('span');emojiNode.className='lini-reaction-emoji';emojiNode.textContent=emoji;chip.appendChild(emojiNode);
+        chip.addEventListener('click',function(e){
+          e.preventDefault();e.stopPropagation();
+          var liveValues={};try{liveValues=JSON.parse(bubble.dataset.reactions||'{}')||{};}catch(err){}
+          var adding=liveValues[uid]!==emoji;
+          var messageBox=el('messages'),savedTop=messageBox?messageBox.scrollTop:0;
+          if(document.activeElement===chip)chip.blur();
+          var restore=function(){if(messageBox&&activeChatId===bubble.dataset.chatId)messageBox.scrollTop=savedTop;};
+          if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(doc.id,emoji)).catch(function(err){console.warn('Reaction update:',err);}).finally(function(){
+            requestAnimationFrame(restore);setTimeout(restore,80);setTimeout(restore,260);
+          });
+        });
+        row.appendChild(chip);
+      }
+      chip.classList.toggle('selected',values[uid]===emoji);
+      chip.setAttribute('aria-label','Реакция '+emoji+(counts[emoji]>1?', '+counts[emoji]+' участников':', 1 участник'));
+      var countNode=chip.querySelector('.lini-reaction-count');
+      if(counts[emoji]>1){
+        if(!countNode){countNode=document.createElement('span');countNode.className='lini-reaction-count';chip.appendChild(countNode);}
+        if(countNode.textContent!==String(counts[emoji]))countNode.textContent=String(counts[emoji]);
+      }else if(countNode)countNode.remove();
+      delete keep[emoji];
+      if(isNew&&animateNew&&!(allowed.some(function(key){return previous[key]===emoji;}))&&window.liniAnimateReaction){
+        (function(target){requestAnimationFrame(function(){if(target.isConnected)window.liniAnimateReaction(target);});})(chip);
+      }
+    });
+    Object.keys(keep).forEach(function(emoji){keep[emoji].remove();});
+  }
   function buildChatMessageBubble(doc){
     if(activeChatId&&(isMessageHiddenForMe(activeChatId,doc.id)))return null;
     var m=doc.data()||{};if(activeChatId&&isMessageBeforeChatClear(activeChatId,m))return null;
@@ -2067,47 +2114,7 @@ function startBackendHealthCheck(){
     else{b.appendChild(document.createTextNode('[Вложение]'));}
     var small=document.createElement('small'),timeNode=document.createElement('span');timeNode.className='message-time';safeText(timeNode,timeOf(m.createdAt));small.appendChild(timeNode);b.appendChild(small);
     if(m.senderId===uid&&(activeChatId!==SAVED_CHAT_ID||m._liniPendingSend===true)){var receipt=document.createElement('span');receipt.className='message-status';if(activeChatId!==SAVED_CHAT_ID)applyReceiptStatus(receipt,Number(b.dataset.createdAtMs||0),activeReceiptCache);else receipt.classList.add('is-empty');small.appendChild(receipt);}
-    var reactionValues=m.reactions||{},reactionCounts={},allowedReactions=['❤️','😎','👍','🔥'];
-    Object.keys(reactionValues).forEach(function(reactionUid){var emoji=reactionValues[reactionUid];if(allowedReactions.indexOf(emoji)!==-1)reactionCounts[emoji]=(reactionCounts[emoji]||0)+1;});
-    var reactionEmojis=allowedReactions.filter(function(emoji){return reactionCounts[emoji];});
-    if(reactionEmojis.length){
-      var reactionRow=document.createElement('div');reactionRow.className='message-reaction-list'+(m.senderId===uid?' mine':'');
-      reactionEmojis.forEach(function(emoji){
-        var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.dataset.reactionEmoji=emoji;chip.setAttribute('aria-label','Реакция '+emoji+(reactionCounts[emoji]>1?', '+reactionCounts[emoji]+' участников':', 1 участник'));chip.innerHTML='<span class="lini-reaction-emoji"></span>'+(reactionCounts[emoji]>1?'<span class="lini-reaction-count"></span>':'');chip.querySelector('.lini-reaction-emoji').textContent=emoji;if(reactionCounts[emoji]>1)chip.querySelector('.lini-reaction-count').textContent=String(reactionCounts[emoji]);
-        chip.addEventListener('click',function(e){
-          e.preventDefault();e.stopPropagation();
-          var adding=reactionValues[uid]!==emoji;
-          var messageBox=el('messages'),savedTop=messageBox?messageBox.scrollTop:0;
-          if(document.activeElement===chip)chip.blur();
-          var restore=function(){if(messageBox&&activeChatId===b.dataset.chatId){messageBox.scrollTop=savedTop;}};
-          if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(doc.id,emoji)).then(function(saved){
-            if(saved&&adding){
-              var attempts=0;
-              function animateRenderedChip(){
-                if(!messageBox||activeChatId!==b.dataset.chatId)return;
-                var bubbles=messageBox.querySelectorAll('.bubble[data-message-id]');
-                for(var bi=0;bi<bubbles.length;bi++){
-                  if(bubbles[bi].dataset.messageId!==doc.id)continue;
-                  var chips=bubbles[bi].querySelectorAll('.message-reaction-chip[data-reaction-emoji]');
-                  for(var ci=0;ci<chips.length;ci++){
-                    if(chips[ci].dataset.reactionEmoji===emoji){
-                      if(window.liniAnimateReaction)window.liniAnimateReaction(chips[ci]);
-                      return;
-                    }
-                  }
-                }
-                if(++attempts<18)requestAnimationFrame(animateRenderedChip);
-              }
-              requestAnimationFrame(animateRenderedChip);
-            }
-          }).finally(function(){
-            requestAnimationFrame(restore);setTimeout(restore,80);setTimeout(restore,260);
-          });
-        });
-        reactionRow.appendChild(chip);
-      });
-      b.appendChild(reactionRow);
-    }
+    syncMessageReactionRow(b,doc,m,false);
     return b;
   }
   function findChatMessageBubble(box,messageId){
@@ -2251,6 +2258,14 @@ if(!box.querySelector('.day')){
     var messageData=change.doc.data()||{};
     if(existing&&existing.dataset.liniPending==='1'&&change.doc.metadata&&change.doc.metadata.hasPendingWrites)return;
     if(existing&&existing.dataset.liniPending==='1'&&messageRenderContentSignature(messageData)===existing.dataset.contentSignature){existing.dataset.createdAtMs=String(cachedMessageMillis(messageData));existing.dataset.liniServerConfirmed='1';existing.style.opacity='';delete existing.dataset.liniPending;var pendingStatus=existing.querySelector('.message-status');if(pendingStatus){pendingStatus.classList.remove('is-pending');applyReceiptStatus(pendingStatus,Number(existing.dataset.createdAtMs||0),activeReceiptCache);}return;}
+    if(existing&&existing.dataset.contentSignature===messageRenderContentSignature(messageData)&&existing.dataset.renderSignature!==messageRenderSignature(messageData)){
+      syncMessageReactionRow(existing,change.doc,messageData,true);
+      existing.dataset.renderSignature=messageRenderSignature(messageData);
+      existing.dataset.contentSignature=messageRenderContentSignature(messageData);
+      existing.dataset.reactions=JSON.stringify(messageData.reactions||{});
+      existing.dataset.createdAtMs=String(cachedMessageMillis(messageData));
+      return;
+    }
     if(existing&&existing.dataset.renderSignature===messageRenderSignature(messageData)){existing.dataset.createdAtMs=String(cachedMessageMillis(messageData));var oldTime=existing.querySelector(':scope > small'),nextTime=timeOf(messageData.createdAt);if(oldTime&&nextTime&&oldTime.textContent!==nextTime)oldTime.textContent=nextTime;if(messageData.senderId===uid&&activeChatId!==SAVED_CHAT_ID){var receiptNode=existing.querySelector('.message-status');if(receiptNode)applyReceiptStatus(receiptNode,Number(existing.dataset.createdAtMs||0),activeReceiptCache);}return;}
     var fresh=buildChatMessageBubble(change.doc);
     if(!fresh){if(existing)existing.remove();delete messageBubbleMap[id];return;}
