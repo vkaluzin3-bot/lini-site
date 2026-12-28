@@ -1927,9 +1927,7 @@ function startBackendHealthCheck(){
         if(countNode.textContent!==String(counts[emoji]))countNode.textContent=String(counts[emoji]);
       }else if(countNode)countNode.remove();
       delete keep[emoji];
-      if(isNew&&animateNew&&!(allowed.some(function(key){return previous[key]===emoji;}))&&window.liniAnimateReaction){
-        (function(target){requestAnimationFrame(function(){if(target.isConnected)window.liniAnimateReaction(target);});})(chip);
-      }
+      /* Keep newly added reactions visually stable: no one-frame pop/opacity flash. */
     });
     Object.keys(keep).forEach(function(emoji){keep[emoji].remove();});
   }
