@@ -5912,7 +5912,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v66';
+  var LINI_SW_VERSION='v67';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9746,6 +9746,36 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
   #liniPhotoViewer{perspective:none!important;-webkit-perspective:none!important}
   #liniPhotoViewer .lini-photo-card{transition:none!important}
   #liniPhotoViewer .lini-photo-card::before{display:none!important}
+}
+</style>
+
+<style id="lini-photo-viewer-hard-size-and-gesture-v67">
+/* Override legacy max-content / 88vw rules that were defeating JS sizing. */
+#liniPhotoViewer .lini-photo-card{
+  width: min(56vw, 56vh)!important;
+  height: auto!important;
+  max-width: 56vw!important;
+  max-height: 60dvh!important;
+  margin: 0!important;
+  flex: none!important;
+}
+#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image,
+#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+}
+#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{
+  position:relative!important;
+  z-index:2!important;
+}
+#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
 }
 </style>
 </body>
