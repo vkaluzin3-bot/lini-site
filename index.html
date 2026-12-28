@@ -1182,140 +1182,137 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
 </style>
 <script id="lini-chat-gestures-v27">
 (function(){
+  'use strict';
   var chat=document.getElementById('chatScreen'),app=document.querySelector('.app');
   if(!chat||!app)return;
   var startX=0,startY=0,tracking=false,dragging=false,settling=false,samples=[];
-  var gestureWidth=0,pendingX=0,moveFrame=0,settleTimer=0,settleHandler=null,underlay=null,underlayOffset=0;
-  var edgeWidth=Math.min(148,Math.max(108,(window.innerWidth||375)*.34));
-  var commitMin=72,quickFlickMin=46,velocityMin=.52;
-
-  function ignoredTarget(target){
+  var width=0,pendingX=0,frame=0,settleTimer=0,settleHandler=null,underlay=null,underlayStart=0;
+  var edgeWidth=Math.min(112,Math.max(76,(window.innerWidth||375)*.27));
+  function dock(){return app.querySelector(':scope > .bottom');}
+  function ignored(target){
     if(!target||!target.closest)return false;
     if(target.closest('input,textarea,select,[contenteditable="true"],a,.lini-video-panel,.lini-video-message-seek,.lini-video-message-ring,.lini-tool-overlay,.lini-dialog-overlay'))return true;
     var button=target.closest('button');
     return !!(button&&!button.closest('.chat-top .back'));
-  }
-  function dock(){return app.querySelector(':scope > .bottom');}
-  function clearMotion(){
-    ['transform','transition','border-radius','box-shadow','will-change'].forEach(function(prop){chat.style.removeProperty(prop);});
-    var nav=dock();
-    if(nav){nav.style.removeProperty('opacity');nav.style.removeProperty('transition');}
-    chat.style.pointerEvents='';
-    app.classList.remove('lini-chat-peeking');
-    if(underlay){
-      ['transform','transition','will-change'].forEach(function(prop){underlay.style.removeProperty(prop);});
-      underlay=null;
-    }
-  }
-  function addSample(x){
-    var now=performance.now();samples.push({x:x,t:now});
-    while(samples.length>2&&now-samples[0].t>105)samples.shift();
-  }
-  function getVelocity(){
-    if(samples.length<2)return 0;
-    var first=samples[0],last=samples[samples.length-1];
-    return (last.x-first.x)/Math.max(1,last.t-first.t);
   }
   function stopSettle(){
     if(settleTimer){clearTimeout(settleTimer);settleTimer=0;}
     if(settleHandler){chat.removeEventListener('transitionend',settleHandler);settleHandler=null;}
     settling=false;
   }
-  function animateBack(){
+  function clearMotion(){
+    ['transform','transition','will-change'].forEach(function(p){chat.style.removeProperty(p);});
+    var nav=dock();
+    if(nav){nav.style.removeProperty('opacity');nav.style.removeProperty('transition');}
+    if(underlay){
+      ['transform','transition','will-change'].forEach(function(p){underlay.style.removeProperty(p);});
+      underlay=null;
+    }
+    app.style.removeProperty('--lini-swipe-dim');
+    app.classList.remove('lini-chat-peeking');
+  }
+  function sample(x){
+    var now=performance.now();samples.push({x:x,t:now});
+    while(samples.length>2&&now-samples[0].t>110)samples.shift();
+  }
+  function velocity(){
+    if(samples.length<2)return 0;
+    var first=samples[0],last=samples[samples.length-1];
+    return (last.x-first.x)/Math.max(1,last.t-first.t);
+  }
+  function render(x){
+    x=Math.max(0,Math.min(width,x));pendingX=x;
+    chat.style.setProperty('transform','translate3d('+x.toFixed(2)+'px,0,0)','important');
+    if(underlay){
+      underlay.style.setProperty('transform','translate3d('+(-underlayStart+x*.3).toFixed(2)+'px,0,0)','important');
+    }
+    var progress=Math.max(0,Math.min(1,x/Math.max(1,width)));
+    app.style.setProperty('--lini-swipe-dim',((1-progress)*.18).toFixed(3));
+    var nav=dock();if(nav)nav.style.setProperty('opacity',progress.toFixed(3),'important');
+  }
+  function settle(commit,speed){
     tracking=false;dragging=false;samples=[];
-    if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;}
+    if(frame){cancelAnimationFrame(frame);frame=0;}
     stopSettle();settling=true;
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var duration=reduced?1:280,finished=false;
-    chat.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.22,.72,.2,1)','important');
-    chat.style.setProperty('transform','translate3d(0,0,0)','important');
-    if(underlay){
-      underlay.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.22,.72,.2,1)','important');
-      underlay.style.setProperty('transform','translate3d(0,0,0)','important');
+    var duration=reduced?1:Math.max(175,Math.min(270,250-Math.min(1.5,Math.abs(speed||0))*45));
+    var done=false;
+    chat.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.2,.8,.2,1)','important');
+    if(underlay)underlay.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.2,.8,.2,1)','important');
+    var nav=dock();if(nav)nav.style.setProperty('transition','opacity '+duration+'ms ease','important');
+    if(commit){
+      chat.style.setProperty('transform','translate3d('+width+'px,0,0)','important');
+      if(underlay)underlay.style.setProperty('transform','translate3d(0,0,0)','important');
+      app.style.setProperty('--lini-swipe-dim','0');
+      if(nav)nav.style.setProperty('opacity','1','important');
+    }else{
+      chat.style.setProperty('transform','translate3d(0,0,0)','important');
+      if(underlay)underlay.style.setProperty('transform','translate3d('+(-underlayStart)+'px,0,0)','important');
+      app.style.setProperty('--lini-swipe-dim','.18');
+      if(nav)nav.style.setProperty('opacity','0','important');
     }
-    var nav=dock();
-    if(nav){nav.style.setProperty('transition','opacity '+duration+'ms ease','important');nav.style.setProperty('opacity','0','important');}
-    function done(event){
-      if(finished)return;
+    function finish(event){
+      if(done)return;
       if(event&&(event.target!==chat||event.propertyName!=='transform'))return;
-      finished=true;stopSettle();clearMotion();
+      done=true;stopSettle();
+      if(commit){
+        window.closeChat();
+      }
+      clearMotion();
     }
-    settleHandler=done;
-    chat.addEventListener('transitionend',done);
-    settleTimer=setTimeout(function(){done();},duration+140);
+    settleHandler=finish;chat.addEventListener('transitionend',finish);
+    settleTimer=setTimeout(function(){finish();},duration+100);
   }
-  chat.addEventListener('touchstart',function(event){
-    if(settling||!chat.classList.contains('active')||chat.dataset.closing==='1'||!event.touches||event.touches.length!==1)return;
-    if(ignoredTarget(event.target))return;
-    var touch=event.touches[0];
-    startX=touch.clientX;startY=touch.clientY;
-    tracking=startX<=edgeWidth;dragging=false;samples=[];
-    underlay=null;underlayOffset=0;
-    gestureWidth=chat.getBoundingClientRect().width||window.innerWidth||430;
-    pendingX=0;
-    if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;}
-    if(tracking)addSample(touch.clientX);
+  chat.addEventListener('touchstart',function(e){
+    if(settling||!chat.classList.contains('active')||chat.dataset.closing==='1'||!e.touches||e.touches.length!==1)return;
+    if(ignored(e.target))return;
+    var t=e.touches[0];startX=t.clientX;startY=t.clientY;
+    tracking=startX<=edgeWidth;dragging=false;samples=[];pendingX=0;
+    width=chat.getBoundingClientRect().width||window.innerWidth||390;
+    underlay=null;underlayStart=width*.3;
+    if(frame){cancelAnimationFrame(frame);frame=0;}
+    if(tracking)sample(t.clientX);
   },{passive:true,capture:true});
-  chat.addEventListener('touchmove',function(event){
-    if(!tracking||settling||!event.touches||event.touches.length!==1)return;
-    var touch=event.touches[0],dx=touch.clientX-startX,dy=touch.clientY-startY;
+  chat.addEventListener('touchmove',function(e){
+    if(!tracking||settling||!e.touches||e.touches.length!==1)return;
+    var t=e.touches[0],dx=t.clientX-startX,dy=t.clientY-startY;
     if(!dragging){
-      if(dx<-10){tracking=false;return;}
-      if(Math.abs(dy)>11&&Math.abs(dy)>Math.abs(dx)*1.08){tracking=false;return;}
-      if(dx<6||Math.abs(dx)<Math.abs(dy)*1.12)return;
+      if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){tracking=false;samples=[];return;}
+      if(dx<-8){tracking=false;samples=[];return;}
+      if(dx<8||Math.abs(dx)<=Math.abs(dy))return;
       dragging=true;
       app.classList.add('lini-chat-peeking');
       underlay=app.querySelector(':scope > .screen.active:not(#chatScreen)');
       if(underlay){
-        underlayOffset=Math.round(gestureWidth*.16);
         underlay.style.setProperty('transition','none','important');
         underlay.style.setProperty('will-change','transform');
-        underlay.style.setProperty('transform','translate3d(-'+underlayOffset+'px,0,0)','important');
+        underlay.style.setProperty('transform','translate3d('+(-underlayStart)+'px,0,0)','important');
       }
       chat.style.setProperty('transition','none','important');
       chat.style.setProperty('will-change','transform');
-      var nav=dock();
-      if(nav){nav.style.setProperty('transition','none','important');nav.style.setProperty('opacity','0','important');}
+      var nav=dock();if(nav){nav.style.setProperty('transition','none','important');nav.style.setProperty('opacity','0','important');}
     }
     if(dx<0)dx=0;
-    pendingX=Math.min(dx,gestureWidth);addSample(touch.clientX);
-    if(!moveFrame)moveFrame=requestAnimationFrame(function(){
-      moveFrame=0;
-      chat.style.setProperty('transform','translate3d('+pendingX.toFixed(2)+'px,0,0)','important');
-      if(underlay){
-        var reveal=Math.max(0,Math.min(1,pendingX/gestureWidth));
-        underlay.style.setProperty('transform','translate3d('+(-underlayOffset*(1-reveal)).toFixed(2)+'px,0,0)','important');
-      }
-      var nav=dock();
-      if(nav)nav.style.setProperty('opacity',Math.min(1,pendingX/95).toFixed(3),'important');
-    });
-    if(event.cancelable)event.preventDefault();
+    sample(t.clientX);
+    if(!frame)frame=requestAnimationFrame(function(){frame=0;render(dx);});
+    if(e.cancelable)e.preventDefault();
   },{passive:false,capture:true});
-  function end(event){
+  function end(e){
     if(!tracking||settling)return;
     tracking=false;
     if(!dragging){samples=[];return;}
-    var touch=event.changedTouches&&event.changedTouches[0];
-    if(touch&&(!samples.length||Math.abs(touch.clientX-samples[samples.length-1].x)>1))addSample(touch.clientX);
-    var dx=touch?Math.max(0,touch.clientX-startX):pendingX;
-    var speed=getVelocity(),width=gestureWidth||window.innerWidth||430;
-    if(moveFrame){
-      cancelAnimationFrame(moveFrame);moveFrame=0;
-      chat.style.setProperty('transform','translate3d('+Math.min(dx,width).toFixed(2)+'px,0,0)','important');
-      if(underlay){
-        var finalReveal=Math.max(0,Math.min(1,dx/width));
-        underlay.style.setProperty('transform','translate3d('+(-underlayOffset*(1-finalReveal)).toFixed(2)+'px,0,0)','important');
-      }
-    }
-    var commit=dx>=Math.max(commitMin,width*.24)||(speed>=velocityMin&&dx>=quickFlickMin);
-    dragging=false;samples=[];
-    if(commit)window.closeChat({fromGesture:true,velocity:speed});
-    else animateBack();
+    var t=e.changedTouches&&e.changedTouches[0];
+    if(t&&(!samples.length||Math.abs(t.clientX-samples[samples.length-1].x)>1))sample(t.clientX);
+    var dx=t?Math.max(0,t.clientX-startX):pendingX;
+    if(frame){cancelAnimationFrame(frame);frame=0;render(dx);}
+    var speed=velocity();
+    var commit=dx>=width*.35||(speed>=.5&&dx>=42);
+    settle(commit,speed);
   }
   chat.addEventListener('touchend',end,{passive:true,capture:true});
   chat.addEventListener('touchcancel',function(){
     if(!tracking&&!dragging)return;
-    if(dragging)animateBack();else{tracking=false;samples=[];}
+    if(dragging)settle(false,0);else{tracking=false;samples=[];}
   },{passive:true,capture:true});
 })();
 </script>
@@ -6584,6 +6581,72 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 @keyframes liniPickerTap{0%{transform:scale(.94)}55%{transform:scale(1.045)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){
  .message-reaction-chip,.message-reaction-emoji,.message-reaction-count,.message-reaction-picker button,.bubble.lini-reaction-wave{animation:none!important;transition:none!important;filter:none!important}
+}
+</style>
+<style id="lini-gesture-reaction-polish-v3">
+/* Keep vertical message scrolling native while the edge gesture owns horizontal motion. */
+#chatScreen,#chatScreen #messages{touch-action:pan-y;overscroll-behavior-x:none;-webkit-overflow-scrolling:touch}
+html,body,.app{overscroll-behavior-x:none}
+.app.chat-open.lini-chat-peeking{--lini-swipe-dim:.18}
+.app.chat-open.lini-chat-peeking::after{
+  content:"";position:absolute;inset:0;z-index:9;pointer-events:none;
+  background:rgba(0,0,0,var(--lini-swipe-dim,0));
+}
+#chatScreen.active{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+/* Reaction badge rises from under the bubble; emoji has its own spring. */
+.message-reaction-chip{position:relative;overflow:visible;isolation:isolate}
+.message-reaction-chip.lini-reaction-pop{
+  animation:liniReactionBadgeIn .25s cubic-bezier(.34,1.56,.64,1) both!important;
+}
+.message-reaction-chip.lini-reaction-pop .lini-reaction-emoji{
+  display:inline-block;transform-origin:center bottom;
+  animation:liniReactionEmojiIn .25s cubic-bezier(.34,1.56,.64,1) both!important;
+}
+.message-reaction-chip.lini-reaction-pop::after{
+  content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;
+  animation:liniReactionRipple .28s ease-out both;
+}
+.message-reaction-chip.lini-reaction-pop .lini-reaction-count{
+  animation:liniReactionCountIn .2s ease-out both;
+}
+@keyframes liniReactionBadgeIn{
+  0%{transform:translateY(6px) scale(.6);opacity:0}
+  68%{transform:translateY(-1px) scale(1.08);opacity:1}
+  100%{transform:translateY(0) scale(1);opacity:1}
+}
+@keyframes liniReactionEmojiIn{
+  0%{transform:scale(.35) rotate(-10deg);opacity:0}
+  60%{transform:scale(1.25) rotate(3deg);opacity:1}
+  100%{transform:scale(1) rotate(0);opacity:1}
+}
+@keyframes liniReactionRipple{
+  0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lime) 38%,transparent);opacity:.9}
+  100%{box-shadow:0 0 0 10px transparent;opacity:0}
+}
+@keyframes liniReactionCountIn{
+  0%{transform:translateY(4px);opacity:0}
+  100%{transform:translateY(0);opacity:1}
+}
+/* Individual scale avoids overwriting transforms used by message bubbles. */
+.bubble.lini-reaction-wave{animation:liniReactionBubbleSquash .14s ease-out both!important}
+@keyframes liniReactionBubbleSquash{
+  0%{scale:1 1}
+  42%{scale:1.025 .975}
+  100%{scale:1 1}
+}
+.message-reaction-picker button{animation:liniReactionPickerEnter .18s ease-out both}
+.message-reaction-picker button:nth-child(2){animation-delay:18ms}
+.message-reaction-picker button:nth-child(3){animation-delay:36ms}
+.message-reaction-picker button:nth-child(4){animation-delay:54ms}
+.message-reaction-picker button.lini-picker-tap{animation:liniReactionPickerTap .2s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes liniReactionPickerEnter{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes liniReactionPickerTap{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-4px) scale(1.08)}100%{transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  .message-reaction-chip.lini-reaction-pop,.message-reaction-chip.lini-reaction-pop .lini-reaction-emoji,
+  .message-reaction-chip.lini-reaction-pop .lini-reaction-count,.message-reaction-chip.lini-reaction-pop::after,
+  .bubble.lini-reaction-wave,.message-reaction-picker button,.message-reaction-picker button.lini-picker-tap{
+    animation:none!important;transition:none!important;scale:1 1!important
+  }
 }
 </style>
 </body></html>
