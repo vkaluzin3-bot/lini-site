@@ -407,4 +407,51 @@
  var originalPaint=paintAwards;
  window.liniPaintMirrorAwards=function(stats){window.liniMirrorAwardStats=stats;originalPaint(stats);};
  var oldLoad=window.liniLoadMirrorStats;document.querySelectorAll('.navitem').forEach(function(btn){if(btn.getAttribute('onclick')&&btn.getAttribute('onclick').indexOf("showScreen('mirror'")>=0)btn.addEventListener('click',function(){setTimeout(function(){window.liniLoadMirrorStats(false);},80);});});
+ /* Lightweight pointer-driven 3D tilt for the live weekly card. No canvas/WebGL
+    and no network work: only transforms and a local glare overlay. */
+ (function initWeeklyCardTilt(){
+  var card=document.getElementById('mirrorWeeklyCard');
+  if(!card||card.dataset.liniTiltReady==='1')return;
+  card.dataset.liniTiltReady='1';
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var section=card.parentElement;
+  if(section){section.classList.add('lini-weekly-card-stage');}
+  var glare=document.createElement('span');
+  glare.className='lini-weekly-card-glare';
+  glare.setAttribute('aria-hidden','true');
+  card.appendChild(glare);
+  var currentX=0,currentY=0,targetX=0,targetY=0,raf=0,active=false;
+  function paint(){
+   raf=0;
+   currentX+=(targetX-currentX)*.16;
+   currentY+=(targetY-currentY)*.16;
+   card.style.transform='rotateX('+currentX.toFixed(2)+'deg) rotateY('+currentY.toFixed(2)+'deg)';
+   glare.style.setProperty('--glare-x',(50+currentY*2.4)+'%');
+   glare.style.setProperty('--glare-y',(50-currentX*2.4)+'%');
+   if(Math.abs(targetX-currentX)>.08||Math.abs(targetY-currentY)>.08){raf=requestAnimationFrame(paint);}
+   else if(!active){card.style.transform='';}
+  }
+  function schedule(){if(!raf)raf=requestAnimationFrame(paint);}
+  function move(e){
+   if(!active)return;
+   var r=card.getBoundingClientRect();
+   var nx=Math.max(-1,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)*2-1));
+   var ny=Math.max(-1,Math.min(1,(e.clientY-r.top)/Math.max(1,r.height)*2-1));
+   targetY=nx*15;targetX=-ny*13;schedule();
+  }
+  function reset(){
+   active=false;targetX=0;targetY=0;schedule();
+   card.classList.remove('is-tilting');
+  }
+  card.addEventListener('pointerdown',function(e){
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   active=true;card.classList.add('is-tilting');move(e);
+  },{passive:true});
+  card.addEventListener('pointermove',move,{passive:true});
+  card.addEventListener('pointerup',reset,{passive:true});
+  card.addEventListener('pointercancel',reset,{passive:true});
+  card.addEventListener('pointerleave',reset,{passive:true});
+  card.addEventListener('lostpointercapture',reset,{passive:true});
+ })();
+
 })();
