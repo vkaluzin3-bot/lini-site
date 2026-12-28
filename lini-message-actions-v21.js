@@ -106,8 +106,10 @@
       if(reaction){
         var reactionMessageId=activeMessage&&activeMessage.dataset.messageId;
         var reactionEmoji=reaction.dataset.reaction;
+        var reactionRect=reaction.getBoundingClientRect();
+        var reactionOrigin={left:reactionRect.left,top:reactionRect.top,width:reactionRect.width,height:reactionRect.height};
         if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(reactionMessageId,reactionEmoji)).then(function(saved){
-          if(saved&&window.liniAnimateReactionAfterSave)window.liniAnimateReactionAfterSave(reactionMessageId,reactionEmoji);
+          if(saved&&window.liniAnimateReactionAfterSave)window.liniAnimateReactionAfterSave(reactionMessageId,reactionEmoji,reactionOrigin);
         });
         closeMessageActions();
         return;
