@@ -343,12 +343,12 @@
   function finishChatInitialLoadingIfReady(chatId){if(activeChatId!==chatId||!chatInitialLoading)return;if(chatStateServerReady&&chatMessagesServerReady){chatInitialLoading=false;renderChatPresence();}}
   function renderChatPresence(){
     var node=el('chatPresence');if(!node)return;
-    if(chatInitialLoading){node.textContent='Обновление';node.classList.add('lini-loading-status');node.classList.remove('is-online','is-typing');return;}node.classList.remove('lini-loading-status');
+    if(chatInitialLoading){node.innerHTML='Обновление<span class="lini-status-dots" aria-hidden="true"><i></i><i></i><i></i></span>';node.classList.add('lini-loading-status');node.classList.remove('is-online','is-typing');return;}node.classList.remove('lini-loading-status');
     var activeRow=chatRows.find(function(r){return r.id===activeChatId;});
     if((activeChatState&&activeChatState.isGroup)||(activeRow&&activeRow.isGroup)){var members=(activeChatState&&activeChatState.participants)||(activeRow&&activeRow.data&&activeRow.data.participants)||[];node.textContent=members.length+' участника';node.classList.remove('is-online','is-typing');return;}
     if(!activeOther){node.textContent='';node.classList.remove('is-online','is-typing');return;}
     var typing=isChatTyping(activeChatState,activeOther);
-    if(typing){node.textContent='';node.classList.remove('is-online');node.classList.add('is-typing');return;}
+    if(typing){node.innerHTML='<span class="lini-typing-label">печатает</span><span class="lini-status-dots" aria-hidden="true"><i></i><i></i><i></i></span>';node.classList.remove('is-online','lini-loading-status');node.classList.add('is-typing');return;}
     node.classList.remove('is-typing');
     var profile=getPeerPresenceProfile(activeOther),ms=presenceLastSeenMillis(profile);
     var online=isUserOnline(activeOther,profile);
