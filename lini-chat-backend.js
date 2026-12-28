@@ -418,7 +418,7 @@
       },TYPING_DEBOUNCE_MS);
     }
     if(typingTimer)clearTimeout(typingTimer);
-    typingTimer=setTimeout(function(){if(typingChatId===id)stopTyping(id);},4500);
+    typingTimer=setTimeout(function(){if(typingChatId===id)stopTyping(id);},650);
   }
   var typingInput=el('messageInput');
   if(typingInput){
