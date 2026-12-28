@@ -2144,7 +2144,7 @@ input, textarea {
     viewer.addEventListener('touchstart',onTouchStart,{passive:false});
     viewer.addEventListener('touchmove',onTouchMove,{passive:false});
     viewer.addEventListener('touchend',onTouchEnd,{passive:false});
-    viewer.addEventListener('touchcancel',onTouchEnd,{passive:false});
+    viewer.addEventListener('touchcancel',onTouchCancel,{passive:false});
     viewer.addEventListener('pointerdown',onMouseDown);
     viewer.addEventListener('pointermove',onMouseMove);
     viewer.addEventListener('pointerup',onMouseUp);
@@ -2256,9 +2256,16 @@ input, textarea {
     var width=Math.max(1,Math.min(boxW,boxH*ratio));
     var height=width/ratio;
     if(height>boxH){height=boxH;width=height*ratio;}
-    photoCard.style.width=Math.round(width)+'px';
-    photoCard.style.height=Math.round(height)+'px';
+    photoCard.style.setProperty('width',Math.round(width)+'px','important');
+    photoCard.style.setProperty('height',Math.round(height)+'px','important');
+    photoCard.style.setProperty('max-width',Math.round(boxW)+'px','important');
+    photoCard.style.setProperty('max-height',Math.round(boxH)+'px','important');
     photoCard.style.display='block';
+    viewerImage.style.setProperty('width','100%','important');
+    viewerImage.style.setProperty('height','100%','important');
+    viewerImage.style.setProperty('max-width','none','important');
+    viewerImage.style.setProperty('max-height','none','important');
+    viewerImage.style.setProperty('object-fit','contain','important');
     viewerImage.style.display='block';
     viewerImage.style.visibility='visible';
     viewerImage.style.opacity='1';
@@ -2274,7 +2281,7 @@ input, textarea {
     lockPageScroll();
     resetZoom();
     galleryUrls=Array.isArray(urls)?urls.slice():[];galleryIndex=Number.isInteger(index)?Math.max(0,Math.min(index,galleryUrls.length-1)):Math.max(0,galleryUrls.indexOf(src));flipBusy=false;flipDirection=0;cardRotation=0;activeFace='front';preparedTarget=-1;
-    photoCard.style.transition='none';photoCard.style.transform='rotateY(0deg)';photoCard.style.width='';photoCard.style.height='';
+    photoCard.style.transition='none';photoCard.style.transform='rotateY(0deg)';photoCard.style.removeProperty('width');photoCard.style.removeProperty('height');photoCard.style.removeProperty('max-width');photoCard.style.removeProperty('max-height');
     viewerImage.onload=sizeCardToImage;viewerImage.onerror=function(){console.error('LINI photo viewer: image failed to load',src);};viewerImage.style.display='block';viewerImage.style.visibility='visible';viewerImage.style.opacity='1';viewerImage.src=String(src);viewerImage.alt=alt||'Увеличенная фотография';if(viewerImage.complete&&viewerImage.naturalWidth)sizeCardToImage();if(photoBackImage){photoBackImage.onload=null;photoBackImage.onerror=null;photoBackImage.removeAttribute('src');}if(galleryUrls.length>1)preloadGalleryNeighbors();
     viewer.classList.add('is-open');
     viewer.querySelector('button').focus({preventScroll:true});
@@ -2453,6 +2460,18 @@ input, textarea {
     if(e.touches.length===1&&gesture.type!=='pinch'){
       var t=e.touches[0];
       moveSingle(t.clientX,t.clientY,e);
+    }
+  }
+  function onTouchCancel(){
+    if(!gesture)return;
+    var g=gesture;gesture=null;
+    viewer.classList.remove('is-dragging');
+    if(g.type==='flip')springCardBack();
+    else if(g.type==='tilt'||g.type==='pending')resetTilt();
+    else if(g.type==='dismiss'){
+      photoCard.style.transition='transform .22s ease-out';
+      photoCard.style.transform='translate3d(0,0,0) scale(1)';
+      viewer.style.setProperty('--photo-viewer-bg-alpha','1');
     }
   }
   function onTouchEnd(e){
@@ -5912,7 +5931,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v67';
+  var LINI_SW_VERSION='v68';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
