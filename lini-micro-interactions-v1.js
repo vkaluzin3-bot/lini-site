@@ -48,7 +48,9 @@
    document.addEventListener('pointerover',function(e){
     if(e.pointerType!=='mouse')return;
     var bubble=e.target.closest&&e.target.closest('#messages .bubble.video-message');
-    if(!bubble||bubble.querySelector('video:not([paused])'))return;
+    if(!bubble)return;
+    var playingVideo=bubble.querySelector('video');
+    if(playingVideo&&!playingVideo.paused)return;
     active=bubble;active.classList.add('lini-video-tilt-active');
    },{passive:true});
    function reset(e){
