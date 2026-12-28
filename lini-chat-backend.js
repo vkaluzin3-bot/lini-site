@@ -1997,14 +1997,26 @@ function startBackendHealthCheck(){
       var record=document.createElement('div');record.className='lini-audio-record';var disc=document.createElement('span');disc.className='lini-audio-record-disc';var discGroove=document.createElement('span');discGroove.className='lini-audio-record-groove';var discCenter=document.createElement('span');discCenter.className='lini-audio-record-center';disc.append(discGroove,discCenter);record.appendChild(disc);var play=document.createElement('button');play.type='button';play.className='lini-audio-play';play.setAttribute('aria-label','Воспроизвести голосовое');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>';record.appendChild(play);
       var currentTime=document.createElement('span');currentTime.className='lini-audio-current';currentTime.textContent='0:00';
       var voiceReducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      var voiceTilt={x:0,y:0,tx:0,ty:0,raf:0};
+      function renderVoiceTilt(){
+        voiceTilt.x+=(voiceTilt.tx-voiceTilt.x)*.16;voiceTilt.y+=(voiceTilt.ty-voiceTilt.y)*.16;
+        player.style.transform='perspective(1000px) rotateX('+voiceTilt.x.toFixed(2)+'deg) rotateY('+voiceTilt.y.toFixed(2)+'deg)';
+        if(Math.abs(voiceTilt.tx-voiceTilt.x)>.04||Math.abs(voiceTilt.ty-voiceTilt.y)>.04){voiceTilt.raf=requestAnimationFrame(renderVoiceTilt);}
+        else{voiceTilt.x=voiceTilt.tx;voiceTilt.y=voiceTilt.ty;player.style.transform=voiceTilt.x||voiceTilt.y?'perspective(1000px) rotateX('+voiceTilt.x+'deg) rotateY('+voiceTilt.y+'deg)':'';voiceTilt.raf=0;}
+      }
       function setVoiceCardTilt(x,y){
         if(voiceReducedMotion||!audio.paused)return;
         var rect=player.getBoundingClientRect(),nx=(x-rect.left)/Math.max(1,rect.width)-.5,ny=(y-rect.top)/Math.max(1,rect.height)-.5;
-        player.style.transform='perspective(900px) rotateX('+Math.max(-7,Math.min(7,-ny*14)).toFixed(2)+'deg) rotateY('+Math.max(-7,Math.min(7,nx*14)).toFixed(2)+'deg)';
-        player.classList.add('is-tilted');
+        voiceTilt.tx=Math.max(-6,Math.min(6,-ny*12));voiceTilt.ty=Math.max(-6,Math.min(6,nx*12));
+        player.classList.add('is-tilted');if(!voiceTilt.raf)voiceTilt.raf=requestAnimationFrame(renderVoiceTilt);
       }
-      function resetVoiceCardTilt(){player.style.transform='';player.classList.remove('is-tilted');}
+      function resetVoiceCardTilt(){
+        voiceTilt.tx=0;voiceTilt.ty=0;
+        if(!voiceTilt.raf)voiceTilt.raf=requestAnimationFrame(renderVoiceTilt);
+        player.classList.remove('is-tilted');
+      }
       player.addEventListener('touchstart',function(e){if(e.touches.length!==1||e.target.closest('button'))return;if(audio.paused)setVoiceCardTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+      player.addEventListener('touchmove',function(e){if(e.touches.length===1&&audio.paused&&!e.target.closest('button'))setVoiceCardTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
       player.addEventListener('touchend',resetVoiceCardTilt,{passive:true});
       player.addEventListener('touchcancel',resetVoiceCardTilt,{passive:true});
       player.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&audio.paused)setVoiceCardTilt(e.clientX,e.clientY);});
@@ -2018,7 +2030,9 @@ function startBackendHealthCheck(){
         var duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:(Number(m.duration)||0);
         var current=Number(audio.currentTime)||0,progress=duration>0?Math.max(0,Math.min(1,current/duration)):0;
         currentTime.textContent=formatVoiceTime(current);totalTime.textContent=formatVoiceTime(duration);
-        bars.forEach(function(node,index){node.classList.toggle('is-played',index/ bars.length<progress);});
+        bars.forEach(function(node,index){node.classList.toggle('is-played',index/bars.length<progress);node.style.setProperty('--bar-phase',String((index%7)*.11)+'s');});
+        wave.style.setProperty('--voice-progress',String(progress*100)+'%');
+        player.style.setProperty('--voice-progress',String(progress*100)+'%');
         play.innerHTML=audio.paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
         play.setAttribute('aria-label',audio.paused?'Воспроизвести голосовое':'Приостановить голосовое');
         player.classList.toggle('is-playing',!audio.paused);player.classList.toggle('is-paused',audio.paused);
@@ -2119,15 +2133,25 @@ function startBackendHealthCheck(){
       ring.addEventListener('pointermove',function(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekFromCircle(e);});
       function endCircleSeek(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekPointer=null;wrap.classList.remove('is-seeking');seekDot.classList.remove('is-seeking');seekThumb.setAttribute('r','3.2');showControls();}
       ring.addEventListener('pointerup',endCircleSeek);ring.addEventListener('pointercancel',endCircleSeek);
-      var circleReducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      var circleReducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),circleTilt={x:0,y:0,tx:0,ty:0,raf:0};
+      function renderCircleTilt(){
+        circleTilt.x+=(circleTilt.tx-circleTilt.x)*.16;circleTilt.y+=(circleTilt.ty-circleTilt.y)*.16;
+        wrap.style.transform='perspective(1000px) rotateX('+circleTilt.x.toFixed(2)+'deg) rotateY('+circleTilt.y.toFixed(2)+'deg)';
+        if(Math.abs(circleTilt.tx-circleTilt.x)>.04||Math.abs(circleTilt.ty-circleTilt.y)>.04)circleTilt.raf=requestAnimationFrame(renderCircleTilt);
+        else{circleTilt.x=circleTilt.tx;circleTilt.y=circleTilt.ty;wrap.style.transform=circleTilt.x||circleTilt.y?'perspective(1000px) rotateX('+circleTilt.x+'deg) rotateY('+circleTilt.y+'deg)':'';circleTilt.raf=0;}
+      }
       function setCircleCardTilt(x,y){
         if(circleReducedMotion||!video.paused||seekPointer!==null)return;
         var rect=wrap.getBoundingClientRect(),nx=(x-rect.left)/Math.max(1,rect.width)-.5,ny=(y-rect.top)/Math.max(1,rect.height)-.5;
-        wrap.style.transform='perspective(900px) rotateX('+Math.max(-7,Math.min(7,-ny*14)).toFixed(2)+'deg) rotateY('+Math.max(-7,Math.min(7,nx*14)).toFixed(2)+'deg)';
-        wrap.classList.add('is-tilted');
+        circleTilt.tx=Math.max(-6,Math.min(6,-ny*12));circleTilt.ty=Math.max(-6,Math.min(6,nx*12));
+        wrap.classList.add('is-tilted');if(!circleTilt.raf)circleTilt.raf=requestAnimationFrame(renderCircleTilt);
       }
-      function resetCircleCardTilt(){wrap.style.transform='';wrap.classList.remove('is-tilted');}
+      function resetCircleCardTilt(){
+        circleTilt.tx=0;circleTilt.ty=0;if(!circleTilt.raf)circleTilt.raf=requestAnimationFrame(renderCircleTilt);
+        wrap.classList.remove('is-tilted');
+      }
       wrap.addEventListener('touchstart',function(e){if(e.touches.length!==1||e.target.closest('.seek-hit'))return;if(video.paused)setCircleCardTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+      wrap.addEventListener('touchmove',function(e){if(e.touches.length===1&&video.paused&&!e.target.closest('.seek-hit'))setCircleCardTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
       wrap.addEventListener('touchend',resetCircleCardTilt,{passive:true});
       wrap.addEventListener('touchcancel',resetCircleCardTilt,{passive:true});
       wrap.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&video.paused)setCircleCardTilt(e.clientX,e.clientY);});
