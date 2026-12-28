@@ -2286,7 +2286,7 @@ input, textarea {
   function applyTransform(){
     if(!viewerImage)return;
     clampPan();
-    viewerImage.style.transform='translate3d('+panX+'px,'+panY+'px,0) scale('+zoom+') translateZ(.5px)';
+    viewerImage.style.transform='translate3d('+panX+'px,'+panY+'px,0) scale('+zoom+')';
     viewerImage.style.cursor=zoom>1?'grab':'default';
   }
   function setZoom(next){
@@ -9814,5 +9814,12 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 #liniPhotoViewer.is-card-turning .lini-photo-card::before{opacity:1!important}
 #liniPhotoViewer .lini-photo-card::before{width:3px;opacity:0;transition:opacity .16s linear}
 #liniPhotoViewer .lini-photo-glare{pointer-events:none}
-</style></body>
+</style>
+<style id="lini-photo-viewer-ios-zfight-fix-v1">
+/* Keep the visible image on a stable plane; avoid front-face Z-fighting in iOS WebKit. */
+#liniPhotoViewer .lini-photo-card{transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;}
+#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{transform-style:flat!important;-webkit-transform-style:flat!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;}
+#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;}
+</style>
+</body>
 </html>
