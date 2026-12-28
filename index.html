@@ -9119,5 +9119,183 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message.mine
 }
 #messages .bubble.voice-message>small .message-status{margin-left:4px!important}
 </style>
+
+<style id="lini-unified-video-style-v1">
+/* Inline video: the message bubble is the frame; only the media viewport clips. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message{
+  position:relative!important;display:block!important;box-sizing:border-box!important;
+  width:min(78%,320px)!important;max-width:320px!important;min-width:0!important;
+  padding:0 0 27px!important;margin:0 0 15px!important;
+  border:1px solid color-mix(in srgb,var(--line) 72%,transparent)!important;
+  border-radius:20px!important;overflow:visible!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.07)!important;
+  background:var(--surface)!important;color:var(--ink)!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message.mine{
+  background:var(--ink)!important;color:var(--paper)!important;
+  border-color:color-mix(in srgb,var(--ink) 82%,white 18%)!important;
+}
+body.lini-theme-rose .app.dark-theme #chatScreen.active #messages>.bubble.video-file-message.mine{
+  background:#ff8bc5!important;color:#241421!important;border-color:#ff8bc5!important;
+}
+body.lini-theme-teal .app.dark-theme #chatScreen.active #messages>.bubble.video-file-message.mine{
+  background:#65e4d4!important;color:#102124!important;border-color:#65e4d4!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-thumb{
+  position:relative!important;display:block!important;width:100%!important;
+  max-width:none!important;max-height:360px!important;aspect-ratio:9/16!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  border:0!important;border-radius:19px 19px 0 0!important;
+  background:color-mix(in srgb,var(--ink) 10%,var(--surface))!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-thumb .lini-video-file-player{
+  display:block!important;width:100%!important;height:100%!important;max-height:360px!important;
+  aspect-ratio:auto!important;object-fit:cover!important;border:0!important;
+  border-radius:0!important;background:transparent!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-play{
+  background:linear-gradient(180deg,transparent 58%,rgba(0,0,0,.22))!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-play:before{
+  width:52px!important;height:52px!important;
+  border:1px solid color-mix(in srgb,var(--lime) 48%,rgba(255,255,255,.25))!important;
+  background:color-mix(in srgb,var(--lime) 24%,rgba(12,14,18,.48))!important;
+  box-shadow:0 4px 18px rgba(0,0,0,.18)!important;
+  -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-play svg{
+  width:21px!important;height:21px!important;fill:var(--lime)!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-file-caption{
+  display:block!important;position:relative!important;
+  padding:9px 12px 2px!important;margin:0!important;
+  color:inherit!important;font-size:14px!important;line-height:1.32!important;
+  overflow-wrap:anywhere!important;background:transparent!important;
+}
+#chatScreen .bubble.video-file-message>small{
+  position:absolute!important;right:11px!important;bottom:8px!important;
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  gap:4px!important;width:auto!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  color:inherit!important;font-size:9px!important;line-height:1!important;
+  opacity:.72!important;box-shadow:none!important;white-space:nowrap!important;
+  z-index:2!important;
+}
+#chatScreen .bubble.video-file-message>small .message-status{margin-left:3px!important}
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message>.message-reaction-list,
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message>.message-reaction-list.mine{
+  position:absolute!important;z-index:8!important;bottom:-10px!important;
+  left:9px!important;right:auto!important;top:auto!important;
+  display:flex!important;overflow:visible!important;
+  max-width:calc(100vw - 72px)!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-thumb,
+#chatScreen .bubble.video-file-message .lini-video-file-player{isolation:isolate!important}
+
+/* Video viewer: remove the heavy TV-like stage and let the media sit cleanly. */
+.lini-media-preview.is-compact{
+  background:rgba(7,9,12,.84)!important;
+  padding:calc(22px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-stage{
+  width:100%!important;max-width:520px!important;max-height:88dvh!important;
+  box-sizing:border-box!important;padding:0!important;margin:0 auto!important;
+  gap:10px!important;align-items:center!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;overflow:visible!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-frame{
+  max-width:100%!important;max-height:68dvh!important;
+  border:0!important;border-radius:17px!important;
+  background:transparent!important;box-shadow:none!important;
+  overflow:hidden!important;
+}
+.lini-media-preview.is-compact .lini-video-preview-player{
+  border:0!important;border-radius:0!important;background:transparent!important;
+  object-fit:contain!important;
+}
+.lini-video-preview-topline{
+  top:10px!important;right:10px!important;color:var(--paper)!important;
+}
+.lini-video-preview-expand{
+  width:36px!important;height:36px!important;flex-basis:36px!important;
+  border:1px solid color-mix(in srgb,var(--lime) 38%,rgba(255,255,255,.16))!important;
+  border-radius:50%!important;
+  background:color-mix(in srgb,var(--lime) 20%,rgba(10,12,14,.48))!important;
+  color:var(--lime)!important;box-shadow:none!important;
+  -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+}
+.lini-video-preview-controls{
+  width:min(100%,520px)!important;max-width:520px!important;
+  min-height:36px!important;padding:0 3px!important;gap:9px!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;color:var(--paper)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.lini-video-preview-play{
+  width:31px!important;height:31px!important;flex-basis:31px!important;
+  border:0!important;border-radius:50%!important;
+  background:color-mix(in srgb,var(--lime) 22%,rgba(255,255,255,.08))!important;
+  color:var(--lime)!important;box-shadow:none!important;
+}
+.lini-video-preview-play svg{fill:currentColor!important}
+.lini-video-preview-time{
+  color:color-mix(in srgb,var(--paper) 82%,var(--muted))!important;
+  font-size:9px!important;font-weight:600!important;
+  font-variant-numeric:tabular-nums!important;letter-spacing:.01em!important;
+}
+.lini-video-preview-seekbar{
+  height:20px!important;min-width:54px!important;
+  background:linear-gradient(to bottom,transparent 8px,color-mix(in srgb,var(--paper) 25%,transparent) 8px,color-mix(in srgb,var(--paper) 25%,transparent) 11px,transparent 11px)!important;
+}
+.lini-video-preview-seekbar:before{
+  top:8px!important;height:3px!important;
+  background:color-mix(in srgb,var(--paper) 23%,transparent)!important;
+}
+.lini-video-preview-seekfill{
+  top:8px!important;height:3px!important;background:var(--lime)!important;
+}
+.lini-video-preview-seekfill:after{
+  width:7px!important;height:7px!important;top:-2px!important;
+  background:var(--lime)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--lime) 20%,transparent)!important;
+}
+.lini-video-preview-center-play{
+  width:54px!important;height:54px!important;
+  border:1px solid color-mix(in srgb,var(--lime) 48%,rgba(255,255,255,.22))!important;
+  border-radius:50%!important;
+  background:color-mix(in srgb,var(--lime) 22%,rgba(10,12,14,.48))!important;
+  color:var(--lime)!important;box-shadow:0 4px 16px rgba(0,0,0,.16)!important;
+  -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+}
+.lini-video-preview-center-play svg{fill:currentColor!important}
+.lini-video-preview-close{
+  border:1px solid color-mix(in srgb,var(--lime) 34%,rgba(255,255,255,.16))!important;
+  background:color-mix(in srgb,var(--lime) 18%,rgba(10,12,14,.48))!important;
+  color:var(--lime)!important;box-shadow:none!important;
+}
+.lini-media-preview.is-fullscreen{
+  background:rgba(4,6,8,.98)!important;padding:0!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-stage{
+  padding:calc(58px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;gap:10px!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-frame{
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;overflow:hidden!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-controls{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-expand{
+  background:color-mix(in srgb,var(--lime) 20%,rgba(10,12,14,.5))!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .lini-video-preview-center-play,.lini-video-preview-controls,
+  .lini-video-preview-play,.lini-video-preview-expand{transition:none!important}
+}
+</style>
+
 </body>
 </html>
