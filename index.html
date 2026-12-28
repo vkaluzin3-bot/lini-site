@@ -2649,9 +2649,8 @@ input, textarea {
     if(g.type==='flip')springCardBack();
     else if(g.type==='tilt'||g.type==='pending')resetTilt();
     else if(g.type==='dismiss'){
-      photoCard.style.setProperty('transition','transform 220ms ease-out','important');
-      photoCard.style.transform='translate3d(0,0,0) scale(1)';
       viewer.style.setProperty('--photo-viewer-bg-alpha','1');
+      springCardBack();
     }
   }
   function resetZoom(){
@@ -6090,7 +6089,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v83';
+  var LINI_SW_VERSION='v84';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
