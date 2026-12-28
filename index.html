@@ -9550,5 +9550,20 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message>smal
 }
 </style>
 
+
+<style id="lini-voice-wave-animation-reliability-v1">
+/* Restore the waveform pulse while audio is actually playing. */
+html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is-playing .lini-audio-wave i{
+  animation:liniVoiceWavePulse .72s ease-in-out infinite alternate!important;
+  animation-delay:var(--bar-phase,0s)!important;
+  transform-origin:center!important;
+  will-change:transform,opacity!important;
+}
+html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is-paused .lini-audio-wave i{
+  animation:none!important;
+  will-change:auto!important;
+}
+</style>
+
 </body>
 </html>
