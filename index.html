@@ -2212,6 +2212,7 @@ input, textarea {
     if(height>availableH){height=availableH;width=height*ratio;}
     photoCard.style.width=Math.round(width)+'px';
     photoCard.style.height=Math.round(height)+'px';
+    viewerImage.onload=null;
   }
   function openViewer(src,alt,urls,index){
     if(!src)return;
