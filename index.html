@@ -6657,6 +6657,56 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 }
 </style>
 
+
+<style id="lini-media-reactions-unclip-v2">
+/* Reaction chips are children of the message bubble, so the bubble itself
+   must never clip them. Clip only the actual media viewport. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.photo-message,
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message{
+  overflow:visible!important;
+  contain:initial!important;
+  clip-path:none!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+  position:relative!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.photo-message{
+  margin-bottom:18px!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message{
+  margin-bottom:18px!important;
+}
+/* Photo albums keep their rounded crop without clipping the reaction row. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.photo-message .lini-photo-grid,
+html body .app.chat-open #chatScreen.active #messages>.bubble.photo-message .lini-photo-cell{
+  overflow:hidden!important;
+}
+/* Circular video remains clipped to its own circular viewport only. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message .lini-video-message-player{
+  overflow:hidden!important;
+  border-radius:50%!important;
+  clip-path:none!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message .lini-video-message-player video,
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message .lini-video-circle{
+  overflow:hidden!important;
+  border-radius:50%!important;
+  clip-path:circle(50% at 50% 50%)!important;
+}
+/* Keep the reaction pill above neighboring media and outside the crop. */
+html body .app.chat-open #chatScreen.active #messages>.bubble:has(> .message-reaction-list){
+  isolation:isolate!important;
+  z-index:2!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble > .message-reaction-list{
+  position:absolute!important;
+  display:flex!important;
+  overflow:visible!important;
+  z-index:20!important;
+  bottom:-10px!important;
+}
+</style>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
