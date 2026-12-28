@@ -1996,31 +1996,7 @@ function startBackendHealthCheck(){
       var player=document.createElement('div');player.className='lini-audio-card';
       var record=document.createElement('div');record.className='lini-audio-record';var disc=document.createElement('span');disc.className='lini-audio-record-disc';var discGroove=document.createElement('span');discGroove.className='lini-audio-record-groove';var discCenter=document.createElement('span');discCenter.className='lini-audio-record-center';disc.append(discGroove,discCenter);record.appendChild(disc);var play=document.createElement('button');play.type='button';play.className='lini-audio-play';play.setAttribute('aria-label','Воспроизвести голосовое');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>';record.appendChild(play);
       var currentTime=document.createElement('span');currentTime.className='lini-audio-current';currentTime.textContent='0:00';
-      var voiceReducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      var voiceTilt={x:0,y:0,tx:0,ty:0,raf:0};
-      function renderVoiceTilt(){
-        voiceTilt.x+=(voiceTilt.tx-voiceTilt.x)*.16;voiceTilt.y+=(voiceTilt.ty-voiceTilt.y)*.16;
-        player.style.transform='perspective(1000px) rotateX('+voiceTilt.x.toFixed(2)+'deg) rotateY('+voiceTilt.y.toFixed(2)+'deg)';
-        if(Math.abs(voiceTilt.tx-voiceTilt.x)>.04||Math.abs(voiceTilt.ty-voiceTilt.y)>.04){voiceTilt.raf=requestAnimationFrame(renderVoiceTilt);}
-        else{voiceTilt.x=voiceTilt.tx;voiceTilt.y=voiceTilt.ty;player.style.transform=voiceTilt.x||voiceTilt.y?'perspective(1000px) rotateX('+voiceTilt.x+'deg) rotateY('+voiceTilt.y+'deg)':'';voiceTilt.raf=0;}
-      }
-      function setVoiceCardTilt(x,y){
-        if(voiceReducedMotion||!audio.paused)return;
-        var rect=player.getBoundingClientRect(),nx=(x-rect.left)/Math.max(1,rect.width)-.5,ny=(y-rect.top)/Math.max(1,rect.height)-.5;
-        voiceTilt.tx=Math.max(-6,Math.min(6,-ny*12));voiceTilt.ty=Math.max(-6,Math.min(6,nx*12));
-        player.classList.add('is-tilted');if(!voiceTilt.raf)voiceTilt.raf=requestAnimationFrame(renderVoiceTilt);
-      }
-      function resetVoiceCardTilt(){
-        voiceTilt.tx=0;voiceTilt.ty=0;
-        if(!voiceTilt.raf)voiceTilt.raf=requestAnimationFrame(renderVoiceTilt);
-        player.classList.remove('is-tilted');
-      }
-      player.addEventListener('touchstart',function(e){if(e.touches.length!==1||e.target.closest('button'))return;if(audio.paused)setVoiceCardTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
-      player.addEventListener('touchmove',function(e){if(e.touches.length===1&&audio.paused&&!e.target.closest('button'))setVoiceCardTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
-      player.addEventListener('touchend',resetVoiceCardTilt,{passive:true});
-      player.addEventListener('touchcancel',resetVoiceCardTilt,{passive:true});
-      player.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&audio.paused)setVoiceCardTilt(e.clientX,e.clientY);});
-      player.addEventListener('pointerleave',resetVoiceCardTilt);
+      /* Voice cards stay flat. 3D is reserved for the fullscreen media viewer. */
       var wave=document.createElement('button');wave.type='button';wave.className='lini-audio-wave';wave.setAttribute('aria-label','Перемотать голосовое сообщение');
       var seed=0;String(doc.id||'voice').split('').forEach(function(ch){seed=(seed*31+ch.charCodeAt(0))>>>0;});
       var bars=[];for(var wi=0;wi<30;wi++){seed=(seed*1664525+1013904223)>>>0;var bar=document.createElement('i');bar.style.height=(4+(seed%13))+'px';bar.style.setProperty('--wave-index',wi);wave.appendChild(bar);bars.push(bar);}      var totalTime=document.createElement('span');totalTime.className='lini-audio-total';
@@ -2029,14 +2005,12 @@ function startBackendHealthCheck(){
       function syncVoicePlayer(){
         var duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:(Number(m.duration)||0);
         var current=Number(audio.currentTime)||0,progress=duration>0?Math.max(0,Math.min(1,current/duration)):0;
-        currentTime.textContent=formatVoiceTime(current);totalTime.textContent=formatVoiceTime(duration);
+        currentTime.textContent='';totalTime.textContent=formatVoiceTime(duration);
         bars.forEach(function(node,index){node.classList.toggle('is-played',index/bars.length<progress);node.style.setProperty('--bar-phase',String((index%7)*.11)+'s');});
         wave.style.setProperty('--voice-progress',String(progress*100)+'%');
-        player.style.setProperty('--voice-progress',String(progress*100)+'%');
         play.innerHTML=audio.paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
         play.setAttribute('aria-label',audio.paused?'Воспроизвести голосовое':'Приостановить голосовое');
         player.classList.toggle('is-playing',!audio.paused);player.classList.toggle('is-paused',audio.paused);
-        if(!audio.paused)resetVoiceCardTilt();
       }
       play.addEventListener('click',function(e){
         e.stopPropagation();
@@ -2074,7 +2048,7 @@ function startBackendHealthCheck(){
       });
       ['loadedmetadata','durationchange','timeupdate','play','pause','ended'].forEach(function(eventName){audio.addEventListener(eventName,syncVoicePlayer);});
       audio.addEventListener('ended',function(){if(window.liniActiveVoiceAudio===audio)window.liniActiveVoiceAudio=null;});
-      player.appendChild(record);player.appendChild(currentTime);player.appendChild(wave);player.appendChild(totalTime);b.appendChild(player);syncVoicePlayer();
+      player.appendChild(play);player.appendChild(wave);player.appendChild(totalTime);b.appendChild(player);syncVoicePlayer();
     }
     else if((m.type==='video'||m.type==='circle'||m.type==='video_note'||m.type==='videonote')&&m.videoUrl){
       b.classList.add('video-message');
