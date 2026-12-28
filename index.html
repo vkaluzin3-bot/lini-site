@@ -53,7 +53,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicebubble6" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicecompact7" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
@@ -9294,6 +9294,82 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message
 @media(prefers-reduced-motion:reduce){
   .lini-video-preview-center-play,.lini-video-preview-controls,
   .lini-video-preview-play,.lini-video-preview-expand{transition:none!important}
+}
+</style>
+
+
+<style id="lini-voice-compact-fit-v7">
+/* Final compact voice layout: width follows duration, one row, metadata tucked inside. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message{
+  display:block!important;box-sizing:border-box!important;
+  width:fit-content!important;max-width:min(72%,270px)!important;min-width:0!important;
+  padding:5px 9px 15px!important;margin:0 0 2px!important;
+  border-radius:17px 17px 5px 17px!important;
+  height:auto!important;min-height:0!important;
+  overflow:visible!important;transform:none!important;transform-style:flat!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message:not(.mine){
+  border-radius:17px 17px 17px 5px!important;
+}
+#messages .bubble.voice-message>.lini-audio-card{
+  display:grid!important;
+  grid-template-columns:30px minmax(72px,1fr) 30px!important;
+  align-items:center!important;gap:6px!important;
+  width:100%!important;min-width:0!important;height:36px!important;min-height:36px!important;
+  padding:0!important;margin:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  overflow:visible!important;transform:none!important;filter:none!important;
+}
+#messages .bubble.voice-message .lini-audio-play{
+  display:grid!important;place-items:center!important;
+  width:30px!important;height:30px!important;min-width:30px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+  background:color-mix(in srgb,currentColor 14%,transparent)!important;
+  color:inherit!important;box-shadow:none!important;
+}
+#messages .bubble.voice-message .lini-audio-wave{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  align-items:center!important;justify-content:space-between!important;
+  flex:1 1 auto!important;width:100%!important;min-width:72px!important;height:30px!important;
+  margin:0!important;padding:0!important;gap:2px!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;overflow:hidden!important;touch-action:pan-y!important;
+}
+#messages .bubble.voice-message .lini-audio-wave i{
+  display:block!important;visibility:visible!important;flex:1 1 0!important;
+  min-width:1px!important;max-width:4px!important;height:var(--bar-height,8px);
+  border-radius:3px!important;background:currentColor!important;opacity:.48!important;
+}
+#messages .bubble.voice-message .lini-audio-wave i.is-played{
+  opacity:1!important;background:currentColor!important;
+}
+#messages .bubble.voice-message .lini-audio-total{
+  display:block!important;width:30px!important;min-width:30px!important;
+  margin:0!important;padding:0!important;text-align:right!important;
+  color:inherit!important;font-size:9px!important;line-height:1!important;
+  font-weight:650!important;opacity:.82!important;font-variant-numeric:tabular-nums!important;
+}
+#messages .bubble.voice-message>small{
+  position:absolute!important;right:9px!important;bottom:4px!important;
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  gap:3px!important;width:auto!important;height:9px!important;min-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:inherit!important;font-size:8px!important;line-height:1!important;
+  opacity:.72!important;white-space:nowrap!important;
+}
+#messages .bubble.voice-message>small .message-status{
+  display:inline-flex!important;align-items:center!important;margin-left:2px!important;
+}
+#messages .bubble.voice-message>small .message-status svg{
+  width:12px!important;height:11px!important;
+}
+#messages .bubble.voice-message .lini-audio-record{display:none!important}
+#messages .bubble.voice-message .lini-audio-current{display:none!important}
+#messages .bubble.voice-message .lini-audio-card.is-playing,
+#messages .bubble.voice-message .lini-audio-card.is-paused{
+  transform:none!important;filter:none!important;box-shadow:none!important;
 }
 </style>
 
