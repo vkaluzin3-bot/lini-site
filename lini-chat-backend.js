@@ -2075,7 +2075,7 @@ function startBackendHealthCheck(){
         var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.setAttribute('aria-label','Реакция '+emoji+(reactionCounts[emoji]>1?', '+reactionCounts[emoji]+' участников':', 1 участник'));chip.innerHTML='<span class="lini-reaction-emoji"></span>'+(reactionCounts[emoji]>1?'<span class="lini-reaction-count"></span>':'');chip.querySelector('.lini-reaction-emoji').textContent=emoji;if(reactionCounts[emoji]>1)chip.querySelector('.lini-reaction-count').textContent=String(reactionCounts[emoji]);
         chip.addEventListener('click',function(e){
           e.preventDefault();e.stopPropagation();
-          if(window.liniAnimateReaction)window.liniAnimateReaction(chip);
+          if(reactionValues[uid]!==emoji){if(window.liniAnimateReaction)window.liniAnimateReaction(chip);if(navigator.vibrate)try{navigator.vibrate(10);}catch(err){}}
           var messageBox=el('messages'),savedTop=messageBox?messageBox.scrollTop:0;
           if(document.activeElement===chip)chip.blur();
           var restore=function(){if(messageBox&&activeChatId===b.dataset.chatId){messageBox.scrollTop=savedTop;}};
