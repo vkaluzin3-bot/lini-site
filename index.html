@@ -6589,70 +6589,7 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 }
 </style>
 
-<style id="lini-reaction-animation-actual-v1">
-/* Visible reaction impact. Use individual translate/scale properties because legacy
-   LINI button styles intentionally lock transform:none!important. */
-#messages .message-reaction-chip.lini-reaction-pop{
- animation:liniReactionChipImpact .56s cubic-bezier(.2,.8,.25,1) both!important;
- translate:0 0;
- scale:1;
- filter:brightness(1);
-}
-#messages .message-reaction-chip.lini-reaction-pop .lini-reaction-emoji{
- animation:liniReactionEmojiImpact .48s cubic-bezier(.2,.9,.25,1) both!important;
-}
-#messages .message-reaction-chip.lini-reaction-pop::after{
- content:"";position:absolute;inset:-5px;border:1.5px solid var(--lime);
- border-radius:inherit;pointer-events:none;z-index:2;
- animation:liniReactionHaloImpact .48s ease-out both;
-}
-#messages .bubble.lini-reaction-wave{
- animation:liniReactionBubbleImpact .34s ease-out both!important;
-}
-.message-reaction-picker button.lini-picker-tap{
- animation:liniReactionPickerImpact .28s cubic-bezier(.2,.8,.25,1) both!important;
-}
-@keyframes liniReactionChipImpact{
- 0%{translate:0 9px;scale:.62;opacity:.25;filter:brightness(1)}
- 48%{translate:0 -4px;scale:1.22;opacity:1;filter:brightness(1.22)}
- 72%{translate:0 1px;scale:.96;filter:brightness(1.08)}
- 100%{translate:0 0;scale:1;opacity:1;filter:brightness(1)}
-}
-@keyframes liniReactionEmojiImpact{
- 0%{scale:.35;rotate:-22deg}
- 55%{scale:1.38;rotate:9deg}
- 78%{scale:.92;rotate:-3deg}
- 100%{scale:1;rotate:0deg}
-}
-@keyframes liniReactionHaloImpact{
- 0%{scale:.65;opacity:.85}
- 100%{scale:1.28;opacity:0}
-}
-@keyframes liniReactionBubbleImpact{
- 0%{filter:brightness(1)}
- 42%{filter:brightness(1.10)}
- 100%{filter:brightness(1)}
-}
-@keyframes liniReactionPickerImpact{
- 0%{scale:.88}
- 55%{scale:1.14}
- 100%{scale:1}
-}
-@media(prefers-reduced-motion:reduce){
- #messages .message-reaction-chip.lini-reaction-pop{
-  animation:liniReactionReducedPulse .28s ease-out both!important;
-  translate:0 0!important;scale:1!important;
- }
- #messages .message-reaction-chip.lini-reaction-pop .lini-reaction-emoji,
- #messages .bubble.lini-reaction-wave,
- .message-reaction-picker button.lini-picker-tap{animation:none!important}
- @keyframes liniReactionReducedPulse{
-  0%{opacity:.55;filter:brightness(1)}
-  55%{opacity:1;filter:brightness(1.35)}
-  100%{opacity:1;filter:brightness(1)}
- }
-}
-</style>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
@@ -8474,5 +8411,51 @@ html,body{overscroll-behavior-x:none}
 .chat .avatar{flex:0 0 50px}
 @media(prefers-reduced-motion:reduce){
   .app :where(button),#chatScreen #messages>.bubble{transition:none!important}
+}
+</style>
+
+<style id="lini-telegram-reaction-motion-v1">
+/* Telegram-like reaction travel: one clean emoji flight, then a soft badge settle. */
+.lini-reaction-flight{
+ position:fixed;z-index:1000000;pointer-events:none;
+ width:40px;height:40px;display:grid;place-items:center;
+ font:32px/1 -apple-system,BlinkMacSystemFont,"Apple Color Emoji",sans-serif;
+ filter:drop-shadow(0 5px 9px rgba(0,0,0,.2));
+ will-change:transform,opacity;
+}
+#messages .message-reaction-chip{position:relative;transform:none!important;box-shadow:none!important}
+#messages .message-reaction-chip.lini-reaction-pop{
+ animation:liniTelegramBadgeSettle .42s cubic-bezier(.2,.9,.25,1) both!important;
+ scale:1;
+}
+#messages .message-reaction-chip.lini-reaction-pop .lini-reaction-emoji{
+ display:inline-block;
+ animation:liniTelegramEmojiSettle .42s cubic-bezier(.2,.9,.25,1) both!important;
+}
+@keyframes liniTelegramBadgeSettle{
+ 0%{scale:.72;opacity:.25}
+ 58%{scale:1.13;opacity:1}
+ 78%{scale:.97}
+ 100%{scale:1;opacity:1}
+}
+@keyframes liniTelegramEmojiSettle{
+ 0%{scale:.58;rotate:-12deg}
+ 62%{scale:1.2;rotate:5deg}
+ 82%{scale:.96;rotate:-1deg}
+ 100%{scale:1;rotate:0}
+}
+.message-reaction-picker button.lini-picker-tap{
+ animation:liniTelegramPickerTap .22s cubic-bezier(.2,.8,.2,1) both!important;
+}
+@keyframes liniTelegramPickerTap{
+ 0%{scale:.9}
+ 65%{scale:1.12}
+ 100%{scale:1}
+}
+@media(prefers-reduced-motion:reduce){
+ .lini-reaction-flight{display:none!important}
+ #messages .message-reaction-chip.lini-reaction-pop,
+ #messages .message-reaction-chip.lini-reaction-pop .lini-reaction-emoji,
+ .message-reaction-picker button.lini-picker-tap{animation:none!important;scale:1!important;rotate:0!important}
 }
 </style>
