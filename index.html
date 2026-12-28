@@ -8866,5 +8866,122 @@ body.lini-theme-teal #chatScreen #chatPresence .lini-status-dots i{background:#6
   margin-bottom:16px!important;
 }
 </style>
+
+<style id="lini-voice-and-media-finish-v4">
+/* Voice notes: a compact message card, not a nested audio widget. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message{
+  position:relative!important;
+  width:252px!important;max-width:min(84%,280px)!important;min-width:0!important;
+  box-sizing:border-box!important;
+  padding:10px 11px 20px!important;
+  border-radius:19px 19px 5px 19px!important;
+  overflow:visible!important;
+  transform-style:preserve-3d!important;transform-origin:center!important;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),background .2s ease!important;
+  box-shadow:0 5px 15px rgba(0,0,0,.07)!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message:not(.mine){
+  background:color-mix(in srgb,var(--surface) 88%,var(--paper))!important;
+  color:var(--ink)!important;border:1px solid color-mix(in srgb,var(--line) 75%,transparent)!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message.mine{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--lime) 88%,white 12%),color-mix(in srgb,var(--lime) 72%,var(--paper)))!important;
+  color:color-mix(in srgb,var(--ink) 88%,#281522)!important;
+  border:1px solid color-mix(in srgb,var(--lime) 78%,white 22%)!important;
+}
+#messages .bubble.voice-message>.lini-audio-card{
+  position:relative!important;display:grid!important;
+  grid-template-columns:34px 29px minmax(0,1fr) 28px!important;
+  align-items:center!important;gap:7px!important;
+  width:100%!important;height:43px!important;min-width:0!important;
+  overflow:visible!important;padding:0!important;margin:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+#messages .lini-audio-record{
+  width:34px!important;height:34px!important;flex:none!important;
+  display:grid!important;place-items:center!important;
+  position:relative!important;border-radius:50%!important;
+  background:color-mix(in srgb,currentColor 8%,transparent)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 12%,transparent)!important;
+}
+#messages .lini-audio-record-disc{
+  width:27px!important;height:27px!important;border-radius:50%!important;position:relative!important;
+  display:block!important;background:repeating-radial-gradient(circle at center,color-mix(in srgb,currentColor 68%,transparent) 0 1px,transparent 1.5px 3px),color-mix(in srgb,currentColor 15%,transparent)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 26%,transparent),0 2px 5px rgba(0,0,0,.12)!important;
+  transition:transform .42s cubic-bezier(.2,.8,.2,1)!important;
+}
+#messages .lini-audio-record-groove{position:absolute!important;inset:5px!important;border:1px solid color-mix(in srgb,currentColor 20%,transparent)!important;border-radius:50%!important}
+#messages .lini-audio-record-center{position:absolute!important;width:6px!important;height:6px!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:var(--lime)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--lime) 22%,transparent)!important}
+#messages .lini-audio-play{
+  width:29px!important;height:29px!important;min-width:29px!important;
+  border:1px solid color-mix(in srgb,currentColor 12%,transparent)!important;
+  background:color-mix(in srgb,var(--lime) 24%,transparent)!important;
+  color:inherit!important;box-shadow:none!important;
+  transition:transform .18s ease,background .18s ease!important;
+}
+#messages .lini-audio-play:active{transform:scale(.9)!important}
+#messages .lini-audio-play svg{width:13px!important;height:13px!important}
+#messages .lini-audio-current,#messages .lini-audio-total{
+  min-width:0!important;width:auto!important;font-size:9px!important;
+  font-weight:650!important;letter-spacing:0!important;opacity:.72!important;
+  font-variant-numeric:tabular-nums!important;
+}
+#messages .lini-audio-wave{
+  position:relative!important;min-width:0!important;width:100%!important;height:34px!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:2px!important;padding:0!important;margin:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;touch-action:pan-y!important;overflow:visible!important;
+}
+#messages .lini-audio-wave:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,currentColor 0 var(--voice-progress,0%),color-mix(in srgb,currentColor 23%,transparent) var(--voice-progress,0%) 100%);opacity:.12;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+#messages .lini-audio-wave i{
+  position:relative!important;z-index:1!important;display:block!important;
+  flex:1 1 2px!important;min-width:1.5px!important;max-width:3px!important;
+  border-radius:5px!important;background:currentColor!important;opacity:.28!important;
+  transform:scaleY(1)!important;transform-origin:center!important;
+  transition:opacity .16s ease,background .16s ease!important;
+}
+#messages .lini-audio-wave i.is-played{opacity:.98!important;background:var(--lime)!important}
+#messages .lini-audio-card.is-playing .lini-audio-record-disc{animation:liniVinylSpin 2.8s linear infinite}
+#messages .lini-audio-card.is-playing .lini-audio-wave i{animation:liniVoiceWavePulse .72s ease-in-out infinite alternate;animation-delay:var(--bar-phase,0s)}
+#messages .lini-audio-card.is-paused .lini-audio-record-disc{transform:perspective(700px) rotateX(7deg) rotateZ(-5deg)}
+#messages .bubble.voice-message>small{
+  position:absolute!important;right:9px!important;bottom:5px!important;
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  gap:3px!important;width:auto!important;margin:0!important;padding:0!important;
+  font-size:8px!important;line-height:1!important;opacity:.66!important;
+}
+#messages .bubble.voice-message>small .message-status{margin-left:3px!important}
+@keyframes liniVinylSpin{to{transform:rotate(360deg)}}
+@keyframes liniVoiceWavePulse{from{transform:scaleY(.62);opacity:.55}to{transform:scaleY(1.16);opacity:1}}
+/* Media reactions stay in normal flow, below receipt metadata, never over checks. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message,
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message.mine{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  overflow:visible!important;padding-bottom:2px!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message.mine{align-items:flex-end!important}
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message>small{
+  position:relative!important;inset:auto!important;display:flex!important;
+  align-items:center!important;justify-content:flex-end!important;
+  width:100%!important;min-height:15px!important;margin:5px 0 0!important;
+  padding:0 3px!important;line-height:1!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message>.message-reaction-list,
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message>.message-reaction-list.mine{
+  position:relative!important;inset:auto!important;bottom:auto!important;left:auto!important;right:auto!important;
+  display:flex!important;align-self:inherit!important;flex-wrap:wrap!important;
+  width:max-content!important;max-width:100%!important;
+  margin:8px 0 2px!important;padding:0!important;
+  overflow:visible!important;z-index:1!important;transform:none!important;
+}
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-message .lini-video-message-player{
+  margin-bottom:0!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #messages .lini-audio-record-disc,#messages .lini-audio-wave i{animation:none!important;transition:none!important}
+  #messages .bubble.voice-message,#messages .lini-audio-play{transition:none!important}
+}
+</style>
 </body>
 </html>
