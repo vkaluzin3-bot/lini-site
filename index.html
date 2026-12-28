@@ -2459,7 +2459,7 @@ input, textarea {
     g.velocityX=(x-g.lastX)/dt;g.velocityY=(y-g.lastY)/dt;
     g.lastX=x;g.lastY=y;g.lastTime=now;
     if(g.type==='pending'){
-      if(dy>12&&dy>Math.abs(dx)*1.10){g.type='dismiss';viewer.classList.add('is-dragging');resetTilt();}
+      if(dy>12&&dy>Math.abs(dx)*1.10){g.type='dismiss';viewer.classList.add('is-dragging');clearTiltForFlip();}
       else if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.10){g.type='flip';viewer.classList.add('is-dragging');clearTiltForFlip();}
       else if(Math.hypot(dx,dy)>19){
         if(Math.abs(dx)>=Math.abs(dy)){g.type='flip';viewer.classList.add('is-dragging');clearTiltForFlip();}
@@ -2470,7 +2470,7 @@ input, textarea {
     }else if(g.type==='tilt'){
       /* Gesture direction can become clear a few frames after touch-down.
          Allow a diagonal start to resolve into a real horizontal flip. */
-      if(dy>20&&dy>Math.abs(dx)*1.12){g.type='dismiss';resetTilt();}
+      if(dy>20&&dy>Math.abs(dx)*1.12){g.type='dismiss';clearTiltForFlip();}
       else if(Math.abs(dx)>20&&Math.abs(dx)>Math.abs(dy)*1.12){g.type='flip';clearTiltForFlip();}
     }
     if(g.type==='pan'&&zoom>1.01){
@@ -2564,7 +2564,7 @@ input, textarea {
       /* A second finger can arrive during a half-finished flip. Reset that
          partial angle before changing the gesture to pinch, or the card
          remains stranded between its two faces. */
-      if(gesture&&gesture.type==='flip'){
+      if(gesture&&(gesture.type==='flip'||gesture.type==='tilt'||gesture.type==='dismiss')){
         gesture=null;
         photoCard.style.setProperty('transition','none','important');
         photoCard.style.transform='rotateY('+cardRotation+'deg)';
@@ -2572,6 +2572,7 @@ input, textarea {
         photoCard.style.removeProperty('transition');
         viewer.classList.remove('is-card-turning');
         preparedTarget=-1;
+        viewer.style.setProperty('--photo-viewer-bg-alpha','1');
       }
       clearTiltForFlip();
       var a=e.touches[0],b=e.touches[1];
@@ -6089,7 +6090,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v82';
+  var LINI_SW_VERSION='v83';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
