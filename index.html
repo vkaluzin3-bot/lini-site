@@ -6384,6 +6384,60 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 }
 </style>
 <script src="./lini-micro-interactions-v1.js" defer></script>
+
+<style id="lini-mirror-theme-fit-reaction-spring-v1">
+/* Mirror card follows the active LINI palette instead of carrying a separate green theme. */
+.mirror-weekly-share-section.lini-weekly-card-stage{
+  overflow:visible!important;
+  padding:14px 12px 20px!important;
+  margin-left:-12px!important;
+  margin-right:-12px!important;
+  box-sizing:border-box!important;
+}
+.mirror-weekly-card{
+  overflow:hidden;
+  box-sizing:border-box;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--ink) 88%,var(--surface)),var(--ink))!important;
+  color:var(--paper)!important;
+  border-color:color-mix(in srgb,var(--lime) 34%,var(--line))!important;
+  transform:scale(.92);
+  transform-origin:center center;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+.mirror-weekly-card:after{
+  border-color:color-mix(in srgb,var(--lime) 26%,transparent)!important;
+  box-shadow:0 0 0 25px color-mix(in srgb,var(--lime) 5%,transparent),0 0 0 55px color-mix(in srgb,var(--lime) 3%,transparent)!important;
+}
+.mirror-weekly-card-top{color:color-mix(in srgb,var(--paper) 62%,transparent)!important}
+.mirror-weekly-card-label,.mirror-weekly-card-bars span{color:var(--lime)!important}
+.mirror-weekly-card-total span,.mirror-weekly-bottom{color:color-mix(in srgb,var(--paper) 70%,transparent)!important}
+.mirror-weekly-bars{border-bottom-color:color-mix(in srgb,var(--paper) 16%,transparent)!important}
+.mirror-weekly-bars span{background:var(--lime)!important}
+.mirror-weekly-share{
+  border-color:color-mix(in srgb,var(--lime) 42%,transparent)!important;
+  background:color-mix(in srgb,var(--lime) 13%,transparent)!important;
+  color:var(--paper)!important;
+}
+/* Spring response is brief and only runs when a reaction appears. */
+.message-reaction-chip.lini-reaction-pop{animation:liniReactionPop .42s cubic-bezier(.34,1.56,.64,1) both!important}
+@keyframes liniReactionPop{
+  0%{transform:scale(.76);opacity:.55}
+  58%{transform:scale(1.19);opacity:1}
+  78%{transform:scale(.97)}
+  100%{transform:scale(1);opacity:1}
+}
+.bubble.lini-reaction-wave{animation:liniReactionWave .38s ease-out both}
+@keyframes liniReactionWave{
+  0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lime) 0%,transparent)}
+  45%{box-shadow:0 0 0 5px color-mix(in srgb,var(--lime) 16%,transparent)}
+  100%{box-shadow:0 0 0 9px color-mix(in srgb,var(--lime) 0%,transparent)}
+}
+@media(prefers-reduced-motion:reduce){
+  .mirror-weekly-card{transform:none!important}
+  .message-reaction-chip.lini-reaction-pop,.bubble.lini-reaction-wave{animation:none!important}
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
