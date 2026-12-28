@@ -2072,14 +2072,35 @@ function startBackendHealthCheck(){
     if(reactionEmojis.length){
       var reactionRow=document.createElement('div');reactionRow.className='message-reaction-list'+(m.senderId===uid?' mine':'');
       reactionEmojis.forEach(function(emoji){
-        var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.setAttribute('aria-label','Реакция '+emoji+(reactionCounts[emoji]>1?', '+reactionCounts[emoji]+' участников':', 1 участник'));chip.innerHTML='<span class="lini-reaction-emoji"></span>'+(reactionCounts[emoji]>1?'<span class="lini-reaction-count"></span>':'');chip.querySelector('.lini-reaction-emoji').textContent=emoji;if(reactionCounts[emoji]>1)chip.querySelector('.lini-reaction-count').textContent=String(reactionCounts[emoji]);
+        var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.dataset.reactionEmoji=emoji;chip.setAttribute('aria-label','Реакция '+emoji+(reactionCounts[emoji]>1?', '+reactionCounts[emoji]+' участников':', 1 участник'));chip.innerHTML='<span class="lini-reaction-emoji"></span>'+(reactionCounts[emoji]>1?'<span class="lini-reaction-count"></span>':'');chip.querySelector('.lini-reaction-emoji').textContent=emoji;if(reactionCounts[emoji]>1)chip.querySelector('.lini-reaction-count').textContent=String(reactionCounts[emoji]);
         chip.addEventListener('click',function(e){
           e.preventDefault();e.stopPropagation();
-          if(reactionValues[uid]!==emoji){if(window.liniAnimateReaction)window.liniAnimateReaction(chip);if(navigator.vibrate)try{navigator.vibrate(10);}catch(err){}}
+          var adding=reactionValues[uid]!==emoji;
           var messageBox=el('messages'),savedTop=messageBox?messageBox.scrollTop:0;
           if(document.activeElement===chip)chip.blur();
           var restore=function(){if(messageBox&&activeChatId===b.dataset.chatId){messageBox.scrollTop=savedTop;}};
-          if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(doc.id,emoji)).finally(function(){
+          if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(doc.id,emoji)).then(function(saved){
+            if(saved&&adding){
+              var attempts=0;
+              function animateRenderedChip(){
+                if(!messageBox||activeChatId!==b.dataset.chatId)return;
+                var bubbles=messageBox.querySelectorAll('.bubble[data-message-id]');
+                for(var bi=0;bi<bubbles.length;bi++){
+                  if(bubbles[bi].dataset.messageId!==doc.id)continue;
+                  var chips=bubbles[bi].querySelectorAll('.message-reaction-chip[data-reaction-emoji]');
+                  for(var ci=0;ci<chips.length;ci++){
+                    if(chips[ci].dataset.reactionEmoji===emoji){
+                      if(window.liniAnimateReaction)window.liniAnimateReaction(chips[ci]);
+                      if(navigator.vibrate)try{navigator.vibrate(10);}catch(err){}
+                      return;
+                    }
+                  }
+                }
+                if(++attempts<18)requestAnimationFrame(animateRenderedChip);
+              }
+              requestAnimationFrame(animateRenderedChip);
+            }
+          }).finally(function(){
             requestAnimationFrame(restore);setTimeout(restore,80);setTimeout(restore,260);
           });
         });
