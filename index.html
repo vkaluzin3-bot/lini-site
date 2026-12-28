@@ -6482,7 +6482,7 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
  #messages .bubble.video-message{transform:none!important;transition:none!important}
 }
 </style>
-<script src="./lini-micro-interactions-v1.js?v=20261228-3" defer></script>
+<script src="./lini-micro-interactions-v1.js?v=20261228-4" defer></script>
 
 <style id="lini-mirror-theme-fit-reaction-spring-v1">
 /* Mirror card follows the active LINI palette instead of carrying a separate green theme. */
@@ -8457,5 +8457,77 @@ html,body{overscroll-behavior-x:none}
  #messages .message-reaction-chip.lini-reaction-pop,
  #messages .message-reaction-chip.lini-reaction-pop .lini-reaction-emoji,
  .message-reaction-picker button.lini-picker-tap{animation:none!important;scale:1!important;rotate:0!important}
+}
+</style>
+
+
+<style id="lini-reaction-compact-layout-fix">
+/* Reactions are overlays, not content: never add height to a message bubble. */
+#messages .bubble:has(> .message-reaction-list){
+  position:relative!important;
+  margin-bottom:12px!important;
+}
+#messages .bubble > .message-reaction-list{
+  position:absolute!important;
+  top:auto!important;
+  bottom:-10px!important;
+  left:8px!important;
+  right:auto!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:4px!important;
+  width:max-content!important;
+  max-width:calc(100vw - 72px)!important;
+  margin:0!important;
+  padding:0!important;
+  align-self:auto!important;
+  z-index:3!important;
+  pointer-events:auto;
+}
+#messages .bubble.mine > .message-reaction-list{
+  left:auto!important;
+  right:8px!important;
+}
+#messages .bubble .message-reaction-chip{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  min-width:28px!important;
+  height:22px!important;
+  min-height:22px!important;
+  padding:0 6px!important;
+  border:1px solid color-mix(in srgb,var(--lime) 32%,var(--line))!important;
+  border-radius:11px!important;
+  background:color-mix(in srgb,var(--surface,#f4f5f2) 90%,var(--lime) 10%)!important;
+  color:var(--ink)!important;
+  font:600 10px/1 -apple-system,BlinkMacSystemFont,sans-serif!important;
+  box-shadow:0 2px 7px rgba(0,0,0,.10)!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+}
+#messages .bubble .message-reaction-chip.selected{
+  background:color-mix(in srgb,var(--lime) 23%,var(--surface,#f4f5f2))!important;
+  border-color:color-mix(in srgb,var(--lime) 58%,var(--line))!important;
+  color:var(--ink)!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.10)!important;
+}
+#messages .bubble .lini-reaction-emoji{
+  display:inline-block!important;
+  font-size:12px!important;
+  line-height:1!important;
+  transform-origin:center!important;
+}
+#messages .bubble .lini-reaction-count{
+  display:inline-block!important;
+  font-size:9px!important;
+  line-height:1!important;
+  font-variant-numeric:tabular-nums;
+}
+.lini-reaction-ring{contain:strict;will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){
+  .lini-reaction-ring{display:none!important}
 }
 </style>
