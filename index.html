@@ -2329,6 +2329,11 @@ input, textarea {
     clearTimeout(dismissTimer);
     viewer.classList.remove('is-open','is-dragging','is-dismissing','is-tilting');
     viewer.style.setProperty('--photo-viewer-bg-alpha','.96');
+    if(rafId){cancelAnimationFrame(rafId);rafId=0;}
+    tilt.x=tilt.y=tilt.targetX=tilt.targetY=0;
+    tilt.glareX=tilt.targetGlareX=50;
+    tilt.glareY=tilt.targetGlareY=36;
+    tilt.dragging=false;
     resetZoom();
     if(rafId){cancelAnimationFrame(rafId);rafId=0;}
     if(photoCard)photoCard.style.transform='';
