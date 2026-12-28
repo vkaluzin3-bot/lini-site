@@ -29,6 +29,44 @@
   ],{duration:300,easing:'ease-out',fill:'none'});
  }
  window.liniAnimateReaction=animate;
+ /* Wait for Firestore's message listener to paint the committed reaction.
+    The picker and quick-heart paths do not click an existing chip, so they
+    must explicitly request the animation after the write succeeds. */
+ window.liniAnimateReactionAfterSave=function(messageId,emoji){
+  var box=document.getElementById('messages');
+  if(!box||!messageId||!emoji||reduce)return;
+  var started=false,observer=null,timer=null;
+  function findAndPlay(){
+   if(started||!box.isConnected)return false;
+   var bubbles=box.querySelectorAll('.bubble[data-message-id]');
+   for(var i=0;i<bubbles.length;i++){
+    if(bubbles[i].dataset.messageId!==messageId)continue;
+    var chips=bubbles[i].querySelectorAll('.message-reaction-chip[data-reaction-emoji]');
+    for(var j=0;j<chips.length;j++){
+     if(chips[j].dataset.reactionEmoji===emoji){
+      started=true;
+      if(observer)observer.disconnect();
+      if(timer)clearTimeout(timer);
+      requestAnimationFrame(function(){animate(chips[j]);});
+      return true;
+     }
+    }
+   }
+   return false;
+  }
+  if(findAndPlay())return;
+  if(window.MutationObserver){
+   observer=new MutationObserver(findAndPlay);
+   observer.observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:['data-reaction-emoji']});
+  }
+  timer=setTimeout(function(){if(observer)observer.disconnect();},3500);
+  /* Also cover an update that lands without a child-list mutation. */
+  var attempts=0;
+  (function poll(){
+   if(findAndPlay()||++attempts>=70)return;
+   requestAnimationFrame(poll);
+  })();
+ };
  document.addEventListener('click',function(event){
   var picker=event.target.closest&&event.target.closest('.message-reaction-picker button');
   if(!picker)return;
