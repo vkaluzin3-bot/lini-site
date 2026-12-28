@@ -6296,6 +6296,27 @@ body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4
 })();
 </script>
 
+
+<style id="lini-mirror-week-heatmap-v1">
+.mirror-week-heatmap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:12px 0 2px;padding:0 2px}
+.mirror-heat-cell{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.mirror-heat-cell i{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:rgba(140,148,140,.12);box-shadow:inset 0 0 0 1px rgba(120,130,120,.08)}
+.mirror-heat-cell[style*="--activity-level: 1"] i{background:rgba(217,243,106,.22)}
+.mirror-heat-cell[style*="--activity-level: 2"] i{background:rgba(217,243,106,.42)}
+.mirror-heat-cell[style*="--activity-level: 3"] i{background:rgba(217,243,106,.66)}
+.mirror-heat-cell[style*="--activity-level: 4"] i{background:rgba(217,243,106,.92)}
+.mirror-heat-cell span{font-size:9px;color:var(--muted);text-transform:uppercase}
+@media(prefers-reduced-motion:no-preference){.mirror-heat-cell i{transition:background-color .2s ease,transform .2s ease}.mirror-heat-cell:active i{transform:scale(.94)}}
+</style>
+<script id="lini-time-greeting-v1">
+(function(){
+ var node=document.querySelector('.feature-sub');if(!node)return;
+ var hour=new Date().getHours();
+ var message=hour>=5&&hour<11?'Доброе утро. Начни разговор с близкими.':hour>=11&&hour<17?'Как проходит день? Напиши близким.':hour>=17&&hour<23?'Как день прошёл? Есть чем поделиться.':'Не спится? Кто-то может быть на связи.';
+ node.textContent=message;
+})();
+</script>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
