@@ -2388,6 +2388,9 @@ input, textarea {
   }
   function setZoom(next){
     zoom=clamp(next,1,4);
+    /* Snap tiny residual pinch scales back to the true 1:1 state. Without
+       this, gestures can fall between the pan and flip conditions. */
+    if(zoom<1.025)zoom=1;
     if(zoom===1){panX=0;panY=0;}
     applyTransform();
   }
@@ -2443,7 +2446,7 @@ input, textarea {
     if(viewer)viewer.classList.remove('is-tilting');
   }
   function beginSingle(x,y,kind){
-    var isZoomed=zoom>1.01;
+    var isZoomed=zoom>1.025;
     gesture={
       type:isZoomed?'pan':'pending',
       startX:x,startY:y,lastX:x,lastY:y,lastTime:Date.now(),
@@ -6089,7 +6092,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v84';
+  var LINI_SW_VERSION='v85';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
