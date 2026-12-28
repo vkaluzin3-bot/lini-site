@@ -55,6 +55,19 @@
    var count=document.createElement('small');count.textContent=format(day.count);
    item.append(bar,label,count);host.appendChild(item);
   });
+  var heatmap=document.getElementById('mirrorWeekHeatmap');
+  if(!heatmap){heatmap=document.createElement('div');heatmap.id='mirrorWeekHeatmap';heatmap.className='mirror-week-heatmap';heatmap.setAttribute('aria-label','Тепловая карта активности за неделю');host.parentNode.appendChild(heatmap);}
+  heatmap.innerHTML='';
+  days.forEach(function(day){
+   var cell=document.createElement('div');cell.className='mirror-heat-cell';
+   var count=Number(day.count)||0,level=count===0?0:Math.min(4,Math.max(1,Math.ceil(count/max*4)));
+   cell.style.setProperty('--activity-level',String(level));
+   cell.title=day.label+': '+format(count)+' сообщений';
+   cell.setAttribute('aria-label',day.label+': '+format(count)+' сообщений');
+   var label=document.createElement('span');label.textContent=day.label;
+   var dot=document.createElement('i');dot.setAttribute('aria-hidden','true');
+   cell.append(dot,label);heatmap.appendChild(cell);
+  });
  }
  function paintWeeklyShareCard(days,rows,userId,weekStart,now){
   var sent=0,all=0,active=0;
