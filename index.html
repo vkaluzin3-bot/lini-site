@@ -9627,7 +9627,6 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 #liniPhotoViewer .lini-photo-card > .lini-photo-viewer-image{
   position:relative!important;
   z-index:1!important;
-  transform:translate3d(0,0,0) scale(1)!important;
   transform-origin:center center!important;
 }
 #liniPhotoViewer .lini-photo-card > .lini-photo-viewer-back{
@@ -9639,7 +9638,7 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
   height:100%!important;
   max-width:none!important;
   max-height:none!important;
-  object-fit:fill!important;
+  object-fit:contain!important;
   transform:rotateY(180deg) translateZ(0.5px)!important;
   transform-origin:center center!important;
   pointer-events:none!important;
