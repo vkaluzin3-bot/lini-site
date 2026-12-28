@@ -38,10 +38,6 @@
  }
  function animate(chip){
   if(!chip||!chip.isConnected)return;
-  clearTimeout(chip._liniReactionTimer);
-  chip.classList.remove('lini-reaction-pop');
-  void chip.offsetWidth;
-  chip.classList.add('lini-reaction-pop');
   if(!reduceMotion){
    var emoji=chip.querySelector('.lini-reaction-emoji');
    try{
@@ -68,7 +64,6 @@
    ringAndSparks(chip);
   }
   haptic();
-  chip._liniReactionTimer=setTimeout(function(){chip.classList.remove('lini-reaction-pop');},360);
  }
  function flyToChip(chip,emoji,origin){
   if(!chip||!chip.isConnected)return;
@@ -102,7 +97,7 @@
     var chips=bubbles[i].querySelectorAll('.message-reaction-chip[data-reaction-emoji]');
     for(var j=0;j<chips.length;j++)if(chips[j].dataset.reactionEmoji===emoji){
      done=true;if(observer)observer.disconnect();if(timer)clearTimeout(timer);
-     requestAnimationFrame(function(){flyToChip(chips[j],emoji,origin);});
+     var targetChip=chips[j];requestAnimationFrame(function(){flyToChip(targetChip,emoji,origin);});
      return true;
     }
    }
