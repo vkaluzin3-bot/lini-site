@@ -1994,7 +1994,7 @@ function startBackendHealthCheck(){
       b.classList.add('voice-message');
       var audio=new Audio(m.audioUrl);audio.preload='none';
       var player=document.createElement('div');player.className='lini-audio-card';
-      var play=document.createElement('button');play.type='button';play.className='lini-audio-play';play.setAttribute('aria-label','Воспроизвести голосовое');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>';
+      var record=document.createElement('div');record.className='lini-audio-record';record.setAttribute('aria-hidden','true');var disc=document.createElement('span');disc.className='lini-audio-record-disc';var discGroove=document.createElement('span');discGroove.className='lini-audio-record-groove';var discCenter=document.createElement('span');discCenter.className='lini-audio-record-center';disc.append(discGroove,discCenter);record.appendChild(disc);var play=document.createElement('button');play.type='button';play.className='lini-audio-play';play.setAttribute('aria-label','Воспроизвести голосовое');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>';record.appendChild(play);
       var currentTime=document.createElement('span');currentTime.className='lini-audio-current';currentTime.textContent='0:00';
       var voiceReducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       function setVoiceCardTilt(x,y){
@@ -2021,7 +2021,7 @@ function startBackendHealthCheck(){
         bars.forEach(function(node,index){node.classList.toggle('is-played',index/ bars.length<progress);});
         play.innerHTML=audio.paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
         play.setAttribute('aria-label',audio.paused?'Воспроизвести голосовое':'Приостановить голосовое');
-        player.classList.toggle('is-playing',!audio.paused);
+        player.classList.toggle('is-playing',!audio.paused);player.classList.toggle('is-paused',audio.paused);
         if(!audio.paused)resetVoiceCardTilt();
       }
       play.addEventListener('click',function(e){
@@ -2039,7 +2039,7 @@ function startBackendHealthCheck(){
       });
       ['loadedmetadata','durationchange','timeupdate','play','pause','ended'].forEach(function(eventName){audio.addEventListener(eventName,syncVoicePlayer);});
       audio.addEventListener('ended',function(){if(window.liniActiveVoiceAudio===audio)window.liniActiveVoiceAudio=null;});
-      player.appendChild(play);player.appendChild(currentTime);player.appendChild(wave);player.appendChild(totalTime);b.appendChild(player);syncVoicePlayer();
+      player.appendChild(record);player.appendChild(currentTime);player.appendChild(wave);player.appendChild(totalTime);b.appendChild(player);syncVoicePlayer();
     }
     else if((m.type==='video'||m.type==='circle'||m.type==='video_note'||m.type==='videonote')&&m.videoUrl){
       b.classList.add('video-message');
