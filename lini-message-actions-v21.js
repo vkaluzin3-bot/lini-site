@@ -3,6 +3,7 @@
   function closeMessageActions(){
     var old=document.querySelector('.message-actions-backdrop');
     if(old) old.remove();
+    if(activeMessage)activeMessage.classList.remove('lini-message-lifted');
     activeMessage=null;
   }
   function showDeleteDialog(){
@@ -79,6 +80,7 @@
     closeMessageActions();
     if(!message||message.dataset.messageType==='deleted')return;
     activeMessage=message;
+    activeMessage.classList.add('lini-message-lifted');
     var overlay=document.createElement('div');
     overlay.className='message-actions-backdrop';
     overlay.innerHTML='<div class="message-actions" role="dialog" aria-label="Действия с сообщением">'+
