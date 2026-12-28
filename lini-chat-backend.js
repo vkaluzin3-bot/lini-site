@@ -2092,7 +2092,6 @@ function startBackendHealthCheck(){
                   for(var ci=0;ci<chips.length;ci++){
                     if(chips[ci].dataset.reactionEmoji===emoji){
                       if(window.liniAnimateReaction)window.liniAnimateReaction(chips[ci]);
-                      if(navigator.vibrate)try{navigator.vibrate(10);}catch(err){}
                       return;
                     }
                   }
