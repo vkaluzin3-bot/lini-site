@@ -6177,6 +6177,44 @@ body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4
 .mirror-weekly-share:disabled{opacity:.45}
 @media(prefers-reduced-motion:reduce){.mirror-weekly-bars span,.mirror-weekly-share{transition:none}}
 </style>
+
+<style id="lini-paused-media-cards-v1">
+#chatScreen #messages .lini-audio-card,
+#chatScreen #messages .lini-video-message-player{
+  position:relative;
+  transform-style:preserve-3d;
+  will-change:transform;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease;
+}
+#chatScreen #messages .lini-audio-card{
+  box-shadow:0 6px 18px rgba(0,0,0,.10),inset 0 0 0 1px rgba(255,255,255,.035);
+}
+#chatScreen #messages .lini-audio-card::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 30% 15%,rgba(255,255,255,.12),transparent 60%);
+  opacity:.45;
+}
+#chatScreen #messages .lini-audio-card.is-playing{transition:transform .18s ease}
+#chatScreen #messages .lini-video-message-player.is-paused-card{
+  box-shadow:0 9px 24px rgba(0,0,0,.18),0 0 0 1px rgba(255,255,255,.08);
+}
+#chatScreen #messages .lini-video-message-player.is-playing{
+  transform:none!important;
+  transition:transform .16s ease;
+}
+#chatScreen #messages .lini-audio-card.is-tilted,
+#chatScreen #messages .lini-video-message-player.is-tilted{
+  transition:transform .12s ease-out;
+}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen #messages .lini-audio-card,
+  #chatScreen #messages .lini-video-message-player{transform:none!important;transition:none!important;will-change:auto!important}
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
