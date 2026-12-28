@@ -1086,7 +1086,7 @@ function startBackendHealthCheck(){
       var nick='@'+(r.username||'участник LINI');if(note.textContent!==nick)safeText(note,nick);
       var avatarUrl=r.avatarUrl||'';
       if(item.dataset.liniAvatarUrl!==avatarUrl){
-        if(avatarUrl){paintAvatar(av,avatarUrl,r.name);av.setAttribute('decoding','async');}
+        if(avatarUrl){paintAvatar(av,avatarUrl,r.name);}
         else if(item.dataset.liniAvatarUrl!==undefined||!av.textContent){paintAvatar(av,'',r.name);}
         item.dataset.liniAvatarUrl=avatarUrl;
       }
