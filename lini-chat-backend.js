@@ -2072,7 +2072,7 @@ function startBackendHealthCheck(){
     if(reactionEmojis.length){
       var reactionRow=document.createElement('div');reactionRow.className='message-reaction-list'+(m.senderId===uid?' mine':'');
       reactionEmojis.forEach(function(emoji){
-        var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.setAttribute('aria-label','Реакция '+emoji+(reactionCounts[emoji]>1?', '+reactionCounts[emoji]+' участников':', 1 участник'));chip.textContent=emoji+(reactionCounts[emoji]>1?' '+reactionCounts[emoji]:'');
+        var chip=document.createElement('button');chip.type='button';chip.className='message-reaction-chip'+(reactionValues[uid]===emoji?' selected':'');chip.setAttribute('aria-label','Реакция '+emoji+(reactionCounts[emoji]>1?', '+reactionCounts[emoji]+' участников':', 1 участник'));chip.innerHTML='<span class="lini-reaction-emoji"></span>'+(reactionCounts[emoji]>1?'<span class="lini-reaction-count"></span>':'');chip.querySelector('.lini-reaction-emoji').textContent=emoji;if(reactionCounts[emoji]>1)chip.querySelector('.lini-reaction-count').textContent=String(reactionCounts[emoji]);
         chip.addEventListener('click',function(e){
           e.preventDefault();e.stopPropagation();
           var messageBox=el('messages'),savedTop=messageBox?messageBox.scrollTop:0;
