@@ -6596,6 +6596,31 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 #liniPhotoViewer .lini-photo-viewer-hint,
 .lini-video-trim-hint{display:none!important}
 </style>
+
+<style id="lini-media-reaction-overflow-fix-v1">
+/* Keep the message shell open; clip only the actual media pixels. Reaction pills
+   are direct children of .bubble and must remain outside circular/video clipping. */
+#chatScreen.active #messages>.bubble.video-message{
+  position:relative!important;
+  overflow:visible!important;
+  contain:initial!important;
+  clip-path:none!important;
+}
+#chatScreen.active #messages>.bubble.video-message .lini-video-message-player{
+  overflow:visible!important;
+}
+#chatScreen.active #messages>.bubble.video-message .lini-video-circle,
+#chatScreen.active #messages>.bubble.video-message video{
+  border-radius:50%!important;
+}
+#chatScreen.active #messages>.bubble:has(> .message-reaction-list){
+  isolation:isolate!important;
+  z-index:1!important;
+}
+#chatScreen.active #messages>.bubble.video-message:has(> .message-reaction-list){
+  margin-bottom:16px!important;
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
