@@ -2286,7 +2286,7 @@ input, textarea {
   function applyTransform(){
     if(!viewerImage)return;
     clampPan();
-    viewerImage.style.transform='translate3d('+panX+'px,'+panY+'px,0) scale('+zoom+')';
+    viewerImage.style.transform='translate3d('+panX+'px,'+panY+'px,0) scale('+zoom+') translateZ(.5px)';
     viewerImage.style.cursor=zoom>1?'grab':'default';
   }
   function setZoom(next){
@@ -9808,7 +9808,7 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 #liniPhotoViewer{perspective:1500px!important;-webkit-perspective:1500px!important;perspective-origin:50% 50%!important;-webkit-perspective-origin:50% 50%!important}
 #liniPhotoViewer .lini-photo-card{isolation:auto!important;overflow:visible!important;transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important;transform-origin:50% 50%!important;-webkit-transform-origin:50% 50%!important}
 #liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image,#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:50% 50%!important;border-radius:12px!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{z-index:1!important;transform:translateZ(.5px)!important}
+#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{z-index:1!important}
 #liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{z-index:2!important;transform:rotateY(180deg) translateZ(.5px)!important}
 #liniPhotoViewer .lini-photo-card.is-flipping{transition:transform 430ms cubic-bezier(.22,.72,.18,1)!important}
 #liniPhotoViewer.is-card-turning .lini-photo-card::before{opacity:1!important}
