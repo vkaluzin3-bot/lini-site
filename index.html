@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261229-voicebubble6"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261229-voicewave8"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -2836,6 +2836,14 @@ body{display:flex!important;justify-content:center!important;align-items:stretch
      updateQueued=false;
      var away=box.scrollHeight-box.scrollTop-box.clientHeight>180;
      var visible=away&&screen.classList.contains('active')&&!screen.dataset.liniChatOpening&&!screen.classList.contains('keyboard-open');
+     if(visible){
+       var br=btn.getBoundingClientRect(),last=box.querySelector('.bubble[data-message-id]:last-child');
+       if(last){
+         var lr=last.getBoundingClientRect();
+         var overlaps=br.left<lr.right&&br.right>lr.left&&br.top<lr.bottom&&br.bottom>lr.top;
+         if(overlaps)visible=false;
+       }
+     }
      btn.classList.toggle('visible',visible);
      btn.setAttribute('aria-hidden',visible?'false':'true');
      btn.tabIndex=visible?0:-1;
@@ -9378,7 +9386,6 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message:not(
 /* Media viewer reads the active theme even though its overlay is mounted on body. */
 .lini-media-preview{
   --lini-media-accent:var(--lime)!important;
-  --lime:var(--lini-media-accent)!important;
 }
 .lini-video-preview-expand,.lini-video-preview-play,
 .lini-video-preview-center-play,.lini-video-preview-close{
