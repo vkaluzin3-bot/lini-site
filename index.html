@@ -5451,40 +5451,113 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 </style>
 <script id="lini-mirror-v2" src="./lini-mirror-v2.js"></script>
 
-<script id="lini-pwa-auto-update-v1">
+<script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  function appHasUnsavedWork(){
+  var LINI_SW_VERSION='v39';
+  var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
+  var notice=null;
+  var dismissedKey='lini-update-dismissed-v1';
+  var shownKey='lini-update-shown-v1';
+
+  function appIsBusy(){
+    var app=document.querySelector('.app');
+    var chat=document.getElementById('chatScreen');
     var input=document.getElementById('messageInput');
-    return !!(window.__liniSendingMessage ||
-      (input&&input.value.trim()) ||
-      window.liniPendingVideoFile ||
-      document.querySelector('[data-lini-sending="1"],.composer.voice-mode'));
+    if(!app||!chat)return true;
+    if(app.classList.contains('chat-open')||chat.classList.contains('active'))return true;
+    if(window.__liniSendingMessage||window.liniPendingVideoFile)return true;
+    if(input&&(input.value.trim()||document.activeElement===input))return true;
+    if(document.querySelector('[data-lini-sending="1"],.composer.voice-mode,.composer.recording,.lini-dialog-backdrop,.lini-tool-overlay'))return true;
+    return false;
+  }
+  function wasDismissed(){
+    try{return localStorage.getItem(dismissedKey)===LINI_SW_VERSION||localStorage.getItem(shownKey)===LINI_SW_VERSION;}catch(e){return false;}
+  }
+  function removeNotice(){
+    if(notice&&notice.isConnected)notice.remove();
+    notice=null;
   }
   function showUpdateReady(){
-    var notice=document.getElementById('liniUpdateNotice');
-    if(notice)return;
-    notice=document.createElement('button');notice.type='button';notice.id='liniUpdateNotice';
-    notice.textContent='Обновление LINI готово · нажми, чтобы обновить';
-    notice.style.cssText='position:fixed;z-index:100500;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 28px);padding:11px 16px;border:0;border-radius:18px;background:#202820;color:#f5f7f1;font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.22);white-space:normal';
-    notice.addEventListener('click',function(){
-      if(appHasUnsavedWork()){notice.textContent='Сначала закончи отправку или сохрани черновик.';return;}
-      window.__liniPwaReloading=true;
-      window.location.reload();
+    if(notice||wasDismissed()||appIsBusy()||(!waitingUpdate&&!shellUpdated))return;
+    try{localStorage.setItem(shownKey,LINI_SW_VERSION);}catch(e){}
+    notice=document.createElement('div');
+    notice.id='liniUpdateNotice';
+    notice.setAttribute('role','status');
+    notice.setAttribute('aria-live','polite');
+    notice.style.cssText='position:fixed;z-index:100500;left:14px;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:12px 13px 12px 16px;box-sizing:border-box;display:flex;align-items:center;gap:10px;border:1px solid rgba(220,240,190,.16);border-radius:18px;background:rgba(31,40,32,.96);color:#f5f7f1;box-shadow:0 10px 32px rgba(0,0,0,.28);font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)';
+    var title=document.createElement('span');
+    title.textContent='Обновление LINI готово';
+    title.style.cssText='flex:1;min-width:0;line-height:1.35';
+    var update=document.createElement('button');
+    update.type='button';
+    update.textContent='Обновить';
+    update.style.cssText='flex:0 0 auto;border:0;border-radius:12px;padding:9px 12px;background:#d9f36a;color:#172017;font:750 11px -apple-system,BlinkMacSystemFont,sans-serif';
+    var later=document.createElement('button');
+    later.type='button';
+    later.textContent='Позже';
+    later.style.cssText='flex:0 0 auto;border:0;background:transparent;color:#aab5a9;padding:8px 2px;font:650 11px -apple-system,BlinkMacSystemFont,sans-serif';
+    update.addEventListener('click',function(){
+      if(appIsBusy()){removeNotice();return;}
+      userRequestedActivation=true;
+      var waiting=registration&&registration.waiting;
+      if(waiting){waiting.postMessage({type:'LINI_SKIP_WAITING'});return;}
+      if(shellUpdated){window.location.reload();return;}
+      userRequestedActivation=false;
+      removeNotice();
     });
+    later.addEventListener('click',function(){
+      try{localStorage.setItem(dismissedKey,LINI_SW_VERSION);}catch(e){}
+      removeNotice();
+    });
+    notice.append(title,update,later);
     document.body.appendChild(notice);
   }
-  navigator.serviceWorker.addEventListener('controllerchange',showUpdateReady);
+  function scheduleUpdateNotice(){setTimeout(showUpdateReady,900);}
+  function inspectRegistration(reg){
+    registration=reg;
+    if(reg.waiting&&navigator.serviceWorker.controller){waitingUpdate=true;scheduleUpdateNotice();}
+    reg.addEventListener('updatefound',function(){
+      var installing=reg.installing;
+      if(!installing)return;
+      installing.addEventListener('statechange',function(){
+        if(installing.state==='installed'&&navigator.serviceWorker.controller){
+          waitingUpdate=!!reg.waiting;
+          scheduleUpdateNotice();
+        }
+      });
+    });
+  }
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(userRequestedActivation){userRequestedActivation=false;window.location.reload();}
+  });
   navigator.serviceWorker.addEventListener('message',function(event){
-    if(event.data&&event.data.type==='LINI_APP_SHELL_UPDATED')showUpdateReady();
+    if(event.data&&event.data.type==='LINI_APP_SHELL_UPDATED'){
+      shellUpdated=true;
+      scheduleUpdateNotice();
+    }
   });
   function registerLiniWorker(){
     navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./',updateViaCache:'none'})
-      .then(function(registration){return registration.update().catch(function(){});})
+      .then(function(reg){inspectRegistration(reg);return reg.update().catch(function(){}).then(function(){if(reg.waiting){waitingUpdate=true;scheduleUpdateNotice();}});})
       .catch(function(error){console.warn('LINI service worker update check failed',error);});
   }
   if(document.readyState==='complete')registerLiniWorker();
   else window.addEventListener('load',registerLiniWorker,{once:true});
+
+  document.addEventListener('click',scheduleUpdateNotice,true);
+  document.addEventListener('focusout',scheduleUpdateNotice,true);
+  document.addEventListener('keyup',scheduleUpdateNotice,true);
+  document.addEventListener('visibilitychange',scheduleUpdateNotice);
+  window.addEventListener('pageshow',scheduleUpdateNotice);
+  window.addEventListener('focus',scheduleUpdateNotice);
+  if(window.MutationObserver){
+    var appRoot=document.querySelector('.app');
+    var chatRoot=document.getElementById('chatScreen');
+    var observer=new MutationObserver(scheduleUpdateNotice);
+    if(appRoot)observer.observe(appRoot,{attributes:true,attributeFilter:['class']});
+    if(chatRoot)observer.observe(chatRoot,{attributes:true,attributeFilter:['class']});
+  }
 })();
 </script>
 
@@ -5675,6 +5748,59 @@ body.lini-theme-rose #chatList .chat-list-receipt.is-read,
 body.lini-theme-rose #chatList .chat-list-receipt.is-read svg path{color:#ff8bc5!important;stroke:#ff8bc5!important}
 body.lini-theme-teal #chatList .chat-list-receipt.is-read,
 body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4!important;stroke:#65e4d4!important}
+</style>
+
+<style id="lini-message-meta-stability-v2">
+#chatScreen #messages .bubble > small{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:5px!important;
+  min-height:16px!important;
+  white-space:nowrap!important;
+  font-variant-numeric:tabular-nums!important;
+}
+#chatScreen #messages .bubble > small .message-time{
+  display:inline-block!important;
+  min-width:5ch!important;
+  text-align:right!important;
+  font-variant-numeric:tabular-nums!important;
+}
+#chatScreen #messages .bubble > small .message-status{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:22px!important;
+  min-width:22px!important;
+  height:16px!important;
+  flex:0 0 22px!important;
+  margin:0!important;
+}
+#chatScreen #messages .bubble > small .message-status svg{
+  display:block!important;
+  width:22px!important;
+  height:16px!important;
+}
+#chatScreen #messages .bubble > small .message-status.is-empty{
+  visibility:hidden!important;
+}
+#chatScreen #messages .bubble > small .lini-retry-send{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:18px;
+  padding:0 4px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--muted);
+  font:650 10px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+  white-space:nowrap;
+}
+#chatScreen #messages .bubble > small .lini-retry-send:disabled{opacity:.55}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen #messages .bubble > small .message-status svg{animation:none!important}
+}
 </style>
 </body></html>
 
