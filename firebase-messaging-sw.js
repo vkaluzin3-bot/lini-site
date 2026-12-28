@@ -1,7 +1,7 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SW_VERSION = 'v41';
-const LINI_SHELL_CACHE = 'lini-shell-v41';
+const LINI_SW_VERSION = 'v42';
+const LINI_SHELL_CACHE = 'lini-shell-v42';
 const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v2';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
@@ -22,7 +22,8 @@ self.addEventListener('install', function(event) {
               new Request(new URL('./lini-video-file-and-trim-script.js', self.registration.scope).href, { cache: 'reload' }),
               new Request(new URL('./lini-media-hub-script.js', self.registration.scope).href, { cache: 'reload' }),
               new Request(new URL('./lini-mirror-v2.js', self.registration.scope).href, { cache: 'reload' }),
-              new Request(new URL('./lini-video-circles-v3-script.js', self.registration.scope).href, { cache: 'reload' })
+              new Request(new URL('./lini-video-circles-v3-script.js', self.registration.scope).href, { cache: 'reload' }),
+              new Request(new URL('./lini-micro-interactions-v1.js', self.registration.scope).href, { cache: 'reload' })
             ]);
           });
       })
@@ -80,7 +81,7 @@ self.addEventListener('fetch', function(event) {
      Cache it with the app shell so repeat launches and offline starts do not
      need another network round trip for the main chat logic. */
   var liniScopePath = new URL(self.registration.scope).pathname;
-  var liniCachedAssetNames = ["lini-chat-backend.js","lini-firebase-auth-script.js","lini-message-actions-v21.js","lini-cloudinary-media-integration.js","lini-voice-messages-v2.js","lini-video-file-and-trim-script.js","lini-media-hub-script.js","lini-mirror-v2.js","lini-video-circles-v3-script.js"];
+  var liniCachedAssetNames = ["lini-chat-backend.js","lini-firebase-auth-script.js","lini-message-actions-v21.js","lini-cloudinary-media-integration.js","lini-voice-messages-v2.js","lini-video-file-and-trim-script.js","lini-media-hub-script.js","lini-mirror-v2.js","lini-video-circles-v3-script.js","lini-micro-interactions-v1.js"];
   if (url.origin === self.location.origin &&
       url.pathname.indexOf(liniScopePath) === 0 &&
       liniCachedAssetNames.indexOf(url.pathname.slice(liniScopePath.length)) !== -1) {
