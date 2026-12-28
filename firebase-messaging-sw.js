@@ -1,6 +1,7 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SHELL_CACHE = 'lini-shell-v38';
+const LINI_SW_VERSION = 'v39';
+const LINI_SHELL_CACHE = 'lini-shell-v39';
 const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v2';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
@@ -25,12 +26,22 @@ self.addEventListener('install', function(event) {
             ]);
           });
       })
-      .then(function() { return self.skipWaiting(); })
+      .then(function() {
+        /* Keep updates waiting until the user explicitly taps the Update control. */
+      })
   );
+});
+
+self.addEventListener('message', function(event) {
+  if (event.data && event.data.type === 'LINI_SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', function(event) {
   event.waitUntil(
+    /* Only old app-shell caches are removed. Avatar caches, Firebase SDK cache,
+       localStorage and Firestore IndexedDB persistence are deliberately untouched. */
     caches.keys().then(function(keys) {
       return Promise.all(keys.filter(function(key) {
         return key.indexOf('lini-shell-') === 0 && key !== LINI_SHELL_CACHE;
@@ -102,7 +113,7 @@ self.addEventListener('fetch', function(event) {
         if (shellChanged) {
           var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
           windows.forEach(function(client) {
-            client.postMessage({ type: 'LINI_APP_SHELL_UPDATED' });
+            client.postMessage({ type: 'LINI_APP_SHELL_UPDATED', version: LINI_SW_VERSION });
           });
         }
       }
