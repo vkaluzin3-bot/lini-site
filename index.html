@@ -6135,6 +6135,19 @@ body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4
   #chatScreen #messages .bubble > small .message-status svg{animation:none!important}
 }
 </style>
+
+<style id="lini-message-longpress-lift-v1">
+#chatScreen #messages>.bubble.lini-message-lifted{
+  position:relative!important;
+  z-index:121!important;
+  transform:translate3d(0,-5px,0) scale(1.012)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.24),0 0 0 1px color-mix(in srgb,var(--lime) 22%,transparent)!important;
+  transition:transform .19s cubic-bezier(.2,.8,.2,1),box-shadow .19s ease!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen #messages>.bubble.lini-message-lifted{transform:none!important;transition:none!important}
+}
+</style>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
