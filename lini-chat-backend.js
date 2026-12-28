@@ -2146,34 +2146,53 @@ function startBackendHealthCheck(){
   function isMessageHiddenForMe(chatId,messageId){try{var ids=JSON.parse(localStorage.getItem(hiddenMessagesKey(chatId))||'[]');return (Array.isArray(ids)&&ids.indexOf(messageId)!==-1);}catch(e){return false;}}function isMessageBeforeChatClear(chatId,message){var cutoff=liniChatClearTime(chatId);return !!(cutoff&&cachedMessageMillis(message)<=cutoff);}
   window.liniHideMessageForMe=function(messageId,chatId){if(!uid||!messageId||!chatId)return Promise.reject(new Error('Не удалось определить сообщение.'));try{var key=hiddenMessagesKey(chatId),ids=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(ids))ids=[];if(ids.indexOf(messageId)===-1)ids.push(messageId);if(ids.length>3000)ids=ids.slice(-3000);localStorage.setItem(key,JSON.stringify(ids));return Promise.resolve();}catch(e){return Promise.reject(new Error('Не удалось сохранить удаление на этом устройстве.'));}};
   function insertOlderMessageDocs(chatId,docs){
-    if(activeChatId!==chatId||!docs||!docs.length)return;
-    var box=el('messages'),beforeHeight=box.scrollHeight,beforeTop=box.scrollTop;
-    var sorted=docs.slice().sort(function(a,b){
-      var am=cachedMessageMillis(a.data()),bm=cachedMessageMillis(b.data());
-      return am-bm||(a.id<b.id?-1:(a.id>b.id?1:0));
-    });
-    var fragment=document.createDocumentFragment(),added=0;
-    sorted.forEach(function(doc){
-      if(isMessageHiddenForMe(chatId,doc.id)||isMessageBeforeChatClear(chatId,doc.data()||{})){var hiddenExisting=findChatMessageBubble(box,doc.id);if(hiddenExisting)hiddenExisting.remove();delete messageBubbleMap[doc.id];return;}
-      var existing=findChatMessageBubble(box,doc.id),fresh=buildChatMessageBubble(doc);
-      if(!fresh){
-        if(existing){existing.remove();delete messageBubbleMap[doc.id];}
-        return;
-      }
-      if(existing){
-        if(existing.dataset.renderSignature!==fresh.dataset.renderSignature){existing.parentNode.replaceChild(fresh,existing);messageBubbleMap[doc.id]=fresh;}
-        return;
-      }
-      messageBubbleMap[doc.id]=fresh;fragment.appendChild(fresh);added++;
-    });
-    if(added){
-      var firstBubble=box.querySelector('.bubble[data-message-id]');
-      if(firstBubble)box.insertBefore(fragment,firstBubble);
-      else{var day=box.querySelector('.day');if(day&&day.nextSibling)box.insertBefore(fragment,day.nextSibling);else box.appendChild(fragment);}
-      var afterHeight=box.scrollHeight;box.scrollTop=beforeTop+(afterHeight-beforeHeight);
-    }
-    updateMessageReceipts(true);
-  }
+     if(activeChatId!==chatId||!docs||!docs.length)return;
+     var box=el('messages'),beforeHeight=box.scrollHeight,beforeTop=box.scrollTop;
+     var anchorBubble=null,anchorId='',anchorTop=0,boxRect=box.getBoundingClientRect();
+     var visible=box.querySelectorAll('.bubble[data-message-id]');
+     for(var vi=0;vi<visible.length;vi++){
+       var rect=visible[vi].getBoundingClientRect();
+       if(rect.bottom>boxRect.top+2){anchorBubble=visible[vi];anchorId=visible[vi].dataset.messageId;anchorTop=rect.top-boxRect.top;break;}
+     }
+     var sorted=docs.slice().sort(function(a,b){
+       var am=cachedMessageMillis(a.data()),bm=cachedMessageMillis(b.data());
+       return am-bm||(a.id<b.id?-1:(a.id>b.id?1:0));
+     });
+     var fragment=document.createDocumentFragment(),added=0;
+     sorted.forEach(function(doc){
+       if(isMessageHiddenForMe(chatId,doc.id)||isMessageBeforeChatClear(chatId,doc.data()||{})){var hiddenExisting=findChatMessageBubble(box,doc.id);if(hiddenExisting)hiddenExisting.remove();delete messageBubbleMap[doc.id];return;}
+       var existing=findChatMessageBubble(box,doc.id),fresh=buildChatMessageBubble(doc);
+       if(!fresh){
+         if(existing){existing.remove();delete messageBubbleMap[doc.id];}
+         return;
+       }
+       if(existing){
+         if(existing.dataset.contentSignature===fresh.dataset.contentSignature&&existing.dataset.renderSignature!==fresh.dataset.renderSignature){
+           syncMessageReactionRow(existing,doc,doc.data()||{},false);
+           existing.dataset.renderSignature=fresh.dataset.renderSignature;
+           existing.dataset.reactions=JSON.stringify((doc.data()||{}).reactions||{});
+         }
+         return;
+       }
+       messageBubbleMap[doc.id]=fresh;fragment.appendChild(fresh);added++;
+     });
+     if(added){
+       var firstBubble=box.querySelector('.bubble[data-message-id]');
+       if(firstBubble)box.insertBefore(fragment,firstBubble);
+       else{var day=box.querySelector('.day');if(day&&day.nextSibling)box.insertBefore(fragment,day.nextSibling);else box.appendChild(fragment);}
+       requestAnimationFrame(function(){
+         if(activeChatId!==chatId||!box.isConnected)return;
+         var anchor=anchorId?findChatMessageBubble(box,anchorId):anchorBubble;
+         if(anchor&&anchor.isConnected){
+           var nextOffset=anchor.getBoundingClientRect().top-box.getBoundingClientRect().top;
+           box.scrollTop+=nextOffset-anchorTop;
+         }else{
+           box.scrollTop=beforeTop+(box.scrollHeight-beforeHeight);
+         }
+       });
+     }
+     updateMessageReceipts(true);
+   }
   window.liniLoadOlderMessages=async function(){
     var chatId=activeChatId;if(!chatId||olderMessagesLoading||olderMessagesExhausted)return;
     var box=el('messages'),button=ensureOlderMessagesButton(box),oldest=box.querySelector('.bubble[data-message-id]');
