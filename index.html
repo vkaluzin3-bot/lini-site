@@ -9492,25 +9492,28 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message
 </style>
 
 
-<style id="lini-voice-wave-contrast-v1">
-/* Voice waveform must stay distinct from both incoming and outgoing bubbles in every palette. */
-.app{--lini-voice-wave-color:#607b25}
-.app.dark-theme{--lini-voice-wave-color:var(--lime)}
-body.lini-theme-rose .app{--lini-voice-wave-color:#ff8bc5}
-body.lini-theme-teal .app{--lini-voice-wave-color:#65e4d4}
-html body #chatScreen.active #messages .bubble.voice-message .lini-audio-wave i{
-  background:var(--lini-voice-wave-color)!important;
-  opacity:.94!important;
-  box-shadow:0 0 3px color-mix(in srgb,var(--lini-voice-wave-color) 32%,transparent)!important;
-  transform:scaleY(.9)!important;
+<style id="lini-voice-wave-contrast-v2">
+/* Derive waveform contrast from the bubble's readable text, not its accent fill. */
+html body #chatScreen.active #messages .bubble.voice-message .lini-audio-wave{
+  color:inherit!important;
+  isolation:isolate!important;
 }
+html body #chatScreen.active #messages .bubble.voice-message .lini-audio-wave i,
 html body #chatScreen.active #messages .bubble.voice-message .lini-audio-wave i.is-played{
-  background:var(--lini-voice-wave-color)!important;opacity:1!important;
-  box-shadow:0 0 5px color-mix(in srgb,var(--lini-voice-wave-color) 42%,transparent)!important;
+  background:currentColor!important;
+  color:inherit!important;
+  opacity:1!important;
+  filter:drop-shadow(0 0 .45px currentColor)!important;
+  transform:scaleY(1)!important;
+  border:0!important;
 }
-html body #chatScreen.active #messages .bubble.voice-message .lini-audio-card.is-playing .lini-audio-wave i{
-  animation:liniVoiceWavePulse .68s ease-in-out infinite alternate!important;
-  animation-delay:calc(var(--wave-index,0) * -19ms)!important;
+html body #chatScreen.active #messages .bubble.voice-message .lini-audio-play{
+  position:relative!important;
+  left:-5px!important;
+  z-index:2!important;
+}
+html body #chatScreen.active #messages .bubble.voice-message .lini-audio-wave{
+  margin-left:-2px!important;
 }
 </style>
 
