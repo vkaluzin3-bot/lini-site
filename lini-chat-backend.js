@@ -336,7 +336,7 @@
       var lastText=(data.data&&data.data.lastMessage)||'Начните разговор';
       var senderPrefix=data.data&&data.data.lastMessage?(data.data.lastSenderId===uid?'Вы':(data.isGroup?(data.data.lastSenderName||'Участник'):(data.name||'Пользователь'))):'';
       nodes.preview.classList.toggle('is-typing-preview',typing);
-      var previewText=typing?'печатает':(senderPrefix?senderPrefix+': '+lastText:lastText);
+      var previewText=typing?'':(senderPrefix?senderPrefix+': '+lastText:lastText);
       if(nodes.preview.textContent!==previewText)safeText(nodes.preview,previewText);
     });
   }
@@ -346,7 +346,7 @@
     if((activeChatState&&activeChatState.isGroup)||(activeRow&&activeRow.isGroup)){var members=(activeChatState&&activeChatState.participants)||(activeRow&&activeRow.data&&activeRow.data.participants)||[];node.textContent=members.length+' участника';node.classList.remove('is-online','is-typing');return;}
     if(!activeOther){node.textContent='';node.classList.remove('is-online','is-typing');return;}
     var typing=isChatTyping(activeChatState,activeOther);
-    if(typing){node.textContent='печатает';node.classList.remove('is-online');node.classList.add('is-typing');return;}
+    if(typing){node.textContent='';node.classList.remove('is-online');node.classList.add('is-typing');return;}
     node.classList.remove('is-typing');
     var profile=getPeerPresenceProfile(activeOther),ms=presenceLastSeenMillis(profile);
     var online=isUserOnline(activeOther,profile);
@@ -1218,7 +1218,7 @@ function startBackendHealthCheck(){
       var lastText=r.isSaved?'Твои сохранённые сообщения':((r.data&&r.data.lastMessage)||'Начните разговор');
       var senderPrefix=!r.isSaved&&r.data&&r.data.lastMessage?(r.data.lastSenderId===uid?'Вы':(r.isGroup?(r.data.lastSenderName||'Участник'):(r.name||'Пользователь'))):'';
       preview.classList.toggle('is-typing-preview',isTyping);
-      safeText(preview,isTyping?'печатает':(senderPrefix?senderPrefix+': '+lastText:lastText));
+      safeText(preview,isTyping?'':(senderPrefix?senderPrefix+': '+lastText:lastText));
       safeText(time,r.isSaved?'ЛИЧНОЕ':timeOf(r.data&&r.data.updatedAt));
       var chatData=r.data||{},isOwnLastMessage=!r.isSaved&&!r.isGroup&&!!r.other&&chatData.lastSenderId===uid;
       if(isOwnLastMessage){
