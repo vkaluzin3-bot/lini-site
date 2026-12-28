@@ -53,7 +53,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261228-15" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261228-16" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-15"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-16"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -8566,8 +8566,8 @@ html,body{overscroll-behavior-x:none}
 }
 </style>
 
-<style id="lini-chat-loading-wave-v4">
-/* A slower, continuous and subtle wave shared by both chat status labels. */
+<style id="lini-chat-loading-wave-v5">
+/* Theme-aware dots with a very shallow, slow continuous wave. */
 #chatScreen #chatPresence.lini-loading-status,
 #chatScreen #chatPresence.is-typing{
   display:inline-flex!important;
@@ -8579,13 +8579,13 @@ html,body{overscroll-behavior-x:none}
 #chatScreen #chatPresence.is-typing::after{content:none!important;display:none!important}
 #chatScreen #chatPresence .lini-status-dots{
   display:inline-flex!important;
-  align-items:flex-end!important;
+  align-items:center!important;
   gap:3px!important;
-  height:10px!important;
+  height:8px!important;
   margin-left:3px!important;
   vertical-align:baseline!important;
   position:relative!important;
-  top:1px!important;
+  top:0!important;
 }
 #chatScreen #chatPresence .lini-status-dots i{
   display:block!important;
@@ -8593,16 +8593,26 @@ html,body{overscroll-behavior-x:none}
   height:3px!important;
   flex:0 0 3px!important;
   border-radius:50%!important;
-  background:currentColor!important;
+  background:var(--lime,#d9f36a)!important;
   opacity:1!important;
-  animation:liniStatusDotWave 1.2s ease-in-out infinite!important;
+  animation:liniStatusDotWave 1.45s ease-in-out infinite!important;
   will-change:transform;
 }
-#chatScreen #chatPresence .lini-status-dots i:nth-child(2){animation-delay:.16s!important}
-#chatScreen #chatPresence .lini-status-dots i:nth-child(3){animation-delay:.32s!important}
+#chatScreen #chatPresence .lini-status-dots i:nth-child(2){animation-delay:.18s!important}
+#chatScreen #chatPresence .lini-status-dots i:nth-child(3){animation-delay:.36s!important}
 @keyframes liniStatusDotWave{
   0%,100%{transform:translateY(0)}
-  50%{transform:translateY(-2px)}
+  50%{transform:translateY(-1px)}
+}
+/* In the white palette use a visible neutral tint; other themes follow their accent. */
+body:not(.lini-dark-theme) #chatScreen #chatPresence .lini-status-dots i{
+  background:#8b8d85!important;
+}
+body.lini-theme-rose #chatScreen #chatPresence .lini-status-dots i{
+  background:#ff8bc5!important;
+}
+body.lini-theme-teal #chatScreen #chatPresence .lini-status-dots i{
+  background:#65e4d4!important;
 }
 @media(prefers-reduced-motion:reduce){
   #chatScreen #chatPresence .lini-status-dots i{animation:none!important}
