@@ -2121,7 +2121,7 @@ input, textarea {
 (function(){
   var viewer=null,viewerImage=null,photoBackImage=null,photoCard=null,photoGlare=null,previousFocus=null;
   var galleryUrls=[],galleryIndex=0,flipBusy=false,flipDirection=0,flipTimer=0,cardRotation=0,activeFace='front',preparedTarget=-1,flipTargetIndex=-1;
-  var zoom=1,panX=0,panY=0,gesture=null,dismissTimer=null,rafId=0,mouseGesture=false,suppressBackgroundClick=false,touchSequenceActive=false;
+  var zoom=1,panX=0,panY=0,gesture=null,dismissTimer=null,rafId=0,mouseGesture=false,suppressBackgroundClick=false,touchSequenceActive=false,springTimer=0,springBusy=false;
   var previousHtmlOverflow='',previousBodyOverflow='',previousBodyTouchAction='',scrollLocked=false;
   var reducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var tilt={x:0,y:0,targetX:0,targetY:0,glareX:50,glareY:36,targetGlareX:50,targetGlareY:36,dragging:false};
@@ -2198,15 +2198,21 @@ input, textarea {
     preparedTarget=next;return el;
   }
   function normalizedRotation(value){
-    var n=((value%360)+360)%360;if(n>180)n-=360;
-    return Math.abs(n)<1?0:(n>0?180:-180);
+    var n=((value%360)+360)%360;
+    if(n>180)n-=360;
+    if(Math.abs(n)<1)return 0;
+    /* Preserve the sign of 180deg. Converting -180 to +180 makes Safari
+       interpolate a full unwanted 360deg spin after every left turn. */
+    if(Math.abs(n)===180)return value<0?-180:180;
+    return n;
   }
   function clearTurnStyles(){
     if(!photoCard)return;
-    photoCard.style.transition='none';
+    photoCard.style.setProperty('transition','none','important');
     photoCard.style.transform='rotateY('+cardRotation+'deg)';
     void photoCard.offsetWidth;
-    photoCard.style.transition='';photoCard.style.willChange='';
+    photoCard.style.removeProperty('transition');
+    photoCard.style.willChange='';
     photoCard.classList.remove('is-flipping');
     viewer.classList.remove('is-card-turning');
   }
@@ -2242,10 +2248,22 @@ input, textarea {
   function flipTo(next,direction){return animateGalleryTurn(next,direction);}
   function springCardBack(){
     if(!photoCard)return;
-    photoCard.style.transition='transform 280ms cubic-bezier(.2,.8,.2,1)';
+    clearTimeout(springTimer);
+    springBusy=true;
+    if(viewer)viewer.classList.add('is-springing');
+    photoCard.style.setProperty('transition','transform 260ms cubic-bezier(.2,.8,.2,1)','important');
     photoCard.style.transform='rotateY('+cardRotation+'deg)';
     var card=photoCard;
-    setTimeout(function(){if(card===photoCard){card.style.transition='';card.style.willChange='';card.classList.remove('is-flipping');if(viewer)viewer.classList.remove('is-card-turning');}},300);
+    springTimer=setTimeout(function(){
+      if(card===photoCard){
+        card.style.removeProperty('transition');
+        card.style.willChange='';
+        card.classList.remove('is-flipping');
+        if(viewer)viewer.classList.remove('is-card-turning','is-springing');
+      }
+      springBusy=false;
+      springTimer=0;
+    },290);
   }
   function finishFlip(){if(!flipBusy)return;settleGalleryTurn(flipTargetIndex,flipDirection);}
   function sizeCardToImage(){
@@ -2275,13 +2293,13 @@ input, textarea {
     if(!src)return;
     ensureViewer();
     previousFocus=document.activeElement;
-    clearTimeout(dismissTimer);
-    viewer.classList.remove('is-dismissing');
+    clearTimeout(dismissTimer);clearTimeout(springTimer);springTimer=0;springBusy=false;
+    viewer.classList.remove('is-dismissing','is-springing');
     viewer.style.setProperty('--photo-viewer-bg-alpha','1');
     lockPageScroll();
     resetZoom();
     galleryUrls=Array.isArray(urls)?urls.slice():[];galleryIndex=Number.isInteger(index)?Math.max(0,Math.min(index,galleryUrls.length-1)):Math.max(0,galleryUrls.indexOf(src));flipBusy=false;flipDirection=0;cardRotation=0;activeFace='front';preparedTarget=-1;
-    photoCard.style.transition='none';photoCard.style.transform='rotateY(0deg)';photoCard.style.removeProperty('width');photoCard.style.removeProperty('height');photoCard.style.removeProperty('max-width');photoCard.style.removeProperty('max-height');
+    photoCard.style.setProperty('transition','none','important');photoCard.style.transform='rotateY(0deg)';photoCard.style.removeProperty('width');photoCard.style.removeProperty('height');photoCard.style.removeProperty('max-width');photoCard.style.removeProperty('max-height');
     viewerImage.onload=sizeCardToImage;viewerImage.onerror=function(){console.error('LINI photo viewer: image failed to load',src);};viewerImage.style.display='block';viewerImage.style.visibility='visible';viewerImage.style.opacity='1';viewerImage.src=String(src);viewerImage.alt=alt||'Увеличенная фотография';if(viewerImage.complete&&viewerImage.naturalWidth)sizeCardToImage();if(photoBackImage){photoBackImage.onload=null;photoBackImage.onerror=null;photoBackImage.removeAttribute('src');}if(galleryUrls.length>1){var initialTarget=galleryIndex+1<galleryUrls.length?galleryIndex+1:galleryIndex-1;prepareGalleryTurn(initialTarget);preloadGalleryNeighbors();}
     viewer.classList.add('is-open');
     viewer.querySelector('button').focus({preventScroll:true});
@@ -2445,7 +2463,7 @@ input, textarea {
         viewer.classList.add('is-card-turning');
         photoCard.classList.add('is-flipping');
         photoCard.style.willChange='transform';
-        photoCard.style.transition='transform 190ms cubic-bezier(.2,.72,.2,1)';
+        photoCard.style.setProperty('transition','transform 190ms cubic-bezier(.2,.72,.2,1)','important');
         photoCard.style.transform='rotateY('+(cardRotation+direction*180)+'deg)';
         flipTimer=setTimeout(finishFlip,270);
       }else{
@@ -2454,7 +2472,7 @@ input, textarea {
     }else if(g.type==='tilt'||g.type==='pending')resetTilt();
   }
   function onTouchStart(e){
-    if(flipBusy){if(e.cancelable)e.preventDefault();return;}
+    if(flipBusy||springBusy){if(e.cancelable)e.preventDefault();return;}
     if(e.touches.length===1)touchSequenceActive=true;
     if(e.target&&e.target.closest&&e.target.closest('.lini-photo-viewer-close'))return;
     if(e.touches.length>=2){
@@ -2508,7 +2526,7 @@ input, textarea {
     finishSingle();
   }
   function onMouseDown(e){
-    if(flipBusy||e.pointerType!=='mouse'||e.button!==0||(e.target&&e.target.closest&&e.target.closest('.lini-photo-viewer-close')))return;
+    if(flipBusy||springBusy||e.pointerType!=='mouse'||e.button!==0||(e.target&&e.target.closest&&e.target.closest('.lini-photo-viewer-close')))return;
     mouseGesture=true;suppressBackgroundClick=false;
     beginSingle(e.clientX,e.clientY,'mouse');
     try{viewer.setPointerCapture(e.pointerId);}catch(err){}
@@ -2527,14 +2545,21 @@ input, textarea {
   }
   function resetZoom(){
     zoom=1;panX=0;panY=0;gesture=null;mouseGesture=false;
-    resetTilt();
+    /* Do not queue a tilt RAF while opening/closing: its idle frame used to
+       write transform='' over the 3D card rotation a moment later. */
+    if(rafId){cancelAnimationFrame(rafId);rafId=0;}
+    tilt.x=tilt.y=tilt.targetX=tilt.targetY=0;
+    tilt.glareX=tilt.targetGlareX=50;
+    tilt.glareY=tilt.targetGlareY=36;
+    tilt.dragging=false;
+    if(photoGlare)photoGlare.style.transform='';
     if(viewerImage){viewerImage.style.transition='';applyTransform();}
-    if(viewer)viewer.classList.remove('is-dragging','is-tilting','is-dismissing');
+    if(viewer)viewer.classList.remove('is-dragging','is-tilting','is-dismissing','is-card-turning');
   }
   function closeViewer(){
     if(!viewer||!viewer.classList.contains('is-open'))return;
-    clearTimeout(dismissTimer);
-    viewer.classList.remove('is-open','is-dragging','is-dismissing','is-tilting');
+    clearTimeout(dismissTimer);clearTimeout(springTimer);springTimer=0;springBusy=false;
+    viewer.classList.remove('is-open','is-dragging','is-dismissing','is-tilting','is-springing');
     viewer.style.setProperty('--photo-viewer-bg-alpha','1');
     unlockPageScroll();
     if(rafId){cancelAnimationFrame(rafId);rafId=0;}
@@ -2547,7 +2572,7 @@ input, textarea {
     if(photoCard)photoCard.style.transform='';
     if(photoGlare)photoGlare.style.transform='';
     clearTimeout(flipTimer);flipBusy=false;flipDirection=0;flipTargetIndex=-1;cardRotation=0;activeFace='front';preparedTarget=-1;galleryUrls=[];galleryIndex=0;if(photoBackImage){photoBackImage.onload=null;photoBackImage.onerror=null;photoBackImage.removeAttribute('src');}
-    if(photoCard){photoCard.style.transition='';photoCard.style.transform='';photoCard.style.willChange='';photoCard.classList.remove('is-flipping');}
+    if(photoCard){photoCard.style.removeProperty('transition');photoCard.style.transform='';photoCard.style.willChange='';photoCard.classList.remove('is-flipping');}
     if(viewerImage){viewerImage.style.transition='';viewerImage.style.transform='';viewerImage.removeAttribute('src');}
     if(previousFocus&&document.contains(previousFocus))previousFocus.focus({preventScroll:true});
   }
@@ -5953,7 +5978,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v75';
+  var LINI_SW_VERSION='v76';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9765,6 +9790,7 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 }
 #liniPhotoViewer.is-card-turning .lini-photo-card::before{opacity:1}
 #liniPhotoViewer .lini-photo-card.is-flipping{transition:transform 190ms cubic-bezier(.2,.72,.2,1)!important}
+#liniPhotoViewer.is-springing .lini-photo-card{transition:transform 260ms cubic-bezier(.2,.8,.2,1)!important}
 #liniPhotoViewer .lini-photo-card::after{pointer-events:none!important}
 @media(prefers-reduced-motion:reduce){
   #liniPhotoViewer{perspective:1500px!important;-webkit-perspective:1500px!important}
