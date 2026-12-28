@@ -421,7 +421,7 @@
   }
   function initials(name){return (name||'?').trim().charAt(0).toUpperCase();}
   function safeText(node,text){node.textContent=text==null?'':String(text);}
-  function paintAvatar(node,url,name){if(!node)return;if(url){if(window.liniApplyAvatar){window.liniApplyAvatar(node,url);}else{node.style.backgroundImage='url("'+String(url).replace(/["\\\\]/g,'\\\\function paintAvatar(node,url,name){if(!node)return;if(url&&window.liniApplyAvatar){window.liniApplyAvatar(node,url);}else{node.style.backgroundImage='';node.style.backgroundSize='';safeText(node,initials(name));}}')+'")';node.style.backgroundSize='cover';node.style.backgroundPosition='center';node.style.backgroundRepeat='no-repeat';safeText(node,'');}}else{node.style.backgroundImage='';node.style.backgroundSize='';node.style.backgroundPosition='';node.style.backgroundRepeat='';safeText(node,initials(name));}}
+  function paintAvatar(node,url,name){if(!node)return;if(url){if(window.liniApplyAvatar){window.liniApplyAvatar(node,url);}else{node.style.backgroundImage='url('+JSON.stringify(String(url))+')';node.style.backgroundSize='cover';node.style.backgroundPosition='center';node.style.backgroundRepeat='no-repeat';safeText(node,'');}}else{node.style.backgroundImage='';node.style.backgroundSize='';node.style.backgroundPosition='';node.style.backgroundRepeat='';safeText(node,initials(name));}}
   /* In-app message banners are disabled; incoming messages remain in the chat list and push notifications are unchanged. */
   function showIncomingNotice(row,name,message){return;}
   /* Show network state only after a short outage, so brief mobile-network handoffs do not flash an error. */
