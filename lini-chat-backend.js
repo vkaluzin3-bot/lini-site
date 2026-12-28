@@ -923,9 +923,9 @@ function startBackendHealthCheck(){
   function liniCachePeerAvatar(targetUid,url){if(!targetUid||!url)return;try{localStorage.setItem('lini-peer-avatar-v1:'+targetUid,url);}catch(e){}}
   function liniCachePeerPublicProfile(targetUid,profile){if(!targetUid||!profile)return;try{var safe={};['displayName','username','photoUrl','avatarUrl','avatarKey','role','mirrorFeaturedReward'].forEach(function(key){if(profile[key]!==undefined&&profile[key]!==null)safe[key]=profile[key];});localStorage.setItem('lini-peer-public-profile-v1:'+targetUid,JSON.stringify(safe));}catch(e){}}
   function liniReadPeerPublicProfile(targetUid){try{var raw=localStorage.getItem('lini-peer-public-profile-v1:'+targetUid);return raw?liniNormalizePeerProfile(JSON.parse(raw)):null;}catch(e){return null;}}
-  function liniResolveChatPeerAvatar(row){if(!row||row.isGroup||!row.other)return '';var preview=row.data&&row.data.participantsPreview&&row.data.participantsPreview[row.other]||{},cachedUrl='';try{cachedUrl=localStorage.getItem('lini-peer-avatar-v1:'+row.other)||'';}catch(e){}return liniAvatarValue(preview)||liniAvatarValue(profileCache[row.other])||liniAvatarValue(contactProfileCache[row.other])||cachedUrl;}
-  function liniFetchPeerAvatar(targetUid){if(!targetUid||!db)return Promise.resolve(null);if(liniAvatarFallbackRequests[targetUid])return liniAvatarFallbackRequests[targetUid];if(liniAvatarFallbackLastAttempt[targetUid]&&Date.now()-liniAvatarFallbackLastAttempt[targetUid]<45000)return Promise.resolve(profileCache[targetUid]||contactProfileCache[targetUid]||null);liniAvatarFallbackLastAttempt[targetUid]=Date.now();var targetDb=db;var request=targetDb.collection('publicProfiles').doc(targetUid).get({source:'server'}).then(function(snap){return snap.exists?liniNormalizePeerProfile(snap.data()):null;}).catch(function(){return null;}).then(function(profile){if(profile&&liniAvatarValue(profile))return profile;return targetDb.collection('users').doc(targetUid).get({source:'server'}).then(function(snap){return snap.exists?liniNormalizePeerProfile(snap.data()):profile;}).catch(function(){return profile;});}).then(function(profile){if(uid&&db===targetDb&&profile){profileCache[targetUid]=Object.assign({},profileCache[targetUid]||{},profile);if(contactIds[targetUid])contactProfileCache[targetUid]=Object.assign({},contactProfileCache[targetUid]||{},profile);var url=liniAvatarValue(profile);if(url)liniCachePeerAvatar(targetUid,url);liniCachePeerPublicProfile(targetUid,profile);schedulePeerProfileRender();}return profile;}).finally(function(){delete liniAvatarFallbackRequests[targetUid];});liniAvatarFallbackRequests[targetUid]=request;return request;}
-  function liniPaintChatRowAvatar(node,row,name){if(!node||!row||row.isGroup)return;var targetUid=row.other,url=liniResolveChatPeerAvatar(row);if(!targetUid){paintAvatar(node,'',name);return;}if(!url){liniFetchPeerAvatar(targetUid).then(function(profile){var fresh=liniAvatarValue(profile);if(fresh&&node.isConnected){node.dataset.liniAvatarFailedUrl='';window.liniApplyAvatar?window.liniApplyAvatar(node,fresh,function(){paintAvatar(node,'',name);}):paintAvatar(node,fresh,name);}else if(node.isConnected)paintAvatar(node,'',name);});return;}if(node.dataset.liniAvatarFailedUrl===url){paintAvatar(node,'',name);return;}if(node.dataset.liniAvatarRequestedUrl===url)return;node.dataset.liniAvatarRequestedUrl=url;if(window.liniApplyAvatar){window.liniApplyAvatar(node,url,function(){if(!node.isConnected||node.dataset.liniAvatarFallbackFor===url)return;node.dataset.liniAvatarFallbackFor=url;liniFetchPeerAvatar(targetUid).then(function(profile){if(!node.isConnected)return;var fresh=liniAvatarValue(profile);if(fresh&&fresh!==url){node.dataset.liniAvatarFailedUrl='';window.liniApplyAvatar(node,fresh,function(){node.dataset.liniAvatarFailedUrl=fresh;paintAvatar(node,'',name);});}else{node.dataset.liniAvatarFailedUrl=url;paintAvatar(node,'',name);}});});}else paintAvatar(node,url,name);liniCachePeerAvatar(targetUid,url);}
+  function liniResolveChatPeerAvatar(row){if(!row||row.isGroup||!row.other)return '';var peerId=row.other,preview=row.data&&row.data.participantsPreview&&row.data.participantsPreview[peerId]||{},publicCached=liniReadPeerPublicProfile(peerId)||{},cachedUrl='';try{cachedUrl=localStorage.getItem('lini-peer-avatar-v1:'+peerId)||'';}catch(e){}return liniAvatarValue(preview)||liniAvatarValue(profileCache[peerId])||liniAvatarValue(contactProfileCache[peerId])||liniAvatarValue(publicCached)||cachedUrl;}
+  function liniFetchPeerAvatar(targetUid,forceRefresh){if(!targetUid||!db)return Promise.resolve(null);if(forceRefresh){delete liniAvatarFallbackLastAttempt[targetUid];delete liniAvatarFallbackRequests[targetUid];}if(liniAvatarFallbackRequests[targetUid])return liniAvatarFallbackRequests[targetUid];if(liniAvatarFallbackLastAttempt[targetUid]&&Date.now()-liniAvatarFallbackLastAttempt[targetUid]<45000)return Promise.resolve(profileCache[targetUid]||contactProfileCache[targetUid]||null);liniAvatarFallbackLastAttempt[targetUid]=Date.now();var targetDb=db;var request=targetDb.collection('publicProfiles').doc(targetUid).get({source:'server'}).then(function(snap){return snap.exists?liniNormalizePeerProfile(snap.data()):null;}).catch(function(){return null;}).then(function(profile){if(profile&&liniAvatarValue(profile))return profile;return targetDb.collection('users').doc(targetUid).get({source:'server'}).then(function(snap){return snap.exists?liniNormalizePeerProfile(snap.data()):profile;}).catch(function(){return profile;});}).then(function(profile){if(uid&&db===targetDb&&profile){profileCache[targetUid]=Object.assign({},profileCache[targetUid]||{},profile);if(contactIds[targetUid])contactProfileCache[targetUid]=Object.assign({},contactProfileCache[targetUid]||{},profile);var url=liniAvatarValue(profile);if(url)liniCachePeerAvatar(targetUid,url);liniCachePeerPublicProfile(targetUid,profile);schedulePeerProfileRender();}return profile;}).finally(function(){delete liniAvatarFallbackRequests[targetUid];});liniAvatarFallbackRequests[targetUid]=request;return request;}
+  function liniPaintChatRowAvatar(node,row,name){if(!node||!row||row.isGroup)return;var targetUid=row.other,url=liniResolveChatPeerAvatar(row);if(!targetUid){paintAvatar(node,'',name);return;}if(!url){liniFetchPeerAvatar(targetUid).then(function(profile){var fresh=liniAvatarValue(profile);if(fresh&&node.isConnected){node.dataset.liniAvatarFailedUrl='';window.liniApplyAvatar?window.liniApplyAvatar(node,fresh,function(){paintAvatar(node,'',name);}):paintAvatar(node,fresh,name);}else if(node.isConnected)paintAvatar(node,'',name);});return;}if(node.dataset.liniAvatarFailedUrl===url){paintAvatar(node,'',name);return;}if(node.dataset.liniAvatarRequestedUrl===url)return;node.dataset.liniAvatarRequestedUrl=url;if(window.liniApplyAvatar){window.liniApplyAvatar(node,url,function(){if(!node.isConnected||node.dataset.liniAvatarFallbackFor===url)return;node.dataset.liniAvatarFallbackFor=url;liniFetchPeerAvatar(targetUid,true).then(function(profile){if(!node.isConnected)return;var fresh=liniAvatarValue(profile);if(fresh&&fresh!==url){node.dataset.liniAvatarFailedUrl='';window.liniApplyAvatar(node,fresh,function(){node.dataset.liniAvatarFailedUrl=fresh;paintAvatar(node,'',name);});}else{node.dataset.liniAvatarFailedUrl=url;paintAvatar(node,'',name);}});});}else paintAvatar(node,url,name);liniCachePeerAvatar(targetUid,url);}
   window.liniRefreshMyChatPreviews=liniRefreshMyChatPreviews;
   function liniChatClearTime(chatId){var record=hiddenChatIds[chatId];return record?timestampMillis(record.deletedAt||record.updatedAt):0;}function liniChatIsHidden(chat){var record=hiddenChatIds[chat.id];if(!record)return false;var clearedAt=timestampMillis(record.deletedAt||record.updatedAt),updatedAt=timestampMillis(chat.data&&chat.data.updatedAt);return !clearedAt||updatedAt<=clearedAt;}function paintRows(){if(!window.__liniFirstChatListRenderMarked){window.__liniFirstChatListRenderMarked=true;if(window.liniPerfMark)window.liniPerfMark('first-chat-list-render');}var rows=chatRows.filter(function(r){return !liniChatIsHidden(r);}).map(function(r){var preview=r.data&&r.data.participantsPreview&&r.data.participantsPreview[r.other]||{},ud=Object.assign({},preview,contactProfileCache[r.other]||{},profileCache[r.other]||{});return Object.assign({},r,{name:r.isGroup?(r.data.name||r.name||'Группа'):(ud.displayName||ud.username||r.name||'Пользователь'),email:ud.email||r.email||'',username:ud.username||r.username||'',avatarUrl:r.isGroup?(r.data.avatarDataUrl||''):liniResolveChatPeerAvatar(r),role:ud.role||'',mirrorFeaturedReward:ud.mirrorFeaturedReward||null,data:r.data});});rows.sort(function(a,b){var x=a.data.updatedAt&&a.data.updatedAt.toMillis?a.data.updatedAt.toMillis():0;var y=b.data.updatedAt&&b.data.updatedAt.toMillis?b.data.updatedAt.toMillis():0;return y-x;});rows.unshift({id:SAVED_CHAT_ID,other:null,name:'Избранное',isSaved:true,data:{}});renderChats(rows);renderPeople(rows);tryOpenNotificationChat();if(activeOther){var active=rows.find(function(r){return r.other===activeOther;});if(active){safeText(el('chatTitle'),active.name);paintAvatar(el('chatAvatar'),active.avatarUrl,active.name);if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(el('chatAvatar'),active.mirrorFeaturedReward,el('chatTitle'));}}}
   function watchChats(){
@@ -1695,14 +1695,24 @@ function startBackendHealthCheck(){
     }
   };
   function updateMessageReceipts(force){
-    /* Recreate the receipt element if another render path replaced the bubble
-       metadata but left the outgoing message in the DOM. */
+    /* Saved is a private self-chat: keep its temporary clock, never add sent/read checks. */
     lastMessageReceiptSignature=String(activeChatId||'')+'|'+(activeReceiptCache.deliveredMs||0)+'|'+(activeReceiptCache.readMs||0);
     document.querySelectorAll('#messages .bubble.mine[data-created-at-ms]').forEach(function(b){
       if(b.dataset.chatId&&activeChatId&&b.dataset.chatId!==activeChatId)return;
       var small=b.querySelector(':scope > small');
       if(!small)return;
       var status=small.querySelector('.message-status');
+      if(activeChatId===SAVED_CHAT_ID||b.dataset.chatId===SAVED_CHAT_ID){
+        if(status&&!status.classList.contains('is-pending')){
+          status.classList.remove('is-error');
+          status.classList.add('is-empty');
+          status.innerHTML='';
+          status.style.visibility='hidden';
+          status.removeAttribute('title');
+          status.removeAttribute('aria-label');
+        }
+        return;
+      }
       if(!status){status=document.createElement('span');status.className='message-status';small.appendChild(status);}
       applyReceiptStatus(status,Number(b.dataset.createdAtMs||0),activeReceiptCache);
     });
@@ -2015,8 +2025,8 @@ function startBackendHealthCheck(){
       wrap.appendChild(video);wrap.appendChild(ring);wrap.appendChild(playButton);b.appendChild(wrap);drawVideoState();wrap.classList.add('controls-visible');
     }
     else{b.appendChild(document.createTextNode('[Вложение]'));}
-    var small=document.createElement('small');safeText(small,timeOf(m.createdAt));b.appendChild(small);
-    if(m.senderId===uid&&activeChatId!==SAVED_CHAT_ID){var receipt=document.createElement('span');receipt.className='message-status';applyReceiptStatus(receipt,Number(b.dataset.createdAtMs||0),activeReceiptCache);small.appendChild(receipt);}
+    var small=document.createElement('small'),timeNode=document.createElement('span');timeNode.className='message-time';safeText(timeNode,timeOf(m.createdAt));small.appendChild(timeNode);b.appendChild(small);
+    if(m.senderId===uid&&(activeChatId!==SAVED_CHAT_ID||m._liniPendingSend===true)){var receipt=document.createElement('span');receipt.className='message-status';if(activeChatId!==SAVED_CHAT_ID)applyReceiptStatus(receipt,Number(b.dataset.createdAtMs||0),activeReceiptCache);else receipt.classList.add('is-empty');small.appendChild(receipt);}
     var reactionValues=m.reactions||{},reactionCounts={},allowedReactions=['❤️','😎','👍','🔥'];
     Object.keys(reactionValues).forEach(function(reactionUid){var emoji=reactionValues[reactionUid];if(allowedReactions.indexOf(emoji)!==-1)reactionCounts[emoji]=(reactionCounts[emoji]||0)+1;});
     var reactionEmojis=allowedReactions.filter(function(emoji){return reactionCounts[emoji];});
@@ -2348,7 +2358,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         var activeMembers=(activeChatState&&activeChatState.participants)||((chatRows.find(function(r){return r.id===sentChatId;})||{}).data||{}).participants||[];
         Object.assign(chatPatch,window.liniBuildUnreadCountsPatch?window.liniBuildUnreadCountsPatch(activeMembers,sentUid):{});
       }
-      var optimisticAt=Date.now(),optimisticData=Object.assign({},payload,{createdAt:{toDate:function(){return new Date(optimisticAt);},toMillis:function(){return optimisticAt;}}});
+      var optimisticAt=Date.now(),optimisticData=Object.assign({},payload,{_liniPendingSend:true,createdAt:{toDate:function(){return new Date(optimisticAt);},toMillis:function(){return optimisticAt;}}});
       var optimisticBubble=buildChatMessageBubble({id:messageRef.id,data:function(){return optimisticData;}});
       if(optimisticBubble){
         optimisticBubble.style.opacity='0.72';
@@ -2363,7 +2373,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       function finishPersistedMessage(lateAck){
         if(messagePersisted)return;
         messagePersisted=true;
-        if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingStatus=optimisticBubble.querySelector('.message-status');if(pendingStatus){pendingStatus.classList.remove('is-pending');applyReceiptStatus(pendingStatus,Number(optimisticBubble.dataset.createdAtMs||optimisticAt),activeReceiptCache);}}
+        if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingStatus=optimisticBubble.querySelector('.message-status');if(pendingStatus){pendingStatus.classList.remove('is-pending','is-error','is-network-wait');var retryControl=optimisticBubble.querySelector('.lini-retry-send');if(retryControl)retryControl.remove();if(isSaved){pendingStatus.classList.add('is-empty');pendingStatus.innerHTML='';pendingStatus.style.visibility='hidden';pendingStatus.removeAttribute('title');pendingStatus.removeAttribute('aria-label');}else{pendingStatus.classList.remove('is-empty');pendingStatus.style.visibility='visible';applyReceiptStatus(pendingStatus,Number(optimisticBubble.dataset.createdAtMs||optimisticAt),activeReceiptCache);}}}
         if(!isSaved){
           // Message persistence must not depend on the chat preview/unread counter update.
           sentDb.collection('chats').doc(sentChatId).update(chatPatch).catch(function(metaError){console.warn('LINI chat preview update failed after message save:',metaError);});
@@ -2374,27 +2384,64 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         if(uid===sentUid&&window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
         if(!lateAck)input.focus({preventScroll:true});
       }
+      function setPendingDeliveryIcon(label){
+        if(!optimisticBubble||!optimisticBubble.isConnected)return;
+        var small=optimisticBubble.querySelector(':scope > small');
+        if(!small)return;
+        var status=small.querySelector('.message-status');
+        if(!status){status=document.createElement('span');status.className='message-status';small.appendChild(status);}
+        status.classList.remove('is-error','is-empty');
+        status.classList.add('is-pending');
+        status.style.visibility='visible';
+        status.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 4.7V8l2.2 1.4"/></svg>';
+        status.title=label||'Отправляется';
+        status.setAttribute('aria-label',label||'Отправляется');
+      }
+      function showMessageSendError(error){
+        if(messagePersisted||!optimisticBubble||!optimisticBubble.isConnected)return;
+        optimisticBubble.style.opacity='';
+        delete optimisticBubble.dataset.liniPending;
+        var small=optimisticBubble.querySelector(':scope > small');
+        if(!small)return;
+        var status=small.querySelector('.message-status');
+        if(!status){status=document.createElement('span');status.className='message-status';small.appendChild(status);}
+        status.classList.remove('is-pending','is-empty','is-network-wait');
+        status.classList.add('is-error');
+        status.style.visibility='visible';
+        status.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2v7M8 12.1v1.7"/></svg>';
+        status.title='Не отправлено';
+        status.setAttribute('aria-label','Не отправлено');
+        var retryButton=small.querySelector('.lini-retry-send');
+        if(!retryButton){
+          retryButton=document.createElement('button');
+          retryButton.type='button';
+          retryButton.className='lini-retry-send';
+          retryButton.textContent='Повторить';
+          retryButton.setAttribute('aria-label','Повторить отправку сообщения');
+          retryButton.addEventListener('click',function(event){
+            event.preventDefault();event.stopPropagation();
+            if(messagePersisted)return;
+            retryButton.disabled=true;
+            retryButton.textContent='…';
+            setPendingDeliveryIcon('Повторная отправка');
+            Promise.resolve(sentDb.enableNetwork()).catch(function(){})
+              .then(function(){return messageRef.set(payload);})
+              .then(function(){finishPersistedMessage(true);})
+              .catch(function(retryError){retryButton.disabled=false;retryButton.textContent='Повторить';showMessageSendError(retryError);});
+          });
+          small.appendChild(retryButton);
+        }else{
+          retryButton.disabled=false;
+          retryButton.textContent='Повторить';
+        }
+      }
       function handleDelayedMessageFailure(error){
         if(messagePersisted)return;
         console.warn('LINI delayed message write failed:',error);if(uid===sentUid&&db===sentDb&&window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(error,'delayed-message-send');
         var sameChatActive=activeChatId===sentChatId&&uid===sentUid&&db===sentDb;
         if(sameChatActive&&replySnapshot&&!pendingReply){pendingReply=replySnapshot;replyPreview();}
-        if(optimisticBubble&&optimisticBubble.isConnected){
-          if(!input.value.trim()&&sameChatActive){
-            optimisticBubble.remove();
-            if(messageBubbleMap[messageRef.id]===optimisticBubble)delete messageBubbleMap[messageRef.id];
-            input.value=text;
-            if(window.liniSyncComposer)window.liniSyncComposer();
-          }else{
-            optimisticBubble.style.opacity='';
-            delete optimisticBubble.dataset.liniPending;
-            var failedMeta=optimisticBubble.querySelector('.lini-pending-delivery');
-            if(failedMeta)failedMeta.textContent=' · не отправлено';
-          }
-        }else if(!input.value.trim()&&sameChatActive){
-          input.value=text;
-          if(window.liniSyncComposer)window.liniSyncComposer();
-        }
+        /* Keep the message in place and retry against the same Firestore document ID. */
+        showMessageSendError(error);
       }
       // Firestore may keep a write pending while a mobile connection is unavailable.
       // Release the composer after 8 seconds, but keep the same write and message ID alive.
@@ -2427,8 +2474,8 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
       if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
       var waitingWriteTimer=setTimeout(function(){
         if(!messagePersisted&&optimisticBubble&&optimisticBubble.isConnected){
-          var waitingMeta=optimisticBubble.querySelector('.lini-pending-delivery');
-          if(waitingMeta)waitingMeta.textContent=' · ожидает сеть';
+          var waitingStatus=optimisticBubble.querySelector('.message-status');
+          if(waitingStatus){waitingStatus.classList.add('is-network-wait');waitingStatus.title='Ожидает сеть';waitingStatus.setAttribute('aria-label','Ожидает сеть');}
         }
       },8000);
       writeOutcomePromise.then(function(result){
