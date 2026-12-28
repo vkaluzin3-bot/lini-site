@@ -8233,7 +8233,7 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
     var sr=screen.getBoundingClientRect(),hr=header.getBoundingClientRect();
     var top=Math.max(0,Math.round(hr.bottom-sr.top+8));
     screen.style.setProperty('--lini-pin-top-v4',top+'px');
-    screen.style.setProperty('--lini-pin-space-v4',(top+48+14)+'px');
+    screen.style.setProperty('--lini-pin-space-v4',(top+48+30)+'px');
     pin.style.setProperty('position','absolute','important');
     pin.style.setProperty('top',top+'px','important');
     pin.style.setProperty('left','16px','important');
@@ -8245,7 +8245,7 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
     pin.style.setProperty('max-height','48px','important');
     pin.style.setProperty('margin','0','important');
     if(messages){
-      var reserve=top+48+14;
+      var reserve=top+48+30;
       messages.style.setProperty('padding-top',reserve+'px','important');
       messages.style.setProperty('scroll-padding-top',reserve+'px','important');
     }
