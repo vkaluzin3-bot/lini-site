@@ -1,7 +1,7 @@
 /* LINI app-shell cache: show the last downloaded app immediately on weak mobile connections.
    Network refresh runs in the background so new deployments replace the cached shell. */
-const LINI_SW_VERSION = 'v39';
-const LINI_SHELL_CACHE = 'lini-shell-v39';
+const LINI_SW_VERSION = 'v40';
+const LINI_SHELL_CACHE = 'lini-shell-v40';
 const LINI_FIREBASE_CACHE = 'lini-firebase-sdk-v2';
 const LINI_SHELL_URL = new URL('./', self.registration.scope).href;
 
