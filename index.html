@@ -9691,170 +9691,54 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 </style>
 
 
-<style id="lini-photo-card-fixed-frame-v3">
-/* One fixed physical card frame for the whole gallery session. */
-#liniPhotoViewer .lini-photo-card{
-  position:relative!important;
-  display:block!important;
-  flex:0 0 auto!important;
-  max-width:none!important;
-  max-height:none!important;
-  min-width:0!important;
-  min-height:0!important;
-  overflow:visible!important;
-  transform-style:preserve-3d!important;
-  -webkit-transform-style:preserve-3d!important;
-  backface-visibility:visible!important;
-  -webkit-backface-visibility:visible!important;
-  isolation:isolate!important;
+<style id="lini-photo-gallery-clean-3d-v1">
+/* One clean two-sided card. The front image stays in normal flow so iOS always paints it. */
+#liniPhotoViewer{
+  perspective:1500px!important;-webkit-perspective:1500px!important;
+  perspective-origin:50% 50%!important;-webkit-perspective-origin:50% 50%!important;
 }
-#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-image,
-#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-back{
-  position:absolute!important;
-  inset:0!important;
-  display:block!important;
-  width:100%!important;
-  height:100%!important;
-  max-width:none!important;
-  max-height:none!important;
-  object-fit:contain!important;
-  border-radius:12px!important;
-  box-shadow:none!important;
-  -webkit-backface-visibility:hidden!important;
-  backface-visibility:hidden!important;
-  transform-origin:center center!important;
-}
-#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-image{
-  z-index:1!important;
-  transform:translate3d(0,0,0) scale(1);
-}
-#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-back{
-  z-index:2!important;
-  transform:rotateY(180deg) translateZ(.5px)!important;
-  pointer-events:none!important;
-  user-select:none!important;
-  -webkit-user-drag:none!important;
-}
-#liniPhotoViewer .lini-photo-card.is-flipping{
-  transition:transform 420ms cubic-bezier(.22,.72,.18,1)!important;
-}
-#liniPhotoViewer .lini-photo-card.is-flipping > .lini-photo-glare{opacity:.22!important}
-@media(prefers-reduced-motion:reduce){
-  #liniPhotoViewer .lini-photo-card.is-flipping{transition:none!important}
-}
-</style>
-
-<style id="lini-photo-viewer-visible-face-hotfix-v1">
-/* Keep the front photograph painted above the reverse face in iOS WebKit. */
-#liniPhotoViewer .lini-photo-card{
-  isolation:auto!important;
-  transform-style:preserve-3d!important;
-  -webkit-transform-style:preserve-3d!important;
-}
-#liniPhotoViewer .lini-photo-card > img.lini-photo-viewer-image{
-  position:absolute!important;
-  inset:0!important;
-  z-index:1!important;
-  display:block!important;
-  visibility:visible!important;
-  opacity:1!important;
-  backface-visibility:hidden!important;
-  -webkit-backface-visibility:hidden!important;
-}
-#liniPhotoViewer .lini-photo-card > img.lini-photo-viewer-back{
-  z-index:2!important;
-  backface-visibility:hidden!important;
-  -webkit-backface-visibility:hidden!important;
-}
-#liniPhotoViewer .lini-photo-card > .lini-photo-glare{z-index:5!important}
-#liniPhotoViewer .lini-photo-card::after{z-index:6!important}
-</style>
-<style id="lini-photo-gallery-direct-manipulation-v1">
-#liniPhotoViewer{perspective:1350px!important;-webkit-perspective:1350px!important;perspective-origin:50% 50%!important;-webkit-perspective-origin:50% 50%!important;touch-action:pan-y!important}
-#liniPhotoViewer .lini-photo-card{
-  transform-origin:50% 50%!important;
-  -webkit-transform-origin:50% 50%!important;
-  transform-style:preserve-3d!important;
-  -webkit-transform-style:preserve-3d!important;
-  will-change:transform;
-}
-#liniPhotoViewer .lini-photo-card::before{
-  content:"";
-  position:absolute;
-  z-index:3;
-  top:1px;
-  bottom:1px;
-  left:50%;
-  width:5px;
-  border-radius:2px;
-  background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(255,255,255,.52),rgba(0,0,0,.72));
-  transform:translateX(-50%) rotateY(90deg);
-  transform-style:preserve-3d;
-  pointer-events:none;
-  opacity:0;
-  transition:opacity .12s linear;
-}
-#liniPhotoViewer.is-card-turning .lini-photo-card::before{opacity:1}
-#liniPhotoViewer.is-card-turning .lini-photo-card{
-  box-shadow:0 18px 42px rgba(0,0,0,.32),0 0 0 1px rgba(255,255,255,.16)!important;
-}
-#liniPhotoViewer.is-card-turning .lini-photo-glare{opacity:.42!important}
-#liniPhotoViewer .lini-photo-viewer-hint{user-select:none;-webkit-user-select:none}
-@media(prefers-reduced-motion:reduce){
-  #liniPhotoViewer{perspective:none!important;-webkit-perspective:none!important}
-  #liniPhotoViewer .lini-photo-card::before{display:none!important}
-}
-</style>
-
-
-<style id="lini-photo-gallery-coherent-3d-v2">
-#liniPhotoViewer{perspective:1500px!important;-webkit-perspective:1500px!important;perspective-origin:50% 50%!important;-webkit-perspective-origin:50% 50%!important}
-#liniPhotoViewer .lini-photo-card{isolation:auto!important;overflow:visible!important;transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important;transform-origin:50% 50%!important;-webkit-transform-origin:50% 50%!important}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image,#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:50% 50%!important;border-radius:12px!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{z-index:1!important}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{z-index:2!important;transform:rotateY(180deg) translateZ(.5px)!important}
-#liniPhotoViewer .lini-photo-card.is-flipping{transition:transform 430ms cubic-bezier(.22,.72,.18,1)!important}
-#liniPhotoViewer.is-card-turning .lini-photo-card::before{opacity:1!important}
-#liniPhotoViewer .lini-photo-card::before{width:3px;opacity:0;transition:opacity .16s linear}
-#liniPhotoViewer .lini-photo-glare{pointer-events:none}
-</style>
-<style id="lini-photo-viewer-ios-zfight-fix-v1">
-/* Keep the visible image on a stable plane; avoid front-face Z-fighting in iOS WebKit. */
-#liniPhotoViewer .lini-photo-card{transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{transform-style:flat!important;-webkit-transform-style:flat!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;}
-</style>
-
-<style id="lini-photo-viewer-stable-render-v1">
-/* Restore the real two-sided 3D photo card, with an explicit visible front face. */
 #liniPhotoViewer .lini-photo-card{
   position:relative!important;display:block!important;flex:0 0 auto!important;
-  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  min-width:1px!important;min-height:1px!important;max-width:none!important;max-height:none!important;
   overflow:visible!important;isolation:auto!important;
   transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;
   backface-visibility:visible!important;-webkit-backface-visibility:visible!important;
   transform-origin:50% 50%!important;-webkit-transform-origin:50% 50%!important;
+  will-change:transform;
 }
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image,
+/* Front face defines the visible content and remains a real layout box. */
+#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{
+  position:relative!important;inset:auto!important;display:block!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;object-position:center!important;border-radius:12px!important;
+  z-index:1!important;visibility:visible!important;opacity:1!important;
+  box-shadow:none!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;
+  transform-style:flat!important;-webkit-transform-style:flat!important;
+}
+/* Reverse face is prepared offscreen and becomes visible only as the card turns. */
 #liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{
   position:absolute!important;inset:0!important;display:block!important;
   width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
   object-fit:contain!important;object-position:center!important;border-radius:12px!important;
+  z-index:2!important;pointer-events:none!important;user-select:none!important;-webkit-user-drag:none!important;
   box-shadow:none!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;
-}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{
-  z-index:2!important;visibility:visible!important;opacity:1!important;
-  transform-style:flat!important;-webkit-transform-style:flat!important;
-}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{
-  z-index:1!important;pointer-events:none!important;user-select:none!important;-webkit-user-drag:none!important;
   transform:rotateY(180deg) translateZ(.5px)!important;
 }
 #liniPhotoViewer .lini-photo-card>.lini-photo-glare{z-index:4!important;pointer-events:none!important}
+#liniPhotoViewer .lini-photo-card::before{
+  content:"";position:absolute;z-index:3;top:1px;bottom:1px;left:50%;width:3px;
+  border-radius:2px;pointer-events:none;opacity:0;transform:translateX(-50%) rotateY(90deg);
+  background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(255,255,255,.52),rgba(0,0,0,.72));
+  transition:opacity .14s linear;
+}
+#liniPhotoViewer.is-card-turning .lini-photo-card::before{opacity:1}
 #liniPhotoViewer .lini-photo-card::after{z-index:5!important;pointer-events:none!important}
-#liniPhotoViewer .lini-photo-card::before{z-index:3!important;pointer-events:none!important}
 #liniPhotoViewer .lini-photo-card.is-flipping{transition:transform 430ms cubic-bezier(.22,.72,.18,1)!important}
-@media(prefers-reduced-motion:reduce){#liniPhotoViewer .lini-photo-card{transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+  #liniPhotoViewer{perspective:none!important;-webkit-perspective:none!important}
+  #liniPhotoViewer .lini-photo-card{transition:none!important}
+  #liniPhotoViewer .lini-photo-card::before{display:none!important}
+}
 </style>
 </body>
 </html>
