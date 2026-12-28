@@ -6363,6 +6363,27 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 })();
 </script>
 
+
+<style id="lini-micro-interactions-v3">
+/* Reactions feel responsive without changing their stored state or layout. */
+.message-reaction-chip.lini-reaction-pop{animation:liniReactionPop .32s cubic-bezier(.18,.85,.25,1) both}
+.message-reaction-picker button{transform-origin:50% 70%;animation:liniReactionPick .25s cubic-bezier(.2,.8,.2,1) both}
+.message-reaction-picker button:nth-child(2){animation-delay:.025s}
+.message-reaction-picker button:nth-child(3){animation-delay:.05s}
+.message-reaction-picker button:nth-child(4){animation-delay:.075s}
+@keyframes liniReactionPop{0%{transform:scale(.72);opacity:.55}65%{transform:scale(1.13)}100%{transform:scale(1);opacity:1}}
+@keyframes liniReactionPick{from{opacity:0;transform:translateY(5px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Desktop-only depth on paused video notes; touch scrolling and playback remain untouched. */
+@media(hover:hover) and (pointer:fine){
+ #messages .bubble.video-message{transform-style:preserve-3d;transition:transform .18s ease,box-shadow .18s ease}
+ #messages .bubble.video-message.lini-video-tilt-active{will-change:transform;box-shadow:0 12px 26px rgba(0,0,0,.13)}
+}
+@media(prefers-reduced-motion:reduce){
+ .message-reaction-chip.lini-reaction-pop,.message-reaction-picker button{animation:none!important}
+ #messages .bubble.video-message{transform:none!important;transition:none!important}
+}
+</style>
+<script src="./lini-micro-interactions-v1.js" defer></script>
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
