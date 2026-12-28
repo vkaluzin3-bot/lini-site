@@ -165,8 +165,8 @@
   var presenceTimer=null,presenceDisplayTimer=null,presenceOfflineTimer=null,presenceMode='unknown',presenceWriteQueue=Promise.resolve();
   var presenceOwnerUid=null,presenceSessionId=null,lastPresenceWriteAt=0;
   var profileServerConfirmed=Object.create(null);
-  var typingTimer=null,typingRetryTimer=null,typingHeartbeatTimer=null,typingLastAttemptAt=0,typingActive=false,typingChatId=null,typingPublished=false,typingRetryCount=0,typingSession=0,typingWriteQueue=Promise.resolve();
-  var PRESENCE_FRESH_MS=90000,TYPING_LEASE_MS=12000,TYPING_HEARTBEAT_MS=2800;
+  var typingTimer=null,typingDebounceTimer=null,typingRetryTimer=null,typingHeartbeatTimer=null,typingLastAttemptAt=0,typingActive=false,typingChatId=null,typingPublished=false,typingRetryCount=0,typingSession=0,typingWriteQueue=Promise.resolve();
+  var PRESENCE_FRESH_MS=90000,TYPING_LEASE_MS=12000,TYPING_HEARTBEAT_MS=2800,TYPING_DEBOUNCE_MS=350;
   function timestampMillis(value){
     if(!value)return 0;
     if(typeof value==='number')return value;
@@ -393,6 +393,7 @@
   }
   function stopTyping(chatId,skipRemote){
     if(typingTimer){clearTimeout(typingTimer);typingTimer=null;}
+    if(typingDebounceTimer){clearTimeout(typingDebounceTimer);typingDebounceTimer=null;}
     if(typingRetryTimer){clearTimeout(typingRetryTimer);typingRetryTimer=null;}
     if(typingHeartbeatTimer){clearTimeout(typingHeartbeatTimer);typingHeartbeatTimer=null;}
     var id=chatId||typingChatId||activeChatId,shouldClear=!!(typingActive&&typingChatId===id);
@@ -406,8 +407,16 @@
     if(!input.value.trim()){stopTyping(id);return;}
     if(!typingActive||typingChatId!==id){
       if(typingActive&&typingChatId)stopTyping(typingChatId);
-      typingSession++;typingActive=true;typingChatId=id;typingPublished=false;typingRetryCount=0;typingLastAttemptAt=0;publishTypingState(id);
-    }else if(!typingPublished&&!typingRetryTimer&&Date.now()-typingLastAttemptAt>1200)publishTypingState(id);
+      typingSession++;typingActive=true;typingChatId=id;typingPublished=false;typingRetryCount=0;typingLastAttemptAt=0;
+    }
+    if(typingDebounceTimer)clearTimeout(typingDebounceTimer);
+    if(!typingPublished){
+      var session=typingSession;
+      typingDebounceTimer=setTimeout(function(){
+        typingDebounceTimer=null;
+        if(typingActive&&typingChatId===id&&typingSession===session)publishTypingState(id);
+      },TYPING_DEBOUNCE_MS);
+    }
     if(typingTimer)clearTimeout(typingTimer);
     typingTimer=setTimeout(function(){if(typingChatId===id)stopTyping(id);},4500);
   }
