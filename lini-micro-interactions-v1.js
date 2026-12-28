@@ -1,33 +1,29 @@
 (function(){
  'use strict';
  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- function animate(node){
+ function restart(node,className){
   if(!node||reduce)return;
-  node.classList.remove('lini-reaction-pop');
+  node.classList.remove(className);
   void node.offsetWidth;
-  node.classList.add('lini-reaction-pop');
+  node.classList.add(className);
   node.addEventListener('animationend',function(e){
-   if(e.target===node)node.classList.remove('lini-reaction-pop');
+   if(e.target===node)node.classList.remove(className);
   },{once:true});
-  var bubble=node.closest&&node.closest('.bubble');
-  if(bubble){
-   bubble.classList.remove('lini-reaction-wave');
-   void bubble.offsetWidth;
-   bubble.classList.add('lini-reaction-wave');
-   bubble.addEventListener('animationend',function(e){
-    if(e.target===bubble)bubble.classList.remove('lini-reaction-wave');
-   },{once:true});
-  }
+ }
+ function animate(chip){
+  if(!chip||reduce)return;
+  restart(chip,'lini-reaction-pop');
+  var bubble=chip.closest&&chip.closest('.bubble');
+  if(bubble)restart(bubble,'lini-reaction-wave');
  }
  window.liniAnimateReaction=animate;
+ /* Reaction chips are animated by the message action handler only after a new
+    reaction is selected. This delegated listener is intentionally picker-only,
+    preventing duplicate animations and animations when a reaction is removed. */
  document.addEventListener('click',function(event){
-  var chip=event.target.closest&&event.target.closest('.message-reaction-chip');
-  if(chip)animate(chip);
   var picker=event.target.closest&&event.target.closest('.message-reaction-picker button');
-  if(picker&&!reduce){
-   picker.classList.remove('lini-picker-tap');void picker.offsetWidth;picker.classList.add('lini-picker-tap');
-   picker.addEventListener('animationend',function(){picker.classList.remove('lini-picker-tap');},{once:true});
-  }
-  if((chip||picker)&&navigator.vibrate)try{navigator.vibrate(5);}catch(e){}
+  if(!picker)return;
+  restart(picker,'lini-picker-tap');
+  if(navigator.vibrate)try{navigator.vibrate(10);}catch(e){}
  },true);
 })();
