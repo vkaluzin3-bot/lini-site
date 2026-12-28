@@ -1994,7 +1994,7 @@ function startBackendHealthCheck(){
       b.classList.add('voice-message');
       var audio=new Audio(m.audioUrl);audio.preload='none';
       var player=document.createElement('div');player.className='lini-audio-card';
-      var record=document.createElement('div');record.className='lini-audio-record';record.setAttribute('aria-hidden','true');var disc=document.createElement('span');disc.className='lini-audio-record-disc';var discGroove=document.createElement('span');discGroove.className='lini-audio-record-groove';var discCenter=document.createElement('span');discCenter.className='lini-audio-record-center';disc.append(discGroove,discCenter);record.appendChild(disc);var play=document.createElement('button');play.type='button';play.className='lini-audio-play';play.setAttribute('aria-label','Воспроизвести голосовое');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>';record.appendChild(play);
+      var record=document.createElement('div');record.className='lini-audio-record';var disc=document.createElement('span');disc.className='lini-audio-record-disc';var discGroove=document.createElement('span');discGroove.className='lini-audio-record-groove';var discCenter=document.createElement('span');discCenter.className='lini-audio-record-center';disc.append(discGroove,discCenter);record.appendChild(disc);var play=document.createElement('button');play.type='button';play.className='lini-audio-play';play.setAttribute('aria-label','Воспроизвести голосовое');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>';record.appendChild(play);
       var currentTime=document.createElement('span');currentTime.className='lini-audio-current';currentTime.textContent='0:00';
       var voiceReducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       function setVoiceCardTilt(x,y){
@@ -2011,7 +2011,7 @@ function startBackendHealthCheck(){
       player.addEventListener('pointerleave',resetVoiceCardTilt);
       var wave=document.createElement('button');wave.type='button';wave.className='lini-audio-wave';wave.setAttribute('aria-label','Перемотать голосовое сообщение');
       var seed=0;String(doc.id||'voice').split('').forEach(function(ch){seed=(seed*31+ch.charCodeAt(0))>>>0;});
-      var bars=[];for(var wi=0;wi<30;wi++){seed=(seed*1664525+1013904223)>>>0;var bar=document.createElement('i');bar.style.height=(4+(seed%13))+'px';wave.appendChild(bar);bars.push(bar);}      var totalTime=document.createElement('span');totalTime.className='lini-audio-total';
+      var bars=[];for(var wi=0;wi<30;wi++){seed=(seed*1664525+1013904223)>>>0;var bar=document.createElement('i');bar.style.height=(4+(seed%13))+'px';bar.style.setProperty('--wave-index',wi);wave.appendChild(bar);bars.push(bar);}      var totalTime=document.createElement('span');totalTime.className='lini-audio-total';
       function formatVoiceTime(value){var sec=Math.max(0,Math.floor(Number(value)||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
       totalTime.textContent=formatVoiceTime(Number(m.duration)||0);
       function syncVoicePlayer(){
