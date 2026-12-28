@@ -5513,7 +5513,18 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
     notice.append(title,update,later);
     document.body.appendChild(notice);
   }
-  function scheduleUpdateNotice(){setTimeout(showUpdateReady,900);}
+  function scheduleUpdateNotice(){
+    setTimeout(function(){
+      if(appIsBusy()){
+        if(notice){
+          removeNotice();
+          try{if(localStorage.getItem(shownKey)===LINI_SW_VERSION)localStorage.removeItem(shownKey);}catch(e){}
+        }
+        return;
+      }
+      showUpdateReady();
+    },900);
+  }
   function inspectRegistration(reg){
     registration=reg;
     if(reg.waiting&&navigator.serviceWorker.controller){waitingUpdate=true;scheduleUpdateNotice();}
