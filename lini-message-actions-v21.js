@@ -104,7 +104,11 @@
       if(e.target===overlay){closeMessageActions();return;}
       var reaction=e.target.closest('[data-reaction]');
       if(reaction){
-        if(window.liniToggleReaction)window.liniToggleReaction(activeMessage.dataset.messageId,reaction.dataset.reaction);
+        var reactionMessageId=activeMessage&&activeMessage.dataset.messageId;
+        var reactionEmoji=reaction.dataset.reaction;
+        if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(reactionMessageId,reactionEmoji)).then(function(saved){
+          if(saved&&window.liniAnimateReactionAfterSave)window.liniAnimateReactionAfterSave(reactionMessageId,reactionEmoji);
+        });
         closeMessageActions();
         return;
       }
@@ -200,7 +204,10 @@
   var lastTapTarget=null,lastTapAt=0,lastTapX=0,lastTapY=0,lastTouchReactionAt=0,suppressMessageActionsUntil=0;
   function quickHeart(bubble){
     if(!bubble||!bubble.dataset.messageId||bubble.dataset.messageType==='deleted')return;
-    if(window.liniToggleReaction)window.liniToggleReaction(bubble.dataset.messageId,'❤️');
+    var messageId=bubble.dataset.messageId;
+    if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(messageId,'❤️')).then(function(saved){
+      if(saved&&window.liniAnimateReactionAfterSave)window.liniAnimateReactionAfterSave(messageId,'❤️');
+    });
     if(navigator.vibrate)navigator.vibrate(8);
   }
   document.addEventListener('dblclick',function(e){
