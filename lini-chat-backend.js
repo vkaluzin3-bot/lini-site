@@ -2385,10 +2385,12 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
   window.sendMessage=async function(){
     var input=el('messageInput'),text=input.value.trim(),pending=window.liniPendingVideoFile;
     var sendButton=document.querySelector('#chatScreen .send');
+    var chatScreen=el('chatScreen'),keepKeyboard=document.activeElement===input||!!(chatScreen&&chatScreen.classList.contains('keyboard-open'));
     if(window.__liniSendingMessage)return;
     if(pending&&activeChatId&&uid){
       window.__liniSendingMessage=true;
       if(text){input.value='';if(window.liniSyncComposer)window.liniSyncComposer();}
+      if(keepKeyboard)input.focus({preventScroll:true});
       if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
       try{await window.liniSendVideoFile(pending.file,pending.trim,text);window.liniClearPendingVideo();input.focus({preventScroll:true});}
       catch(e){if(window.liniRecoverAfterSendError)window.liniRecoverAfterSendError(e,'video-send');if(text&&!input.value){input.value=text;if(window.liniSyncComposer)window.liniSyncComposer();}alert('Не удалось отправить видео: '+(e.message||'Проверь подключение.'));}
@@ -2401,6 +2403,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
     window.__liniSendingMessage=true;
     input.value='';
     if(window.liniSyncComposer)window.liniSyncComposer();
+    if(keepKeyboard)input.focus({preventScroll:true});
     if(sendButton){sendButton.disabled=true;sendButton.textContent='…';}
     var messagePersisted=false,optimisticBubble=null,messageRef=null;
     try{
@@ -2443,7 +2446,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
         if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===sentUid)window.liniNotifyPush(messageRef.id,sentChatId);
         if(uid===sentUid&&window.liniScheduleMirrorRewardSync)window.liniScheduleMirrorRewardSync();
-        if(!lateAck)input.focus({preventScroll:true});
+
       }
       function setPendingDeliveryIcon(label){
         if(!optimisticBubble||!optimisticBubble.isConnected)return;
