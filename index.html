@@ -6482,7 +6482,7 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
  #messages .bubble.video-message{transform:none!important;transition:none!important}
 }
 </style>
-<script src="./lini-micro-interactions-v1.js?v=20261228-5" defer></script>
+<script src="./lini-micro-interactions-v1.js?v=20261228-6" defer></script>
 
 <style id="lini-mirror-theme-fit-reaction-spring-v1">
 /* Mirror card follows the active LINI palette instead of carrying a separate green theme. */
@@ -8485,8 +8485,8 @@ html,body{overscroll-behavior-x:none}
 }
 </style>
 
-<style id="lini-reaction-telegram-refinement-v2">
-/* Keep the badge tucked into the free lower corner without covering message metadata. */
+<style id="lini-reaction-telegram-refinement-v3">
+/* Compact reaction pills, anchored to the existing free lower corners. */
 #chatScreen.active #messages>.bubble:has(> .message-reaction-list){
   position:relative!important;
   padding-bottom:20px!important;
@@ -8495,7 +8495,7 @@ html,body{overscroll-behavior-x:none}
 #chatScreen.active #messages>.bubble > .message-reaction-list{
   position:absolute!important;
   top:auto!important;
-  bottom:-12px!important;
+  bottom:-7px!important;
   left:8px!important;
   right:auto!important;
   display:flex!important;
@@ -8516,30 +8516,45 @@ html,body{overscroll-behavior-x:none}
   justify-content:flex-end!important;
 }
 #chatScreen.active #messages>.bubble .message-reaction-chip{
-  height:22px!important;
-  min-height:22px!important;
-  min-width:28px!important;
-  padding:0 6px!important;
-  border-radius:11px!important;
-  gap:3px!important;
-  box-shadow:0 1px 5px rgba(0,0,0,.07)!important;
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  height:19px!important;
+  min-height:19px!important;
+  min-width:22px!important;
+  padding:1px 5px!important;
+  gap:2px!important;
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent)!important;
+  border-radius:10px!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.045)!important;
   transform:none;
   animation:none;
 }
 #chatScreen.active #messages>.bubble .message-reaction-chip.selected{
-  box-shadow:0 1px 5px rgba(0,0,0,.07)!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.045)!important;
 }
 #chatScreen.active #messages>.bubble .lini-reaction-emoji{
+  display:inline-block!important;
   font-size:12px!important;
   line-height:1!important;
 }
 #chatScreen.active #messages>.bubble .lini-reaction-count{
-  font-size:9px!important;
+  display:inline-block!important;
+  font-size:8px!important;
   line-height:1!important;
 }
-/* The floating latest button gets its own scroll clearance only while visible. */
+/* Extra list clearance: pinned banner above, floating jump button at lower right. */
+.app.chat-open #chatScreen.active.has-pinned-message #messages{
+  padding-top:calc(var(--lini-pin-space-v4,184px) + 16px)!important;
+  scroll-padding-top:calc(var(--lini-pin-space-v4,184px) + 16px)!important;
+}
 #chatScreen:has(> #liniChatLatest.visible) #messages{
+  padding-right:64px!important;
   padding-bottom:calc(var(--lini-composer-space,112px) + env(safe-area-inset-bottom) + 72px)!important;
   scroll-padding-bottom:calc(var(--lini-composer-space,112px) + env(safe-area-inset-bottom) + 72px)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen.active #messages>.bubble .message-reaction-chip{animation:none!important;transition:none!important}
 }
 </style>
