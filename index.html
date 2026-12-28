@@ -2120,7 +2120,7 @@ input, textarea {
 <script id="lini-photo-viewer-v2-3d-script">
 (function(){
   var viewer=null,viewerImage=null,photoBackImage=null,photoCard=null,photoGlare=null,previousFocus=null;
-  var galleryUrls=[],galleryIndex=0,flipBusy=false,flipDirection=0,flipTimer=0,cardRotation=0,activeFace='front',preparedTarget=-1;
+  var galleryUrls=[],galleryIndex=0,flipBusy=false,flipDirection=0,flipTimer=0,cardRotation=0,activeFace='front',preparedTarget=-1,flipTargetIndex=-1;
   var zoom=1,panX=0,panY=0,gesture=null,dismissTimer=null,rafId=0,mouseGesture=false,suppressBackgroundClick=false,touchSequenceActive=false;
   var previousHtmlOverflow='',previousBodyOverflow='',previousBodyTouchAction='',scrollLocked=false;
   var reducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -2221,7 +2221,7 @@ input, textarea {
   function animateGalleryTurn(next,direction){
     if(flipBusy||galleryUrls.length<2||next<0||next>=galleryUrls.length)return false;
     var face=prepareGalleryTurn(next);if(!face)return false;
-    flipBusy=true;flipDirection=direction;
+    flipBusy=true;flipDirection=direction;flipTargetIndex=next;
     var end=cardRotation+direction*180;
     function begin(){
       if(!flipBusy||!viewer||!viewer.classList.contains('is-open'))return;
@@ -2247,11 +2247,11 @@ input, textarea {
     var card=photoCard;
     setTimeout(function(){if(card===photoCard){card.style.transition='';card.style.willChange='';card.classList.remove('is-flipping');if(viewer)viewer.classList.remove('is-card-turning');}},300);
   }
-  function finishFlip(){if(!flipBusy)return;settleGalleryTurn(galleryIndex+(flipDirection<0?1:-1),flipDirection);}
+  function finishFlip(){if(!flipBusy)return;settleGalleryTurn(flipTargetIndex,flipDirection);}
   function sizeCardToImage(){
     if(!viewerImage||!photoCard||!viewerImage.naturalWidth||!viewerImage.naturalHeight)return;
-    var boxW=Math.min(window.innerWidth*.68,(viewer.clientWidth||window.innerWidth)*.68);
-    var boxH=Math.min(window.innerHeight*.72,(viewer.clientHeight||window.innerHeight)*.72);
+    var boxW=Math.min(window.innerWidth*.84,(viewer.clientWidth||window.innerWidth)*.84);
+    var boxH=Math.min(window.innerHeight*.82,(viewer.clientHeight||window.innerHeight)*.82);
     var ratio=viewerImage.naturalWidth/viewerImage.naturalHeight;
     var width=Math.max(1,Math.min(boxW,boxH*ratio));
     var height=width/ratio;
@@ -2436,8 +2436,8 @@ input, textarea {
     }else if(g.type==='tilt'||g.type==='pending')resetTilt();
   }
   function onTouchStart(e){
-    if(e.touches.length===1)touchSequenceActive=true;
     if(flipBusy){if(e.cancelable)e.preventDefault();return;}
+    if(e.touches.length===1)touchSequenceActive=true;
     if(e.target&&e.target.closest&&e.target.closest('.lini-photo-viewer-close'))return;
     if(e.touches.length>=2){
       e.preventDefault();
@@ -2477,7 +2477,7 @@ input, textarea {
     }
   }
   function onTouchEnd(e){
-    if(!gesture)return;
+    if(!gesture){if(!e.touches.length)touchSequenceActive=false;return;}
     if(gesture.type==='pinch'&&e.touches.length===1){
       var t=e.touches[0];
       viewer.classList.remove('is-dragging');
@@ -2528,7 +2528,7 @@ input, textarea {
     if(rafId){cancelAnimationFrame(rafId);rafId=0;}
     if(photoCard)photoCard.style.transform='';
     if(photoGlare)photoGlare.style.transform='';
-    clearTimeout(flipTimer);flipBusy=false;flipDirection=0;cardRotation=0;activeFace='front';preparedTarget=-1;galleryUrls=[];galleryIndex=0;if(photoBackImage){photoBackImage.onload=null;photoBackImage.onerror=null;photoBackImage.removeAttribute('src');}
+    clearTimeout(flipTimer);flipBusy=false;flipDirection=0;flipTargetIndex=-1;cardRotation=0;activeFace='front';preparedTarget=-1;galleryUrls=[];galleryIndex=0;if(photoBackImage){photoBackImage.onload=null;photoBackImage.onerror=null;photoBackImage.removeAttribute('src');}
     if(photoCard){photoCard.style.transition='';photoCard.style.transform='';photoCard.style.willChange='';photoCard.classList.remove('is-flipping');}
     if(viewerImage){viewerImage.style.transition='';viewerImage.style.transform='';viewerImage.removeAttribute('src');}
     if(previousFocus&&document.contains(previousFocus))previousFocus.focus({preventScroll:true});
@@ -5935,7 +5935,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v69';
+  var LINI_SW_VERSION='v70';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9775,10 +9775,10 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 <style id="lini-photo-viewer-hard-size-and-gesture-v67">
 /* Override legacy max-content / 88vw rules that were defeating JS sizing. */
 #liniPhotoViewer .lini-photo-card{
-  width: min(68vw, 68vh)!important;
+  width: min(84vw, 84vh)!important;
   height: auto!important;
-  max-width: 68vw!important;
-  max-height: 72dvh!important;
+  max-width: 84vw!important;
+  max-height: 82dvh!important;
   margin: 0!important;
   flex: none!important;
 }
