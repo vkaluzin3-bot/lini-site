@@ -53,7 +53,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261228-13" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261228-14" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-13"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-14"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -8566,23 +8566,44 @@ html,body{overscroll-behavior-x:none}
 }
 </style>
 
-<style id="lini-chat-loading-wave-v2">
-/* Reuse the exact same three-dot pulse as the chat's typing indicator. */
-#chatScreen #chatPresence.lini-loading-status{
+<style id="lini-chat-loading-wave-v3">
+/* Both status labels use one shared, low-baseline three-dot wave. */
+#chatScreen #chatPresence.lini-loading-status,
+#chatScreen #chatPresence.is-typing{
   display:inline-flex!important;
-  align-items:center!important;
+  align-items:baseline!important;
   white-space:nowrap!important;
+  gap:0!important;
 }
-#chatScreen #chatPresence.lini-loading-status::after{
-  content:"•••"!important;
-  display:inline-block!important;
-  letter-spacing:3px!important;
-  font-size:15px!important;
-  line-height:1!important;
-  color:var(--lime,#d9f36a)!important;
-  animation:liniTypingDots 1.05s ease-in-out infinite!important;
+#chatScreen #chatPresence.lini-loading-status::after,
+#chatScreen #chatPresence.is-typing::after{content:none!important;display:none!important}
+#chatScreen #chatPresence .lini-status-dots{
+  display:inline-flex!important;
+  align-items:flex-end!important;
+  gap:3px!important;
+  height:13px!important;
+  margin-left:3px!important;
+  vertical-align:baseline!important;
+  position:relative!important;
+  top:2px!important;
+}
+#chatScreen #chatPresence .lini-status-dots i{
+  display:block!important;
+  width:3px!important;
+  height:3px!important;
+  flex:0 0 3px!important;
+  border-radius:50%!important;
+  background:var(--lime,#d9f36a)!important;
+  opacity:.45!important;
+  animation:liniStatusDotWave .9s ease-in-out infinite!important;
+}
+#chatScreen #chatPresence .lini-status-dots i:nth-child(2){animation-delay:.14s!important}
+#chatScreen #chatPresence .lini-status-dots i:nth-child(3){animation-delay:.28s!important}
+@keyframes liniStatusDotWave{
+  0%,60%,100%{transform:translateY(0);opacity:.45}
+  30%{transform:translateY(-5px);opacity:1}
 }
 @media(prefers-reduced-motion:reduce){
-  #chatScreen #chatPresence.lini-loading-status::after{animation:none!important}
+  #chatScreen #chatPresence .lini-status-dots i{animation:none!important}
 }
 </style>
