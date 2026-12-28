@@ -53,13 +53,13 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicecompact7" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicewave8" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
 <link rel="preload" href="./lini-voice-messages-v2.js" as="script">
 <link rel="preload" href="./lini-video-file-and-trim-script.js" as="script">
-<link rel="preload" href="./lini-media-hub-script.js" as="script">
+<link rel="preload" href="./lini-media-hub-script.js?v=20261229-mediafix8" as="script">
 <link rel="preload" href="./lini-mirror-v2.js" as="script">
 <link rel="preload" href="./lini-video-circles-v3-script.js" as="script">
 <meta name="theme-color" content="#111713">
@@ -5540,7 +5540,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 #liniChatOptions .lini-media-panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 </style>
 
-<script id="lini-media-hub-script" src="./lini-media-hub-script.js"></script>
+<script id="lini-media-hub-script" src="./lini-media-hub-script.js?v=20261229-mediafix8"></script>
 
 
 <style id="lini-video-trim-progress-v3">
@@ -8504,7 +8504,7 @@ html body .app.chat-open #chatScreen.chat-screen.active .composer.has-message:no
     pin.style.setProperty('max-height','48px','important');
     pin.style.setProperty('margin','0','important');
     if(messages){
-      var reserve=top+48+52;
+      var reserve=top+48+76;
       messages.style.setProperty('padding-top',reserve+'px','important');
       messages.style.setProperty('scroll-padding-top',reserve+'px','important');
     }
@@ -9370,6 +9370,117 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message:not(
 #messages .bubble.voice-message .lini-audio-card.is-playing,
 #messages .bubble.voice-message .lini-audio-card.is-paused{
   transform:none!important;filter:none!important;box-shadow:none!important;
+}
+</style>
+
+
+<style id="lini-final-media-chat-safety-v8">
+/* Media viewer reads the active theme even though its overlay is mounted on body. */
+.lini-media-preview{
+  --lini-media-accent:var(--lime)!important;
+  --lime:var(--lini-media-accent)!important;
+}
+.lini-video-preview-expand,.lini-video-preview-play,
+.lini-video-preview-center-play,.lini-video-preview-close{
+  border-color:color-mix(in srgb,var(--lini-media-accent) 42%,rgba(255,255,255,.2))!important;
+  background:color-mix(in srgb,var(--lini-media-accent) 22%,rgba(10,12,14,.55))!important;
+  color:var(--lini-media-accent)!important;
+}
+.lini-video-preview-seekfill,.lini-video-preview-seekfill:after{
+  background:var(--lini-media-accent)!important;
+}
+.lini-video-preview-seekfill:after{
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--lini-media-accent) 24%,transparent)!important;
+}
+.lini-media-preview.is-fullscreen{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  display:flex!important;align-items:stretch!important;justify-content:center!important;
+  overflow:hidden!important;padding:0!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-stage{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  min-height:0!important;box-sizing:border-box!important;
+  padding:calc(58px + env(safe-area-inset-top)) 12px calc(74px + env(safe-area-inset-bottom))!important;
+  gap:12px!important;overflow:hidden!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-frame{
+  flex:0 0 auto!important;max-width:calc(100vw - 24px)!important;
+  max-height:calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  border-radius:17px!important;overflow:hidden!important;background:transparent!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-player{
+  display:block!important;width:100%!important;height:100%!important;
+  object-fit:contain!important;border-radius:17px!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-topline{
+  position:absolute!important;top:calc(10px + env(safe-area-inset-top))!important;
+  left:12px!important;right:58px!important;width:auto!important;z-index:10!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-expand{
+  position:fixed!important;top:calc(10px + env(safe-area-inset-top))!important;
+  right:12px!important;left:auto!important;z-index:12!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-close{
+  position:fixed!important;top:calc(10px + env(safe-area-inset-top))!important;
+  left:12px!important;right:auto!important;z-index:13!important;
+}
+.lini-media-preview.is-fullscreen .lini-video-preview-controls{
+  position:absolute!important;left:12px!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;
+  width:auto!important;max-width:none!important;z-index:10!important;
+}
+/* Video message: one rounded media surface, metadata over a soft bottom fade. */
+html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message{
+  padding:0!important;overflow:visible!important;background:transparent!important;
+  border:0!important;border-radius:19px!important;box-shadow:none!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-thumb{
+  border-radius:19px!important;overflow:hidden!important;
+  background:var(--surface)!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-thumb:after{
+  content:"";position:absolute;inset:48% 0 0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.52))!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-inline-play{z-index:2!important}
+#chatScreen .bubble.video-file-message>small{
+  right:11px!important;bottom:9px!important;color:#fff!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.55)!important;z-index:4!important;
+}
+#chatScreen .bubble.video-file-message .lini-video-file-caption{
+  position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:3!important;
+  padding:22px 54px 10px 12px!important;color:#fff!important;
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.56))!important;
+}
+/* Make every waveform bar visible even if generic button styles interfere. */
+#messages .bubble.voice-message .lini-audio-card{
+  grid-template-columns:30px minmax(84px,1fr) 30px!important;
+  width:100%!important;min-width:0!important;
+}
+#messages .bubble.voice-message .lini-audio-wave{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  flex:1 1 auto!important;min-width:84px!important;width:100%!important;
+  align-items:center!important;justify-content:space-between!important;
+  gap:1px!important;padding:0!important;overflow:hidden!important;
+  -webkit-appearance:none!important;appearance:none!important;
+}
+#messages .bubble.voice-message .lini-audio-wave i{
+  display:block!important;visibility:visible!important;opacity:.72!important;
+  flex:1 1 0!important;min-width:1px!important;max-width:4px!important;
+  background:currentColor!important;border-radius:3px!important;
+}
+#messages .bubble.voice-message .lini-audio-wave i.is-played{opacity:1!important}
+#messages .bubble.voice-message>small{bottom:3px!important;right:8px!important}
+/* Keep the jump button clear of the last visible message, not merely the composer. */
+#chatScreen #liniChatLatest{
+  right:12px!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;
+}
+.app.chat-open #chatScreen.active.has-pinned-message #messages{
+  scroll-padding-top:calc(var(--lini-pin-space-v4,184px) + 18px)!important;
+}
+#chatScreen.active.has-pinned-message #messages>.bubble:first-child{
+  scroll-margin-top:calc(var(--lini-pin-space-v4,184px) + 18px)!important;
 }
 </style>
 
