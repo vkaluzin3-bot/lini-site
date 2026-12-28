@@ -438,7 +438,7 @@
    raf=0;
    currentX+=(targetX-currentX)*.16;
    currentY+=(targetY-currentY)*.16;
-   card.style.transform='rotateX('+currentX.toFixed(2)+'deg) rotateY('+currentY.toFixed(2)+'deg)';
+   card.style.transform='scale(.92) rotateX('+currentX.toFixed(2)+'deg) rotateY('+currentY.toFixed(2)+'deg)';
    glare.style.setProperty('--glare-x',(50+currentY*2.4)+'%');
    glare.style.setProperty('--glare-y',(50-currentX*2.4)+'%');
    if(Math.abs(targetX-currentX)>.08||Math.abs(targetY-currentY)>.08){raf=requestAnimationFrame(paint);}
