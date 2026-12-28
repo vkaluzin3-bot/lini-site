@@ -2162,7 +2162,7 @@ function startBackendHealthCheck(){
       wrap.appendChild(video);wrap.appendChild(ring);wrap.appendChild(playButton);b.appendChild(wrap);drawVideoState();wrap.classList.add('controls-visible');
     }
     else{b.appendChild(document.createTextNode('[Вложение]'));}
-    var small=document.createElement('small'),timeNode=document.createElement('span');timeNode.className='message-time';safeText(timeNode,timeOf(m.createdAt));small.appendChild(timeNode);if(m.type==='audio'&&typeof player!=='undefined'&&player)player.appendChild(small);else b.appendChild(small);
+    var small=document.createElement('small'),timeNode=document.createElement('span');timeNode.className='message-time';safeText(timeNode,timeOf(m.createdAt));small.appendChild(timeNode);b.appendChild(small);
     if(m.senderId===uid&&(activeChatId!==SAVED_CHAT_ID||m._liniPendingSend===true)){var receipt=document.createElement('span');receipt.className='message-status';if(activeChatId!==SAVED_CHAT_ID)applyReceiptStatus(receipt,Number(b.dataset.createdAtMs||0),activeReceiptCache);else receipt.classList.add('is-empty');small.appendChild(receipt);}
     syncMessageReactionRow(b,doc,m,false);
     return b;
