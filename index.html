@@ -6215,6 +6215,50 @@ body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4
   #chatScreen #messages .lini-video-message-player{transform:none!important;transition:none!important;will-change:auto!important}
 }
 </style>
+
+<style id="lini-mirror-weekly-card-3d-v1">
+.mirror-weekly-share-section{perspective:1000px;perspective-origin:50% 45%}
+.mirror-weekly-card{
+ transform-style:preserve-3d;
+ transform-origin:50% 50%;
+ will-change:transform;
+ transition:transform .28s cubic-bezier(.2,.7,.25,1),box-shadow .28s ease;
+ touch-action:pan-y;
+}
+.mirror-weekly-card.is-tilting{
+ box-shadow:0 24px 48px rgba(0,0,0,.22),0 0 0 1px rgba(217,243,106,.18);
+}
+.mirror-weekly-card-glare{
+ position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+ background:radial-gradient(ellipse at var(--glare-x,50%) var(--glare-y,50%),rgba(255,255,255,.16),rgba(255,255,255,.055) 22%,transparent 58%);
+ mix-blend-mode:screen;opacity:.62;transition:opacity .2s ease;
+}
+.mirror-weekly-card.is-tilting .mirror-weekly-card-glare{opacity:.9}
+.mirror-weekly-card>*:not(.lini-weekly-card-glare){position:relative;z-index:3}
+.mirror-weekly-card:after{z-index:1}
+@media(hover:hover) and (pointer:fine){
+ .mirror-weekly-card{cursor:grab}
+ .mirror-weekly-card.is-tilting{cursor:grabbing}
+}
+@media(prefers-reduced-motion:reduce){
+ .mirror-weekly-share-section{perspective:none}
+ .mirror-weekly-card{transform:none!important;transition:none!important;will-change:auto}
+ .mirror-weekly-card-glare{display:none}
+}
+</style>
+<style id="lini-tactile-press-v1">
+.app button,.app .navitem,.app .chat,.app .filter{
+ -webkit-tap-highlight-color:transparent;
+}
+.app button:active,.app .navitem:active,.app .filter:active{
+ transform:scale(.97);
+ transition:transform .12s ease-out;
+}
+@media(prefers-reduced-motion:reduce){
+ .app button:active,.app .navitem:active,.app .filter:active{transform:none;transition:none}
+}
+</style>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
