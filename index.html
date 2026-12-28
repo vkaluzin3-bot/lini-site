@@ -1309,8 +1309,33 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     }
     var commit=dx>=Math.max(commitMin,width*.24)||(speed>=velocityMin&&dx>=quickFlickMin);
     dragging=false;samples=[];
-    if(commit)window.closeChat({fromGesture:true,velocity:speed});
-    else animateBack();
+    if(commit){
+      /* Finish the gesture while both layers are still mounted. Removing .active
+         before the transform ends makes iOS reveal the underlay with a visible snap. */
+      tracking=false;dragging=false;samples=[];
+      if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;}
+      stopSettle();settling=true;
+      var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var duration=reduced?1:Math.max(190,Math.min(300,260-speed*24));
+      var finished=false;
+      chat.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.22,.72,.2,1)','important');
+      chat.style.setProperty('transform','translate3d('+width+'px,0,0)','important');
+      if(underlay){
+        underlay.style.setProperty('transition','transform '+duration+'ms cubic-bezier(.22,.72,.2,1)','important');
+        underlay.style.setProperty('transform','translate3d(0,0,0)','important');
+      }
+      var nav=dock();if(nav){nav.style.setProperty('transition','opacity '+duration+'ms ease','important');nav.style.setProperty('opacity','1','important');}
+      function finishCommit(event){
+        if(finished)return;
+        if(event&&(event.target!==chat||event.propertyName!=='transform'))return;
+        finished=true;stopSettle();
+        clearMotion();
+        window.closeChat({fromGesture:true,velocity:speed});
+      }
+      settleHandler=finishCommit;
+      chat.addEventListener('transitionend',finishCommit);
+      settleTimer=setTimeout(function(){finishCommit();},duration+100);
+    }else animateBack();
   }
   chat.addEventListener('touchend',end,{passive:true,capture:true});
   chat.addEventListener('touchcancel',function(){
@@ -2269,9 +2294,10 @@ input, textarea {
         g.type='dismiss';
         viewer.classList.add('is-dragging');
         resetTilt();
-      }else if(Math.hypot(dx,dy)>6){
-        if(!reducedMotion){g.type='tilt';viewer.classList.add('is-dragging');}
-        else return;
+      }else if(Math.hypot(dx,dy)>8){
+        /* A casual one-finger move must not tilt/resize the photo.
+           Only a deliberate downward drag dismisses it; desktop keeps 3D tilt. */
+        return;
       }else return;
     }
     if(g.type==='pan'&&zoom>1.01){
@@ -6559,6 +6585,32 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 .message-reaction-picker button{will-change:transform,opacity}
 .message-reaction-picker button:active{transform:translateY(-4px) scale(1.08)!important}
 @media(prefers-reduced-motion:reduce){.message-reaction-chip,.message-reaction-emoji,.message-reaction-count,.message-reaction-picker button{animation:none!important;transition:none!important;will-change:auto}.message-reaction-chip.lini-reaction-pop::after{display:none!important}.bubble.lini-reaction-wave{animation:none!important;will-change:auto}#liniPhotoViewer .lini-photo-card{transform:none!important;will-change:auto}}
+</style>
+
+<style id="lini-motion-comfort-fix-v2">
+/* Touch browsing a photo is stable: no press-like scaling or transform interpolation. */
+#liniPhotoViewer .lini-photo-card{transition:transform .28s cubic-bezier(.2,.72,.2,1)!important}
+#liniPhotoViewer.is-dragging .lini-photo-card{transition:none!important}
+#liniPhotoViewer .lini-photo-viewer-image{transition:transform .22s ease-out!important}
+#liniPhotoViewer.is-dragging .lini-photo-viewer-image{transition:none!important}
+/* Reactions feel tactile, restrained and theme-aware rather than bouncy. */
+.message-reaction-chip{transition:background-color .18s ease,border-color .18s ease,color .18s ease;transform:none!important;box-shadow:none!important}
+.message-reaction-chip:active{transform:none!important;filter:brightness(1.04)}
+.message-reaction-chip.lini-reaction-pop{animation:liniReactionSettle .24s cubic-bezier(.2,.75,.25,1) both!important}
+.message-reaction-chip.lini-reaction-pop .lini-reaction-emoji{animation:liniReactionGlyph .24s cubic-bezier(.2,.75,.25,1) both}
+.message-reaction-chip.lini-reaction-pop::after{content:"";position:absolute;inset:-3px;border:1px solid color-mix(in srgb,var(--lime) 55%,transparent);border-radius:inherit;pointer-events:none;animation:liniReactionHalo .3s ease-out both}
+@keyframes liniReactionSettle{0%{transform:translateY(3px) scale(.92);opacity:.7}65%{transform:translateY(-1px) scale(1.025);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
+@keyframes liniReactionGlyph{0%{transform:scale(.88)}65%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes liniReactionHalo{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.13);opacity:0}}
+.bubble.lini-reaction-wave{animation:liniBubbleTouch .18s ease-out both!important}
+@keyframes liniBubbleTouch{0%{filter:brightness(1)}45%{filter:brightness(1.045)}100%{filter:brightness(1)}}
+.message-reaction-count{animation:liniCountSettle .18s ease-out both!important}
+@keyframes liniCountSettle{0%{transform:translateY(2px);opacity:.65}100%{transform:translateY(0);opacity:1}}
+.message-reaction-picker button.lini-picker-tap{animation:liniPickerTap .2s ease-out both}
+@keyframes liniPickerTap{0%{transform:scale(.94)}55%{transform:scale(1.045)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ .message-reaction-chip,.message-reaction-emoji,.message-reaction-count,.message-reaction-picker button,.bubble.lini-reaction-wave{animation:none!important;transition:none!important;filter:none!important}
+}
 </style>
 </body></html>
 
