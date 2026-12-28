@@ -1209,7 +1209,7 @@ function startBackendHealthCheck(){
       if(av.dataset.liniAvatarSignature!==avatarSignature||(!r.isSaved&&!r.isGroup&&av.dataset.liniAvatarFailedUrl&&av.dataset.liniAvatarFailedUrl!==resolvedChatAvatar)){
         if(r.isSaved){av.style.backgroundImage='';av.style.backgroundSize='';safeText(av,'★');}
         else if(r.isGroup)paintAvatar(av,resolvedChatAvatar,r.name);
-        else liniPaintChatRowAvatar(av,r,r.name);
+        else{av.dataset.liniAvatarRequestedUrl='';av.style.backgroundImage='';safeText(av,initials(r.name));}
         av.dataset.liniAvatarSignature=avatarSignature;
       }
       if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(av,r.mirrorFeaturedReward,name);
@@ -1241,6 +1241,13 @@ function startBackendHealthCheck(){
       if(at!==desired[i])list.insertBefore(desired[i],at);
     }
     Object.keys(existing).forEach(function(key){if(existing[key].parentNode===list)list.removeChild(existing[key]);});
+    /* Start avatar loading only after rows are attached to the live DOM.
+       The avatar loader intentionally ignores detached nodes; starting it in
+       the row-construction loop caused every first image load to be discarded. */
+    desired.forEach(function(item){
+      var row=item._liniChatData,nodes=item._liniNodes;
+      if(row&&nodes&&!row.isSaved&&!row.isGroup)liniPaintChatRowAvatar(nodes.avatar,row,row.name);
+    });
     renderChatListPresence();
     filterChats(el('search').value||'');
     ensureChatListMoreButton();
