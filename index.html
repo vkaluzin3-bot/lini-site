@@ -53,7 +53,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicewave8" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicecompact9" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261229-voicewave8"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261229-voicecompact9"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -9306,12 +9306,12 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.video-file-message
 </style>
 
 
-<style id="lini-voice-compact-fit-v7">
-/* Final compact voice layout: width follows duration, one row, metadata tucked inside. */
+<style id="lini-voice-compact-fit-v8">
+/* Trim unused space around the voice player while keeping its metadata clear. */
 html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message{
   display:block!important;box-sizing:border-box!important;
   width:fit-content!important;max-width:min(72%,270px)!important;min-width:0!important;
-  padding:5px 9px 15px!important;margin:0 0 2px!important;
+  padding:4px 7px 13px!important;margin:0 0 2px!important;
   border-radius:17px 17px 5px 17px!important;
   height:auto!important;min-height:0!important;
   overflow:visible!important;transform:none!important;transform-style:flat!important;
@@ -9321,8 +9321,8 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message:not(
 }
 #messages .bubble.voice-message>.lini-audio-card{
   display:grid!important;
-  grid-template-columns:30px minmax(72px,1fr) 30px!important;
-  align-items:center!important;gap:6px!important;
+  grid-template-columns:28px minmax(76px,1fr) 28px!important;
+  align-items:center!important;gap:4px!important;
   width:100%!important;min-width:0!important;height:36px!important;min-height:36px!important;
   padding:0!important;margin:0!important;
   border:0!important;border-radius:0!important;
@@ -9331,15 +9331,15 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message:not(
 }
 #messages .bubble.voice-message .lini-audio-play{
   display:grid!important;place-items:center!important;
-  width:30px!important;height:30px!important;min-width:30px!important;
-  margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+  width:28px!important;height:28px!important;min-width:28px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;transform:translateY(-2px)!important;
   background:color-mix(in srgb,currentColor 14%,transparent)!important;
   color:inherit!important;box-shadow:none!important;
 }
 #messages .bubble.voice-message .lini-audio-wave{
   display:flex!important;visibility:visible!important;opacity:1!important;
   align-items:center!important;justify-content:space-between!important;
-  flex:1 1 auto!important;width:100%!important;min-width:72px!important;height:30px!important;
+  flex:1 1 auto!important;width:100%!important;min-width:76px!important;height:28px!important;
   margin:0!important;padding:0!important;gap:2px!important;
   border:0!important;border-radius:0!important;background:transparent!important;
   box-shadow:none!important;overflow:hidden!important;touch-action:pan-y!important;
@@ -9359,7 +9359,7 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message:not(
   font-weight:650!important;opacity:.82!important;font-variant-numeric:tabular-nums!important;
 }
 #messages .bubble.voice-message>small{
-  position:absolute!important;right:9px!important;bottom:4px!important;
+  position:absolute!important;right:7px!important;bottom:3px!important;
   display:flex!important;align-items:center!important;justify-content:flex-end!important;
   gap:3px!important;width:auto!important;height:9px!important;min-height:0!important;
   margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
