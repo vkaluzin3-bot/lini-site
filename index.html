@@ -6259,6 +6259,43 @@ body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4
 }
 </style>
 
+
+<style id="lini-microinteractions-batch-2">
+/* Typing becomes a compact animated signal instead of a text label. */
+.chat-preview.is-typing-preview{display:flex;align-items:center;min-height:16px}
+.chat-preview.is-typing-preview::after,#chatPresence.is-typing::after{
+ content:"•••";display:inline-block;letter-spacing:3px;font-size:15px;line-height:1;
+ color:var(--lime,#d9f36a);animation:liniTypingDots 1.05s ease-in-out infinite;
+}
+#chatPresence.is-typing::after{font-size:17px;vertical-align:middle}
+@keyframes liniTypingDots{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-1px)}}
+/* Short tactile feedback, limited to controls and outgoing message arrival. */
+.app button:not(:disabled),.app .navitem{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.app button:not(:disabled):active,.app .navitem:active{transform:scale(.97)}
+.bubble.mine.is-pending{animation:liniSendPop .19s cubic-bezier(.2,.8,.2,1)}
+@keyframes liniSendPop{0%{transform:scale(.975)}65%{transform:scale(1.012)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ .chat-preview.is-typing-preview::after,#chatPresence.is-typing::after{animation:none}
+ .app button:not(:disabled),.app .navitem{transition:none}
+ .bubble.mine.is-pending{animation:none}
+}
+</style>
+<script id="lini-theme-transition-v1">
+(function(){
+ var original=window.setTheme;
+ if(typeof original!=='function'||original.__liniTransitionWrapped)return;
+ function wrapped(theme){
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduce&&document.startViewTransition){
+   try{return document.startViewTransition(function(){original(theme);});}catch(e){}
+  }
+  return original(theme);
+ }
+ wrapped.__liniTransitionWrapped=true;
+ window.setTheme=wrapped;
+})();
+</script>
+
 </body></html>
 
 <style id="lini-voice-message-compact-v4">
