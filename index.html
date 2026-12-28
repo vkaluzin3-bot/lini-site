@@ -2156,7 +2156,6 @@ input, textarea {
     },{passive:false});
     viewer.addEventListener('click',function(e){
       if(suppressBackgroundClick){suppressBackgroundClick=false;return;}
-      if(photoCard&&photoCard.contains(e.target)&&galleryUrls.length>1&&!flipBusy&&zoom<=1.01){var rect=photoCard.getBoundingClientRect(),ratio=(e.clientX-rect.left)/Math.max(1,rect.width);if(ratio<.22){flipTo(galleryIndex-1,1);return;}if(ratio>.78){flipTo(galleryIndex+1,-1);return;}}
       if(e.target!==viewer)return;
       closeViewer();
     });
@@ -2251,14 +2250,14 @@ input, textarea {
   function finishFlip(){if(!flipBusy)return;settleGalleryTurn(galleryIndex+(flipDirection<0?1:-1),flipDirection);}
   function sizeCardToImage(){
     if(!viewerImage||!photoCard||!viewerImage.naturalWidth||!viewerImage.naturalHeight)return;
-    var availableW=Math.max(160,Math.min(window.innerWidth-24,viewer.clientWidth||window.innerWidth)-24);
-    var availableH=Math.max(180,Math.min(window.innerHeight-112,viewer.clientHeight||window.innerHeight-112));
+    var boxW=Math.min(window.innerWidth*.84,(viewer.clientWidth||window.innerWidth)*.84);
+    var boxH=Math.min(window.innerHeight*.76,(viewer.clientHeight||window.innerHeight)*.76);
     var ratio=viewerImage.naturalWidth/viewerImage.naturalHeight;
-    var width=Math.min(availableW,availableH*ratio);
+    var width=Math.max(1,Math.min(boxW,boxH*ratio));
     var height=width/ratio;
-    if(height>availableH){height=availableH;width=height*ratio;}
-    photoCard.style.width=Math.max(1,Math.round(width))+'px';
-    photoCard.style.height=Math.max(1,Math.round(height))+'px';
+    if(height>boxH){height=boxH;width=height*ratio;}
+    photoCard.style.width=Math.round(width)+'px';
+    photoCard.style.height=Math.round(height)+'px';
     photoCard.style.display='block';
     viewerImage.style.display='block';
     viewerImage.style.visibility='visible';
