@@ -2409,8 +2409,9 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         status.classList.add('is-error');
         status.style.visibility='visible';
         status.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2v7M8 12.1v1.7"/></svg>';
-        status.title='Не отправлено';
-        status.setAttribute('aria-label','Не отправлено');
+        var timeoutNotice=error&&error.code==='lini/send-ack-timeout'?'Сервер не подтвердил отправку за 30 секунд':'Не отправлено';
+        status.title=timeoutNotice;
+        status.setAttribute('aria-label',timeoutNotice);
         var retryButton=small.querySelector('.lini-retry-send');
         if(!retryButton){
           retryButton=document.createElement('button');
@@ -2478,12 +2479,19 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
           if(waitingStatus){waitingStatus.classList.add('is-network-wait');waitingStatus.title='Ожидает сеть';waitingStatus.setAttribute('aria-label','Ожидает сеть');}
         }
       },8000);
+      /* Firestore may keep an offline write pending instead of rejecting it.
+         After 30 seconds, expose a same-ID retry without creating a duplicate message. */
+      var deliveryAckTimeout=setTimeout(function(){
+        if(!messagePersisted&&optimisticBubble&&optimisticBubble.isConnected){
+          showMessageSendError({code:'lini/send-ack-timeout',message:'Сервер не подтвердил отправку за 30 секунд.'});
+        }
+      },30000);
       writeOutcomePromise.then(function(result){
-        clearTimeout(waitingWriteTimer);
+        clearTimeout(waitingWriteTimer);clearTimeout(deliveryAckTimeout);
         if(result&&result.ok)finishPersistedMessage(true);
         else handleDelayedMessageFailure(result&&result.error||new Error('Не удалось подтвердить отправку.'));
       }).catch(function(error){
-        clearTimeout(waitingWriteTimer);
+        clearTimeout(waitingWriteTimer);clearTimeout(deliveryAckTimeout);
         handleDelayedMessageFailure(error);
       });
       return;
