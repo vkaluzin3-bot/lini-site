@@ -2046,9 +2046,30 @@ function startBackendHealthCheck(){
           var result=audio.play();if(result&&typeof result.catch==='function')result.catch(function(){play.setAttribute('aria-label','Не удалось воспроизвести');});
         }else audio.pause();
       });
+      function seekVoiceWave(e){
+        if(!Number.isFinite(audio.duration)||audio.duration<=0)return;
+        var rect=wave.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/Math.max(1,rect.width)));
+        audio.currentTime=ratio*audio.duration;
+      }
+      var voiceSeekPointer=null;
+      wave.addEventListener('pointerdown',function(e){
+        if(e.button!==undefined&&e.button!==0)return;
+        voiceSeekPointer=e.pointerId;wave.classList.add('is-seeking');
+        try{wave.setPointerCapture(e.pointerId);}catch(err){}
+        seekVoiceWave(e);e.preventDefault();e.stopPropagation();
+      });
+      wave.addEventListener('pointermove',function(e){
+        if(voiceSeekPointer!==e.pointerId)return;
+        seekVoiceWave(e);e.preventDefault();e.stopPropagation();
+      });
+      function finishVoiceSeek(e){
+        if(voiceSeekPointer!==e.pointerId)return;
+        seekVoiceWave(e);voiceSeekPointer=null;wave.classList.remove('is-seeking');
+      }
+      wave.addEventListener('pointerup',finishVoiceSeek);
+      wave.addEventListener('pointercancel',finishVoiceSeek);
       wave.addEventListener('click',function(e){
-        e.stopPropagation();if(!Number.isFinite(audio.duration)||audio.duration<=0)return;
-        var rect=wave.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));audio.currentTime=ratio*audio.duration;
+        e.stopPropagation();seekVoiceWave(e);
         if(audio.paused){if(window.liniActiveVoiceAudio&&window.liniActiveVoiceAudio!==audio)window.liniActiveVoiceAudio.pause();window.liniActiveVoiceAudio=audio;audio.play().catch(function(){});}
       });
       ['loadedmetadata','durationchange','timeupdate','play','pause','ended'].forEach(function(eventName){audio.addEventListener(eventName,syncVoicePlayer);});
