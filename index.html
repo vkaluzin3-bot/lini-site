@@ -5672,6 +5672,12 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 .lini-photo-stage{position:relative;display:block;flex:0 1 auto;width:100%;height:min(82dvh,calc(100dvh - 92px));min-height:180px;max-height:82dvh;overflow:hidden;touch-action:pan-y;contain:layout paint}
 .lini-media-viewer-image{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none!important;max-height:none!important;object-fit:contain;border-radius:0!important;user-select:none;-webkit-user-drag:none;touch-action:pan-y;will-change:transform;transform:translate3d(0,0,0);transition:transform .36s cubic-bezier(.22,.72,.18,1)}
 .lini-media-photo-counter{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:7px 12px;border-radius:20px;background:rgba(0,0,0,.42);color:#fff;font-size:12px;letter-spacing:.2px;pointer-events:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+
+.lini-photo-stage{perspective:1000px!important;perspective-origin:50% 45%!important;overflow:visible!important;}
+.lini-media-gallery-card{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform;overflow:hidden;border-radius:13px;isolation:isolate;box-shadow:0 18px 55px rgba(0,0,0,.32),inset 0 0 0 1px rgba(255,255,255,.2);}
+.lini-media-gallery-card>.lini-media-viewer-image{border-radius:13px!important;}
+.lini-media-gallery-glare{position:absolute;inset:-1px;z-index:2;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at 50% 36%,rgba(255,255,255,.36),rgba(255,255,255,.13) 20%,rgba(255,255,255,0) 58%);mix-blend-mode:screen;opacity:.72;transform:translate3d(0,0,0);will-change:transform;}
+@media(prefers-reduced-motion:reduce){.lini-media-gallery-card,.lini-media-gallery-glare{transition:none!important;will-change:auto!important;}}
 </style>
 <style id="lini-media-scroll-swipe-repair-v1">
 .lini-media-panel:not(#liniChatOptions .lini-media-panel){display:flex!important;flex-direction:column!important;height:min(88dvh,780px)!important;min-height:0!important;overflow:hidden!important}
