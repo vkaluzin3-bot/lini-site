@@ -2382,8 +2382,11 @@ input, textarea {
     }else if(g.type==='flip'&&zoom===1){
       if(event&&event.cancelable)event.preventDefault();
       var direction=dx<0?-1:1,next=galleryIndex+(direction<0?1:-1);
-      if(next>=0&&next<galleryUrls.length){g.flipDirection=direction;g.flipTarget=next;prepareGalleryTurn(next);}
+      var face=null;
+      if(next>=0&&next<galleryUrls.length){g.flipDirection=direction;g.flipTarget=next;face=prepareGalleryTurn(next);}
       var angle=clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-178,178);
+      /* Never expose an empty reverse face while its photo is still loading. */
+      if(!face||!face.complete||!face.naturalWidth)angle=clamp(angle,-70,70);
       photoCard.style.transition='none';
       photoCard.style.transform='rotateY('+(cardRotation+angle).toFixed(2)+'deg)';
       photoCard.style.setProperty('--lini-card-turn',String(Math.abs(angle)/178));
