@@ -2,29 +2,37 @@
  'use strict';
  function animate(chip){
   if(!chip||!chip.isConnected)return;
-  /* Class-based motion is deliberate: older LINI styles set transform:none!important,
-     which suppresses transform animations created through the Web Animations API. */
   chip.classList.remove('lini-reaction-pop');
-  var bubble=chip.closest&&chip.closest('.bubble');
-  if(bubble)bubble.classList.remove('lini-reaction-wave');
   void chip.offsetWidth;
   chip.classList.add('lini-reaction-pop');
-  if(bubble){
-   void bubble.offsetWidth;
-   bubble.classList.add('lini-reaction-wave');
-  }
   clearTimeout(chip._liniReactionTimer);
-  chip._liniReactionTimer=setTimeout(function(){chip.classList.remove('lini-reaction-pop');},720);
-  if(bubble){
-   clearTimeout(bubble._liniReactionTimer);
-   bubble._liniReactionTimer=setTimeout(function(){bubble.classList.remove('lini-reaction-wave');},520);
-  }
+  chip._liniReactionTimer=setTimeout(function(){chip.classList.remove('lini-reaction-pop');},520);
+ }
+ function flyToChip(chip,emoji,origin){
+  if(!chip||!chip.isConnected||!origin||!Number.isFinite(origin.left)||!Number.isFinite(origin.top)){animate(chip);return;}
+  var target=chip.getBoundingClientRect();
+  var sx=origin.left+(origin.width||0)/2, sy=origin.top+(origin.height||0)/2;
+  var tx=target.left+target.width/2, ty=target.top+target.height/2;
+  var flyer=document.createElement('span');
+  flyer.className='lini-reaction-flight';
+  flyer.textContent=emoji;
+  flyer.setAttribute('aria-hidden','true');
+  flyer.style.left=sx+'px';flyer.style.top=sy+'px';
+  document.body.appendChild(flyer);
+  var dx=tx-sx,dy=ty-sy;
+  var motion;
+  try{
+   motion=flyer.animate([
+    {transform:'translate3d(-50%,-50%,0) scale(1.18) rotate(-9deg)',opacity:0},
+    {transform:'translate3d(calc(-50% + '+(dx*.72)+'px),calc(-50% + '+(dy*.72-10)+'px),0) scale(1.08) rotate(4deg)',opacity:1,offset:.58},
+    {transform:'translate3d(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px),0) scale(.48) rotate(0deg)',opacity:0}
+   ],{duration:390,easing:'cubic-bezier(.22,.78,.18,1)',fill:'forwards'});
+   motion.onfinish=function(){flyer.remove();animate(chip);};
+   motion.oncancel=function(){flyer.remove();};
+  }catch(error){flyer.remove();animate(chip);}
  }
  window.liniAnimateReaction=animate;
- /* Wait for Firestore's message listener to paint the committed reaction.
-    The picker and quick-heart paths do not click an existing chip, so they
-    must explicitly request the animation after the write succeeds. */
- window.liniAnimateReactionAfterSave=function(messageId,emoji){
+ window.liniAnimateReactionAfterSave=function(messageId,emoji,origin){
   var box=document.getElementById('messages');
   if(!box||!messageId||!emoji)return;
   var started=false,observer=null,timer=null;
@@ -39,7 +47,8 @@
       started=true;
       if(observer)observer.disconnect();
       if(timer)clearTimeout(timer);
-      requestAnimationFrame(function(){animate(chips[j]);});
+      var chip=chips[j];
+      requestAnimationFrame(function(){flyToChip(chip,emoji,origin);});
       return true;
      }
     }
@@ -52,12 +61,8 @@
    observer.observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:['data-reaction-emoji']});
   }
   timer=setTimeout(function(){if(observer)observer.disconnect();},3500);
-  /* Also cover an update that lands without a child-list mutation. */
   var attempts=0;
-  (function poll(){
-   if(findAndPlay()||++attempts>=70)return;
-   requestAnimationFrame(poll);
-  })();
+  (function poll(){if(findAndPlay()||++attempts>=70)return;requestAnimationFrame(poll);})();
  };
  document.addEventListener('click',function(event){
   var picker=event.target.closest&&event.target.closest('.message-reaction-picker button');
