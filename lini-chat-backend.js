@@ -2364,7 +2364,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         optimisticBubble.style.opacity='0.72';
         optimisticBubble.dataset.liniPending='1';
         var optimisticStatus=optimisticBubble.querySelector('.message-status');
-        if(optimisticStatus){optimisticStatus.classList.add('is-pending');optimisticStatus.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 4.7V8l2.2 1.4"/></svg>';optimisticStatus.title='Отправляется';optimisticStatus.setAttribute('aria-label','Отправляется');}
+        if(optimisticStatus){optimisticStatus.classList.remove('is-empty','is-error','is-network-wait','is-read');optimisticStatus.classList.add('is-pending');optimisticStatus.style.visibility='visible';optimisticStatus.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 4.7V8l2.2 1.4"/></svg>';optimisticStatus.title='Отправляется';optimisticStatus.setAttribute('aria-label','Отправляется');}
         messageBubbleMap[messageRef.id]=optimisticBubble;
         el('messages').appendChild(optimisticBubble);
         if(window.liniPerfMark)window.liniPerfMark('text-message-optimistic-render');
@@ -2390,7 +2390,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         if(!small)return;
         var status=small.querySelector('.message-status');
         if(!status){status=document.createElement('span');status.className='message-status';small.appendChild(status);}
-        status.classList.remove('is-error','is-empty');
+        status.classList.remove('is-error','is-empty','is-network-wait');
         status.classList.add('is-pending');
         status.style.visibility='visible';
         status.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 4.7V8l2.2 1.4"/></svg>';
