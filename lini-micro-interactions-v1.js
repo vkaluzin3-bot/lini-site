@@ -7,6 +7,13 @@
   void node.offsetWidth;
   node.classList.add('lini-reaction-pop');
   node.addEventListener('animationend',function(){node.classList.remove('lini-reaction-pop');},{once:true});
+  var bubble=node.closest&&node.closest('.bubble');
+  if(bubble){
+   bubble.classList.remove('lini-reaction-wave');
+   void bubble.offsetWidth;
+   bubble.classList.add('lini-reaction-wave');
+   bubble.addEventListener('animationend',function(){bubble.classList.remove('lini-reaction-wave');},{once:true});
+  }
  }
  function scan(node){
   if(!node||node.nodeType!==1)return;
