@@ -8485,78 +8485,47 @@ html,body{overscroll-behavior-x:none}
 }
 </style>
 
-<style id="lini-reaction-telegram-refinement-v4">
-/* Reactions now occupy their own row below the timestamp and receipts. */
+<style id="lini-reaction-telegram-refinement-v5">
+/* Corner badges are overlays. They never participate in bubble sizing or text width. */
 #chatScreen.active #messages>.bubble:has(> .message-reaction-list){
-  padding-bottom:14px!important;
-  margin-bottom:5px!important;
+  position:relative!important;
+  margin-bottom:12px!important;
 }
 #chatScreen.active #messages>.bubble > .message-reaction-list{
-  position:relative!important;
-  inset:auto!important;
-  display:flex!important;
-  flex-direction:row!important;
-  flex-wrap:wrap!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  gap:4px 5px!important;
-  width:max-content!important;
-  max-width:100%!important;
-  margin:5px 0 0!important;
-  padding:0!important;
-  z-index:1!important;
+  position:absolute!important;
+  top:auto!important;bottom:-10px!important;left:8px!important;right:auto!important;
+  inset-block-start:auto!important;inset-inline-start:8px!important;
+  display:flex!important;flex:0 0 auto!important;flex-direction:row!important;
+  flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;
+  gap:4px!important;width:max-content!important;max-width:calc(100vw - 72px)!important;
+  margin:0!important;padding:0!important;z-index:3!important;pointer-events:auto!important;
 }
 #chatScreen.active #messages>.bubble.mine > .message-reaction-list{
-  margin-left:auto!important;
-  margin-right:0!important;
-  justify-content:flex-end!important;
+  left:auto!important;right:8px!important;inset-inline-start:auto!important;
+  inset-inline-end:8px!important;justify-content:flex-end!important;
 }
 #chatScreen.active #messages>.bubble .message-reaction-chip{
-  display:inline-flex!important;
-  flex:0 0 auto!important;
-  align-items:center!important;
-  justify-content:center!important;
-  box-sizing:border-box!important;
-  height:19px!important;
-  min-height:19px!important;
-  min-width:22px!important;
-  padding:1px 5px!important;
-  gap:2px!important;
+  display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;
+  justify-content:center!important;box-sizing:border-box!important;height:19px!important;
+  min-height:19px!important;min-width:22px!important;padding:1px 5px!important;gap:2px!important;
   border:1px solid color-mix(in srgb,currentColor 18%,transparent)!important;
-  border-radius:999px!important;
-  background:color-mix(in srgb,currentColor 10%,transparent)!important;
-  color:inherit!important;
-  box-shadow:0 1px 3px rgba(0,0,0,.045)!important;
-  -webkit-backdrop-filter:blur(8px) saturate(1.1);
-  backdrop-filter:blur(8px) saturate(1.1);
-  white-space:nowrap!important;
-  transform-origin:bottom left;
+  border-radius:999px!important;background:color-mix(in srgb,currentColor 10%,transparent)!important;
+  color:inherit!important;box-shadow:none!important;
+  -webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);
+  white-space:nowrap!important;transform-origin:bottom left;
 }
 #chatScreen.active #messages>.bubble.mine .message-reaction-chip{transform-origin:bottom right}
 #chatScreen.active #messages>.bubble .message-reaction-chip.selected{
   border-color:color-mix(in srgb,currentColor 25%,transparent)!important;
-  background:color-mix(in srgb,currentColor 14%,transparent)!important;
-  box-shadow:0 1px 3px rgba(0,0,0,.045)!important;
+  background:color-mix(in srgb,currentColor 14%,transparent)!important;box-shadow:none!important;
 }
-#chatScreen.active #messages>.bubble .lini-reaction-emoji{
-  display:inline-block!important;
-  font-size:12px!important;
-  line-height:1!important;
-}
-#chatScreen.active #messages>.bubble .lini-reaction-count{
-  display:inline-block!important;
-  font-size:8px!important;
-  line-height:1!important;
-  font-variant-numeric:tabular-nums;
-}
-/* Reserve a real right gutter for the floating jump control. */
+#chatScreen.active #messages>.bubble .lini-reaction-emoji{display:inline-block!important;font-size:12px!important;line-height:1!important}
+#chatScreen.active #messages>.bubble .lini-reaction-count{display:inline-block!important;font-size:8px!important;line-height:1!important;font-variant-numeric:tabular-nums}
+/* The jump control floats above the list; it must not shrink every bubble. */
 #chatScreen:has(> #liniChatLatest.visible) #messages{
-  padding-right:64px!important;
   padding-bottom:calc(var(--lini-composer-space,112px) + env(safe-area-inset-bottom) + 72px)!important;
   scroll-padding-bottom:calc(var(--lini-composer-space,112px) + env(safe-area-inset-bottom) + 72px)!important;
-}
-#chatScreen:has(> #liniChatLatest.visible) #messages>.bubble.mine:last-of-type{
-  margin-right:56px!important;
+  overflow-anchor:none;
 }
 @media(prefers-reduced-motion:reduce){
   #chatScreen.active #messages>.bubble .message-reaction-chip{animation:none!important;transition:none!important}
