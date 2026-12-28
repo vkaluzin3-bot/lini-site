@@ -8997,9 +8997,8 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message{
   box-shadow:0 2px 8px rgba(0,0,0,.06)!important;
 }
 html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message.mine{
-  background:var(--outgoing-bubble,var(--bubble-out,var(--lime)))!important;
-  color:var(--outgoing-text,var(--ink))!important;
-  border-color:transparent!important;
+  /* Keep the exact native outgoing bubble colors for each theme. */
+  background:inherit!important;color:inherit!important;border-color:transparent!important;
 }
 #messages .bubble.voice-message>.lini-audio-card{
   display:grid!important;grid-template-columns:30px minmax(84px,1fr) 30px!important;
