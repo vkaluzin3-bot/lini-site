@@ -2228,9 +2228,9 @@ input, textarea {
       if(!face.complete||!face.naturalWidth)return;
       viewer.classList.add('is-card-turning');photoCard.classList.add('is-flipping');
       photoCard.style.willChange='transform';
-      photoCard.style.transition='transform 430ms cubic-bezier(.22,.72,.18,1)';
+      photoCard.style.transition='transform 780ms cubic-bezier(.18,.62,.22,1)';
       photoCard.style.transform='rotateY('+end+'deg)';
-      clearTimeout(flipTimer);flipTimer=setTimeout(function(){settleGalleryTurn(next,direction);},500);
+      clearTimeout(flipTimer);flipTimer=setTimeout(function(){settleGalleryTurn(next,direction);},900);
     }
     if(face.complete&&face.naturalWidth)begin();
     else{
@@ -5935,7 +5935,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v70';
+  var LINI_SW_VERSION='v71';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9764,7 +9764,7 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 }
 #liniPhotoViewer.is-card-turning .lini-photo-card::before{opacity:1}
 #liniPhotoViewer .lini-photo-card::after{z-index:5!important;pointer-events:none!important}
-#liniPhotoViewer .lini-photo-card.is-flipping{transition:transform 430ms cubic-bezier(.22,.72,.18,1)!important}
+#liniPhotoViewer .lini-photo-card.is-flipping{transition:transform 780ms cubic-bezier(.18,.62,.22,1)!important}
 @media(prefers-reduced-motion:reduce){
   #liniPhotoViewer{perspective:none!important;-webkit-perspective:none!important}
   #liniPhotoViewer .lini-photo-card{transition:none!important}
