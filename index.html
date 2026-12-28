@@ -2119,7 +2119,8 @@ input, textarea {
 
 <script id="lini-photo-viewer-v2-3d-script">
 (function(){
-  var viewer=null,viewerImage=null,photoCard=null,photoGlare=null,previousFocus=null;
+  var viewer=null,viewerImage=null,photoBackImage=null,photoCard=null,photoGlare=null,previousFocus=null;
+  var galleryUrls=[],galleryIndex=0,flipBusy=false,flipDirection=0,flipTimer=0;
   var zoom=1,panX=0,panY=0,gesture=null,dismissTimer=null,rafId=0,mouseGesture=false,suppressBackgroundClick=false;
   var previousHtmlOverflow='',previousBodyOverflow='',previousBodyTouchAction='',scrollLocked=false;
   var reducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -2134,8 +2135,9 @@ input, textarea {
     viewer.setAttribute('role','dialog');
     viewer.setAttribute('aria-modal','true');
     viewer.setAttribute('aria-label','Просмотр фотографии');
-    viewer.innerHTML='<button class="lini-photo-viewer-close" type="button" aria-label="Закрыть просмотр">×</button><div class="lini-photo-card"><img class="lini-photo-viewer-image" alt="Увеличенная фотография"><div class="lini-photo-glare" aria-hidden="true"></div></div><div class="lini-photo-viewer-hint">Разведи два пальца, чтобы увеличить. Проведи одним пальцем, чтобы наклонить фото.</div>';
+    viewer.innerHTML='<button class="lini-photo-viewer-close" type="button" aria-label="Закрыть просмотр">×</button><div class="lini-photo-card"><img class="lini-photo-viewer-image lini-photo-face-front" alt="Увеличенная фотография"><img class="lini-photo-viewer-back lini-photo-face-back" alt="" aria-hidden="true"><div class="lini-photo-glare" aria-hidden="true"></div></div><div class="lini-photo-viewer-hint">Свайп влево или вправо — перелистнуть. Два пальца — увеличить.</div>';
     viewerImage=viewer.querySelector('.lini-photo-viewer-image');
+    photoBackImage=viewer.querySelector('.lini-photo-viewer-back');
     photoCard=viewer.querySelector('.lini-photo-card');
     photoGlare=viewer.querySelector('.lini-photo-glare');
     viewer.querySelector('.lini-photo-viewer-close').addEventListener('click',closeViewer);
@@ -2147,11 +2149,13 @@ input, textarea {
     viewer.addEventListener('pointermove',onMouseMove);
     viewer.addEventListener('pointerup',onMouseUp);
     viewer.addEventListener('pointercancel',onMouseUp);
+    photoCard.addEventListener('transitionend',function(e){if(e.target===photoCard&&e.propertyName==='transform'&&flipBusy)finishFlip();});
     viewerImage.addEventListener('wheel',function(e){
       e.preventDefault();
       setZoom(zoom+(e.deltaY<0?0.25:-0.25));
     },{passive:false});
     viewer.addEventListener('click',function(e){
+      if(photoCard&&photoCard.contains(e.target)&&galleryUrls.length>1&&!flipBusy&&zoom<=1.01){var rect=photoCard.getBoundingClientRect(),ratio=(e.clientX-rect.left)/Math.max(1,rect.width);if(ratio<.22){flipTo(galleryIndex-1,1);return;}if(ratio>.78){flipTo(galleryIndex+1,-1);return;}}
       if(e.target!==viewer)return;
       if(suppressBackgroundClick){suppressBackgroundClick=false;return;}
       closeViewer();
@@ -2175,7 +2179,28 @@ input, textarea {
     document.body.style.touchAction=previousBodyTouchAction;
     scrollLocked=false;
   }
-  function openViewer(src,alt){
+  function preloadGalleryNeighbors(){
+    if(!galleryUrls.length)return;
+    [-1,1,2].forEach(function(offset){var url=galleryUrls[(galleryIndex+offset+galleryUrls.length)%galleryUrls.length];if(url){var img=new Image();img.src=url;}});
+    var next=galleryUrls[(galleryIndex+1)%galleryUrls.length];if(photoBackImage&&next&&galleryUrls.length>1)photoBackImage.src=next;
+  }
+  function updateGalleryIndex(next){galleryIndex=next;viewer.dataset.photoIndex=String(galleryIndex);preloadGalleryNeighbors();}
+  function flipTo(next,direction){
+    if(flipBusy||galleryUrls.length<2||next<0||next>=galleryUrls.length)return false;
+    var target=galleryUrls[next];if(!target)return false;
+    flipBusy=true;flipDirection=direction;resetTilt();
+    if(reducedMotion){viewerImage.src=target;updateGalleryIndex(next);flipBusy=false;return true;}
+    var preload=new Image(),started=false;
+    function begin(){if(started||!flipBusy||!viewer||!viewer.classList.contains('is-open'))return;started=true;photoBackImage.src=target;photoCard.style.willChange='transform';photoCard.style.transition='transform 260ms cubic-bezier(.22,1,.36,1)';photoCard.style.transform='rotateY('+(direction<0?-180:180)+'deg)';clearTimeout(flipTimer);flipTimer=setTimeout(finishFlip,330);}
+    preload.onload=begin;preload.onerror=function(){flipBusy=false;};preload.src=target;if(preload.complete&&preload.naturalWidth>0)begin();return true;
+  }
+  function finishFlip(){
+    if(!flipBusy||!photoBackImage||!photoBackImage.src)return;clearTimeout(flipTimer);
+    var next=galleryIndex+(flipDirection<0?1:-1);if(next<0||next>=galleryUrls.length){flipBusy=false;return;}
+    var nextSrc=photoBackImage.src;photoCard.style.transition='none';photoCard.style.transform='rotateY(0deg)';viewerImage.src=nextSrc;updateGalleryIndex(next);
+    void photoCard.offsetWidth;photoCard.style.transition='';photoCard.style.willChange='';flipBusy=false;flipDirection=0;
+  }
+  function openViewer(src,alt,urls,index){
     if(!src)return;
     ensureViewer();
     previousFocus=document.activeElement;
@@ -2184,8 +2209,8 @@ input, textarea {
     viewer.style.setProperty('--photo-viewer-bg-alpha','1');
     lockPageScroll();
     resetZoom();
-    viewerImage.src=src;
-    viewerImage.alt=alt||'Увеличенная фотография';
+    galleryUrls=Array.isArray(urls)?urls.slice():[];galleryIndex=Number.isInteger(index)?Math.max(0,Math.min(index,galleryUrls.length-1)):Math.max(0,galleryUrls.indexOf(src));flipBusy=false;flipDirection=0;
+    viewerImage.src=src;viewerImage.alt=alt||'Увеличенная фотография';if(photoBackImage)photoBackImage.removeAttribute('src');if(galleryUrls.length>1)preloadGalleryNeighbors();
     viewer.classList.add('is-open');
     viewer.querySelector('button').focus({preventScroll:true});
   }
@@ -2265,14 +2290,10 @@ input, textarea {
     g.velocityX=(x-g.lastX)/dt;g.velocityY=(y-g.lastY)/dt;
     g.lastX=x;g.lastY=y;g.lastTime=now;
     if(g.type==='pending'){
-      if(dy>10&&dy>Math.abs(dx)*1.12){
-        g.type='dismiss';
-        viewer.classList.add('is-dragging');
-        resetTilt();
-      }else if(Math.hypot(dx,dy)>6){
-        if(!reducedMotion){g.type='tilt';viewer.classList.add('is-dragging');}
-        else return;
-      }else return;
+      if(dy>10&&dy>Math.abs(dx)*1.12){g.type='dismiss';viewer.classList.add('is-dragging');resetTilt();}
+      else if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.12){g.type='flip';viewer.classList.add('is-dragging');resetTilt();}
+      else if(Math.hypot(dx,dy)>7){if(!reducedMotion){g.type='tilt';viewer.classList.add('is-dragging');}else return;}
+      else return;
     }
     if(g.type==='pan'&&zoom>1.01){
       if(event&&event.cancelable)event.preventDefault();
@@ -2310,13 +2331,13 @@ input, textarea {
   }
   function finishSingle(){
     if(!gesture)return;
-    var g=gesture;gesture=null;
-    viewer.classList.remove('is-dragging');
+    var g=gesture;gesture=null;viewer.classList.remove('is-dragging');
     if(g.type==='dismiss')finishDismiss(g);
-    else if(g.type==='tilt')resetTilt();
-    else if(g.type==='pending')resetTilt();
+    else if(g.type==='flip'){var dx=g.lastX-g.startX,dy=g.lastY-g.startY,speed=Math.abs(g.velocityX||0);var commit=(Math.abs(dx)>58&&Math.abs(dx)>Math.abs(dy)*1.15)||(speed>.55&&Math.abs(dx)>30);if(commit){var direction=dx<0?-1:1;flipTo(galleryIndex+(direction<0?1:-1),direction);}else resetTilt();}
+    else if(g.type==='tilt'||g.type==='pending')resetTilt();
   }
   function onTouchStart(e){
+    if(flipBusy){if(e.cancelable)e.preventDefault();return;}
     if(e.target&&e.target.closest&&e.target.closest('.lini-photo-viewer-close'))return;
     if(e.touches.length>=2){
       e.preventDefault();
@@ -2354,7 +2375,7 @@ input, textarea {
     finishSingle();
   }
   function onMouseDown(e){
-    if(e.pointerType!=='mouse'||e.button!==0||(e.target&&e.target.closest&&e.target.closest('.lini-photo-viewer-close')))return;
+    if(flipBusy||e.pointerType!=='mouse'||e.button!==0||(e.target&&e.target.closest&&e.target.closest('.lini-photo-viewer-close')))return;
     mouseGesture=true;suppressBackgroundClick=false;
     beginSingle(e.clientX,e.clientY,'mouse');
     try{viewer.setPointerCapture(e.pointerId);}catch(err){}
@@ -2392,6 +2413,8 @@ input, textarea {
     if(rafId){cancelAnimationFrame(rafId);rafId=0;}
     if(photoCard)photoCard.style.transform='';
     if(photoGlare)photoGlare.style.transform='';
+    clearTimeout(flipTimer);flipBusy=false;flipDirection=0;galleryUrls=[];galleryIndex=0;if(photoBackImage)photoBackImage.removeAttribute('src');
+    if(photoCard){photoCard.style.transition='';photoCard.style.transform='';photoCard.style.willChange='';}
     if(viewerImage){viewerImage.style.transition='';viewerImage.style.transform='';viewerImage.removeAttribute('src');}
     if(previousFocus&&document.contains(previousFocus))previousFocus.focus({preventScroll:true});
   }
@@ -9563,6 +9586,17 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
   animation:none!important;
   will-change:auto!important;
 }
+</style>
+
+
+<style id="lini-photo-gallery-flip-v1">
+#liniPhotoViewer .lini-photo-card{transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;overflow:visible!important;transition:transform 260ms cubic-bezier(.22,1,.36,1)}
+#liniPhotoViewer .lini-photo-viewer-image,#liniPhotoViewer .lini-photo-viewer-back{backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
+#liniPhotoViewer .lini-photo-viewer-image{position:relative!important;z-index:2!important}
+#liniPhotoViewer .lini-photo-viewer-back{position:absolute!important;inset:0!important;z-index:1!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;border-radius:inherit!important;transform:rotateY(180deg)!important;box-shadow:none!important;pointer-events:none!important}
+#liniPhotoViewer .lini-photo-glare{z-index:4!important;pointer-events:none!important}
+#liniPhotoViewer .lini-photo-card::after{z-index:5!important}
+@media(prefers-reduced-motion:reduce){#liniPhotoViewer .lini-photo-card{transition:none!important;transform:none!important}}
 </style>
 
 </body>
