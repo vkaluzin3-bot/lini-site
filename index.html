@@ -1294,7 +1294,7 @@ function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.c
     }
     if(dx<0)dx=0;
     sample(t.clientX);
-    if(!frame)frame=requestAnimationFrame(function(){frame=0;render(dx);});
+    pendingX=dx;if(!frame)frame=requestAnimationFrame(function(){frame=0;render(pendingX);});
     if(e.cancelable)e.preventDefault();
   },{passive:false,capture:true});
   function end(e){
@@ -6592,7 +6592,7 @@ html,body,.app{overscroll-behavior-x:none}
   content:"";position:absolute;inset:0;z-index:9;pointer-events:none;
   background:rgba(0,0,0,var(--lini-swipe-dim,0));
 }
-#chatScreen.active{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#chatScreen.active{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 /* Reaction badge rises from under the bubble; emoji has its own spring. */
 .message-reaction-chip{position:relative;overflow:visible;isolation:isolate}
 .message-reaction-chip.lini-reaction-pop{
