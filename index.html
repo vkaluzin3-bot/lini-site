@@ -2457,10 +2457,19 @@ input, textarea {
     g.velocityX=(x-g.lastX)/dt;g.velocityY=(y-g.lastY)/dt;
     g.lastX=x;g.lastY=y;g.lastTime=now;
     if(g.type==='pending'){
-      if(dy>10&&dy>Math.abs(dx)*1.12){g.type='dismiss';viewer.classList.add('is-dragging');resetTilt();}
-      else if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.12){g.type='flip';viewer.classList.add('is-dragging');clearTiltForFlip();}
-      else if(Math.hypot(dx,dy)>7){if(!reducedMotion){g.type='tilt';viewer.classList.add('is-dragging');}else return;}
-      else return;
+      if(dy>12&&dy>Math.abs(dx)*1.10){g.type='dismiss';viewer.classList.add('is-dragging');resetTilt();}
+      else if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.10){g.type='flip';viewer.classList.add('is-dragging');clearTiltForFlip();}
+      else if(Math.hypot(dx,dy)>19){
+        if(Math.abs(dx)>=Math.abs(dy)){g.type='flip';viewer.classList.add('is-dragging');clearTiltForFlip();}
+        else if(dy>0){g.type='dismiss';viewer.classList.add('is-dragging');resetTilt();}
+        else if(!reducedMotion){g.type='tilt';viewer.classList.add('is-dragging');}
+        else return;
+      }else return;
+    }else if(g.type==='tilt'){
+      /* Gesture direction can become clear a few frames after touch-down.
+         Allow a diagonal start to resolve into a real horizontal flip. */
+      if(dy>20&&dy>Math.abs(dx)*1.12){g.type='dismiss';resetTilt();}
+      else if(Math.abs(dx)>20&&Math.abs(dx)>Math.abs(dy)*1.12){g.type='flip';clearTiltForFlip();}
     }
     if(g.type==='pan'&&zoom>1.01){
       if(event&&event.cancelable)event.preventDefault();
@@ -6066,7 +6075,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v80';
+  var LINI_SW_VERSION='v81';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9871,7 +9880,7 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 }
 #liniPhotoViewer .lini-photo-card>.lini-photo-glare{z-index:4!important;pointer-events:none!important}
 #liniPhotoViewer .lini-photo-card::before{
-  content:"";position:absolute;z-index:3;top:1px;bottom:1px;left:50%;width:4px;
+  content:""!important;display:block!important;position:absolute;z-index:3;top:1px;bottom:1px;left:50%;width:4px;
   border-radius:3px;pointer-events:none;opacity:0;transform:translateX(-50%) rotateY(90deg);
   background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(255,255,255,.62),rgba(0,0,0,.78));
   transition:opacity .12s linear;
