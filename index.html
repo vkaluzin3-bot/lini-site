@@ -2121,6 +2121,7 @@ input, textarea {
 (function(){
   var viewer=null,viewerImage=null,photoBackImage=null,photoCard=null,photoGlare=null,previousFocus=null,viewerOpenGeneration=0,viewerLoading=false;
   var galleryUrls=[],galleryIndex=0,flipBusy=false,flipDirection=0,flipTimer=0,cardRotation=0,activeFace='front',preparedTarget=-1,flipTargetIndex=-1;
+  var galleryPreloadCache=Object.create(null),galleryPreloadOrder=[];
   var zoom=1,panX=0,panY=0,gesture=null,dismissTimer=null,rafId=0,mouseGesture=false,suppressBackgroundClick=false,touchSequenceActive=false,springTimer=0,springBusy=false;
   var previousHtmlOverflow='',previousBodyOverflow='',previousBodyTouchAction='',scrollLocked=false;
   var reducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -2178,13 +2179,24 @@ input, textarea {
     document.body.style.touchAction=previousBodyTouchAction;
     scrollLocked=false;
   }
+  function preloadGalleryImage(url){
+    if(!url)return null;
+    if(galleryPreloadCache[url])return galleryPreloadCache[url];
+    var img=new Image();img.decoding='async';img.loading='eager';
+    galleryPreloadCache[url]=img;galleryPreloadOrder.push(url);img.src=url;
+    if(typeof img.decode==='function')img.decode().catch(function(){});
+    while(galleryPreloadOrder.length>12){
+      var expired=galleryPreloadOrder.shift();
+      if(expired!==url)delete galleryPreloadCache[expired];
+    }
+    return img;
+  }
   function preloadGalleryNeighbors(){
     if(!galleryUrls.length)return;
     [-1,1,2].forEach(function(offset){
       var index=galleryIndex+offset;
       if(index<0||index>=galleryUrls.length)return;
-      var url=galleryUrls[index];if(!url)return;
-      var img=new Image();img.decoding='async';img.src=url;
+      preloadGalleryImage(galleryUrls[index]);
     });
   }
   function updateGalleryIndex(next){galleryIndex=next;viewer.dataset.photoIndex=String(galleryIndex);preloadGalleryNeighbors();}
@@ -2194,7 +2206,8 @@ input, textarea {
     if(next<0||next>=galleryUrls.length)return null;
     var el=faceElement(targetFace()),url=galleryUrls[next];
     if(!el||!url)return null;
-    if(el.getAttribute('src')!==url){el.onload=null;el.onerror=null;el.src=url;}
+    preloadGalleryImage(url);
+    if(el.getAttribute('src')!==url){el.onload=null;el.onerror=null;el.decoding='async';el.src=url;}
     preparedTarget=next;return el;
   }
   function normalizedRotation(value){
@@ -2513,6 +2526,7 @@ input, textarea {
       var commit=progress>=76||(speed>.58&&progress>=44);
       if(Math.abs(dx)>5)suppressBackgroundClick=true;
       var face=(preparedTarget===next)?faceElement(targetFace()):null;
+      if(face&&face.getAttribute('src')!==galleryUrls[next])face=null;
       /* Keep both image faces mounted. Release only completes the remaining part
          of the same turn; it never fades the image out or swaps its src. */
       if(commit&&next>=0&&next<galleryUrls.length&&face&&face.complete&&face.naturalWidth){
@@ -6037,7 +6051,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v78';
+  var LINI_SW_VERSION='v79';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
