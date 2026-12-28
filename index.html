@@ -9720,6 +9720,31 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 }
 </style>
 
+<style id="lini-photo-viewer-visible-face-hotfix-v1">
+/* Keep the front photograph painted above the reverse face in iOS WebKit. */
+#liniPhotoViewer .lini-photo-card{
+  isolation:auto!important;
+  transform-style:preserve-3d!important;
+  -webkit-transform-style:preserve-3d!important;
+}
+#liniPhotoViewer .lini-photo-card > img.lini-photo-viewer-image{
+  position:absolute!important;
+  inset:0!important;
+  z-index:4!important;
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+}
+#liniPhotoViewer .lini-photo-card > img.lini-photo-viewer-back{
+  z-index:2!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+}
+#liniPhotoViewer .lini-photo-card > .lini-photo-glare{z-index:5!important}
+#liniPhotoViewer .lini-photo-card::after{z-index:6!important}
+</style>
 <style id="lini-photo-gallery-direct-manipulation-v1">
 #liniPhotoViewer{perspective:1350px!important;-webkit-perspective:1350px!important;perspective-origin:50% 50%!important;-webkit-perspective-origin:50% 50%!important;touch-action:pan-y!important}
 #liniPhotoViewer .lini-photo-card{
