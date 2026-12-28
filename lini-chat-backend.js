@@ -1054,30 +1054,50 @@ function startBackendHealthCheck(){
       return {id:id,name:p.displayName||p.username||'Пользователь',username:p.username||'',avatarUrl:avatar,role:p.role||'',mirrorFeaturedReward:p.mirrorFeaturedReward||null};
     }).sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
     var peopleCount=el('liniPeopleCount');if(peopleCount)peopleCount.textContent=rows.length+' '+(rows.length===1?'КОНТАКТ':'КОНТАКТОВ');
-    /* Rebuild this list from the Firestore contact IDs only. This also clears
-       stale global-directory rows that share the same list container. */
-    list.innerHTML='';
+    /* Reconcile by uid instead of clearing the container. Presence/profile
+       refreshes must never destroy an already loaded avatar element. */
+    var existing=Object.create(null);
+    Array.prototype.forEach.call(list.querySelectorAll('[data-contact-id]'),function(node){existing[node.dataset.contactId]=node;});
+    var keep=Object.create(null);
     if(!rows.length){
-      var empty=document.createElement('div');empty.className='empty';
-      safeText(empty,'Здесь пока пусто. Найди человека по никнейму и добавь его в контакты.');
-      list.appendChild(empty);return;
+      Object.keys(existing).forEach(function(id){existing[id].remove();});
+      if(!list.querySelector('.empty')){var empty=document.createElement('div');empty.className='empty';safeText(empty,'Здесь пока пусто. Найди человека по никнейму и добавь его в контакты.');list.appendChild(empty);}
+      return;
     }
+    var emptyNode=list.querySelector('.empty');if(emptyNode)emptyNode.remove();
     rows.forEach(function(r){
-      var item=document.createElement('div');item.className='chat';item.dataset.contactId=r.id;
-      item.dataset.name=(r.name||'').toLowerCase();
-      var av=document.createElement('div');av.className='avatar a1';
-      var main=document.createElement('div');main.className='chat-main';
-      var name=document.createElement('div');name.className='chat-name';
-      var note=document.createElement('div');note.className='chat-preview';
-      main.append(name,note);item.append(av,main);
-      paintAvatar(av,r.avatarUrl,r.name);
-      if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(av,r.mirrorFeaturedReward,name);
-      safeText(name,r.name);safeText(note,'@'+(r.username||'участник LINI'));
-      item.addEventListener('click',function(){
-        window.liniOpenPersonProfile({id:r.id,name:r.name,username:r.username,avatarUrl:r.avatarUrl,role:r.role,isContact:true});
-      });
-      list.appendChild(item);
+      var item=existing[r.id],av,main,name,note;
+      if(!item){
+        item=document.createElement('div');item.className='chat';item.dataset.contactId=r.id;
+        av=document.createElement('div');av.className='avatar a1';
+        main=document.createElement('div');main.className='chat-main';
+        name=document.createElement('div');name.className='chat-name';
+        note=document.createElement('div');note.className='chat-preview';
+        main.append(name,note);item.append(av,main);
+        item.addEventListener('click',function(){
+          var person=item._liniPerson;if(person)window.liniOpenPersonProfile({id:person.id,name:person.name,username:person.username,avatarUrl:person.avatarUrl,role:person.role,isContact:true});
+        });
+      }else{
+        av=item.querySelector('.avatar');name=item.querySelector('.chat-name');note=item.querySelector('.chat-preview');
+      }
+      item._liniPerson=r;item.dataset.name=(r.name||'').toLowerCase();
+      if(name.textContent!==r.name)safeText(name,r.name);
+      var nick='@'+(r.username||'участник LINI');if(note.textContent!==nick)safeText(note,nick);
+      var avatarUrl=r.avatarUrl||'';
+      if(item.dataset.liniAvatarUrl!==avatarUrl){
+        if(avatarUrl){paintAvatar(av,avatarUrl,r.name);av.setAttribute('decoding','async');}
+        else if(item.dataset.liniAvatarUrl!==undefined||!av.textContent){paintAvatar(av,'',r.name);}
+        item.dataset.liniAvatarUrl=avatarUrl;
+      }
+      var rewardSignature='';try{rewardSignature=JSON.stringify(r.mirrorFeaturedReward||null);}catch(e){}
+      if(item.dataset.liniRewardSignature!==rewardSignature){
+        if(window.liniApplyCompactRewardStyle)window.liniApplyCompactRewardStyle(av,r.mirrorFeaturedReward,name);
+        item.dataset.liniRewardSignature=rewardSignature;
+      }
+      keep[r.id]=true;
+      if(item.parentNode!==list)list.appendChild(item);
     });
+    Object.keys(existing).forEach(function(id){if(!keep[id])existing[id].remove();});
   }
   function watchContacts(){
     if(contactsUnsub)contactsUnsub();
