@@ -1065,7 +1065,8 @@ function startBackendHealthCheck(){
       return;
     }
     var emptyNode=list.querySelector('.empty');if(emptyNode)emptyNode.remove();
-    rows.forEach(function(r){
+    Array.prototype.slice.call(list.children).forEach(function(node){if(!node.hasAttribute('data-contact-id')&&!node.classList.contains('empty'))node.remove();});
+    rows.forEach(function(r,index){
       var item=existing[r.id],av,main,name,note;
       if(!item){
         item=document.createElement('div');item.className='chat';item.dataset.contactId=r.id;
@@ -1095,7 +1096,7 @@ function startBackendHealthCheck(){
         item.dataset.liniRewardSignature=rewardSignature;
       }
       keep[r.id]=true;
-      if(item.parentNode!==list)list.appendChild(item);
+      var current=list.children[index]||null;if(current!==item)list.insertBefore(item,current);
     });
     Object.keys(existing).forEach(function(id){if(!keep[id])existing[id].remove();});
   }
