@@ -8529,3 +8529,29 @@ html,body{overscroll-behavior-x:none}
   #chatScreen.active #messages>.bubble .message-reaction-chip{animation:none!important;transition:none!important}
 }
 </style>
+
+<style id="lini-reaction-compact-stable-v1">
+/* Smaller badges, with no delayed focus/selection/count flash on tap. */
+#chatScreen.active #messages>.bubble .message-reaction-chip{
+  height:17px!important;min-height:17px!important;min-width:19px!important;
+  padding:0 4px!important;gap:2px!important;
+  -webkit-tap-highlight-color:transparent!important;outline:none!important;
+  transition:none!important;box-shadow:none!important;
+}
+#chatScreen.active #messages>.bubble .message-reaction-chip:active,
+#chatScreen.active #messages>.bubble .message-reaction-chip:focus,
+#chatScreen.active #messages>.bubble .message-reaction-chip:focus-visible{
+  outline:none!important;box-shadow:none!important;filter:none!important;transform:none!important;
+}
+#chatScreen.active #messages>.bubble .message-reaction-chip.selected{
+  background:color-mix(in srgb,currentColor 14%,transparent)!important;
+  border-color:color-mix(in srgb,currentColor 25%,transparent)!important;
+  color:inherit!important;box-shadow:none!important;
+}
+#chatScreen.active #messages>.bubble .lini-reaction-emoji{font-size:11px!important;line-height:1!important;animation:none!important}
+#chatScreen.active #messages>.bubble .lini-reaction-count{font-size:7px!important;line-height:1!important;animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+  #chatScreen.active #messages>.bubble .message-reaction-chip,
+  #chatScreen.active #messages>.bubble .lini-reaction-count{animation:none!important;transition:none!important}
+}
+</style>
