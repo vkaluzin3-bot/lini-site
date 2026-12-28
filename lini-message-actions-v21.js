@@ -204,11 +204,11 @@
     handle.addEventListener('pointercancel',finish);
   }
   var lastTapTarget=null,lastTapAt=0,lastTapX=0,lastTapY=0,lastTouchReactionAt=0,suppressMessageActionsUntil=0;
-  function quickHeart(bubble){
+  function quickHeart(bubble,origin){
     if(!bubble||!bubble.dataset.messageId||bubble.dataset.messageType==='deleted')return;
     var messageId=bubble.dataset.messageId;
     if(window.liniToggleReaction)Promise.resolve(window.liniToggleReaction(messageId,'❤️')).then(function(saved){
-      if(saved&&window.liniAnimateReactionAfterSave)window.liniAnimateReactionAfterSave(messageId,'❤️');
+      if(saved&&window.liniAnimateReactionAfterSave)window.liniAnimateReactionAfterSave(messageId,'❤️',origin);
     });
     if(navigator.vibrate)navigator.vibrate(8);
   }
@@ -217,7 +217,7 @@
     if(!bubble||e.target.closest('button,a,input,textarea,[contenteditable="true"]'))return;
     suppressMessageActionsUntil=Date.now()+1000;
     if(Date.now()-lastTouchReactionAt<650){e.preventDefault();e.stopPropagation();return;}
-    e.preventDefault();e.stopPropagation();quickHeart(bubble);
+    e.preventDefault();e.stopPropagation();quickHeart(bubble,{left:e.clientX-24,top:e.clientY-24,width:48,height:48});
   },true);
   document.addEventListener('touchend',function(e){
     if(!e.changedTouches||e.changedTouches.length!==1)return;
@@ -225,7 +225,7 @@
     if(!bubble||e.target.closest('button,a,input,textarea,[contenteditable="true"]')){lastTapTarget=null;return;}
     var now=Date.now(),closeTap=lastTapTarget===bubble&&now-lastTapAt<340&&Math.abs(touch.clientX-lastTapX)<32&&Math.abs(touch.clientY-lastTapY)<32;
     lastTapTarget=bubble;lastTapAt=now;lastTapX=touch.clientX;lastTapY=touch.clientY;
-    if(closeTap){lastTapTarget=null;lastTouchReactionAt=now;suppressMessageActionsUntil=now+1000;if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}e.preventDefault();e.stopPropagation();quickHeart(bubble);}
+    if(closeTap){lastTapTarget=null;lastTouchReactionAt=now;suppressMessageActionsUntil=now+1000;if(holdTimer){clearTimeout(holdTimer);holdTimer=null;}e.preventDefault();e.stopPropagation();quickHeart(bubble,{left:touch.clientX-24,top:touch.clientY-24,width:48,height:48});}
   },{capture:true,passive:false});
   document.addEventListener('contextmenu',function(e){
     var bubble=e.target.closest('#messages .bubble');
