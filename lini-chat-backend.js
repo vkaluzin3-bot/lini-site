@@ -1917,6 +1917,19 @@ function startBackendHealthCheck(){
       var player=document.createElement('div');player.className='lini-audio-card';
       var play=document.createElement('button');play.type='button';play.className='lini-audio-play';play.setAttribute('aria-label','Воспроизвести голосовое');play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>';
       var currentTime=document.createElement('span');currentTime.className='lini-audio-current';currentTime.textContent='0:00';
+      var voiceReducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      function setVoiceCardTilt(x,y){
+        if(voiceReducedMotion||!audio.paused)return;
+        var rect=player.getBoundingClientRect(),nx=(x-rect.left)/Math.max(1,rect.width)-.5,ny=(y-rect.top)/Math.max(1,rect.height)-.5;
+        player.style.transform='perspective(900px) rotateX('+Math.max(-7,Math.min(7,-ny*14)).toFixed(2)+'deg) rotateY('+Math.max(-7,Math.min(7,nx*14)).toFixed(2)+'deg)';
+        player.classList.add('is-tilted');
+      }
+      function resetVoiceCardTilt(){player.style.transform='';player.classList.remove('is-tilted');}
+      player.addEventListener('touchstart',function(e){if(e.touches.length!==1||e.target.closest('button'))return;if(audio.paused)setVoiceCardTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+      player.addEventListener('touchend',resetVoiceCardTilt,{passive:true});
+      player.addEventListener('touchcancel',resetVoiceCardTilt,{passive:true});
+      player.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&audio.paused)setVoiceCardTilt(e.clientX,e.clientY);});
+      player.addEventListener('pointerleave',resetVoiceCardTilt);
       var wave=document.createElement('button');wave.type='button';wave.className='lini-audio-wave';wave.setAttribute('aria-label','Перемотать голосовое сообщение');
       var seed=0;String(doc.id||'voice').split('').forEach(function(ch){seed=(seed*31+ch.charCodeAt(0))>>>0;});
       var bars=[];for(var wi=0;wi<30;wi++){seed=(seed*1664525+1013904223)>>>0;var bar=document.createElement('i');bar.style.height=(4+(seed%13))+'px';wave.appendChild(bar);bars.push(bar);}      var totalTime=document.createElement('span');totalTime.className='lini-audio-total';
@@ -1929,6 +1942,8 @@ function startBackendHealthCheck(){
         bars.forEach(function(node,index){node.classList.toggle('is-played',index/ bars.length<progress);});
         play.innerHTML=audio.paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2c-.7-.5-1.6 0-1.6.8Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
         play.setAttribute('aria-label',audio.paused?'Воспроизвести голосовое':'Приостановить голосовое');
+        player.classList.toggle('is-playing',!audio.paused);
+        if(!audio.paused)resetVoiceCardTilt();
       }
       play.addEventListener('click',function(e){
         e.stopPropagation();
@@ -1980,6 +1995,9 @@ function startBackendHealthCheck(){
       }
       function drawVideoState(){
         updateVideoRing(true);
+        wrap.classList.toggle('is-paused-card',video.paused&&!video.ended);
+        wrap.classList.toggle('is-playing',!video.paused&&!video.ended);
+        if(!video.paused){wrap.style.transform='';wrap.classList.remove('is-tilted');}
         playButton.innerHTML=video.paused?'<svg viewBox="0 0 24 24"><path d="M8 5.8v12.4c0 .8.9 1.3 1.6.8l9-6.2a1 1 0 0 0 0-1.6l-9-6.2a1 1 0 0 0-1.6.8Z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13"/></svg>';
         playButton.setAttribute('aria-label',video.paused?'Воспроизвести видеосообщение':'Приостановить видеосообщение');
       }
@@ -2022,6 +2040,19 @@ function startBackendHealthCheck(){
       ring.addEventListener('pointermove',function(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekFromCircle(e);});
       function endCircleSeek(e){if(seekPointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();seekPointer=null;wrap.classList.remove('is-seeking');seekDot.classList.remove('is-seeking');seekThumb.setAttribute('r','3.2');showControls();}
       ring.addEventListener('pointerup',endCircleSeek);ring.addEventListener('pointercancel',endCircleSeek);
+      var circleReducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      function setCircleCardTilt(x,y){
+        if(circleReducedMotion||!video.paused||seekPointer!==null)return;
+        var rect=wrap.getBoundingClientRect(),nx=(x-rect.left)/Math.max(1,rect.width)-.5,ny=(y-rect.top)/Math.max(1,rect.height)-.5;
+        wrap.style.transform='perspective(900px) rotateX('+Math.max(-7,Math.min(7,-ny*14)).toFixed(2)+'deg) rotateY('+Math.max(-7,Math.min(7,nx*14)).toFixed(2)+'deg)';
+        wrap.classList.add('is-tilted');
+      }
+      function resetCircleCardTilt(){wrap.style.transform='';wrap.classList.remove('is-tilted');}
+      wrap.addEventListener('touchstart',function(e){if(e.touches.length!==1||e.target.closest('.seek-hit'))return;if(video.paused)setCircleCardTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+      wrap.addEventListener('touchend',resetCircleCardTilt,{passive:true});
+      wrap.addEventListener('touchcancel',resetCircleCardTilt,{passive:true});
+      wrap.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&video.paused)setCircleCardTilt(e.clientX,e.clientY);});
+      wrap.addEventListener('pointerleave',resetCircleCardTilt);
       seekHit.addEventListener('keydown',function(e){if(!video.duration)return;var step=Math.max(1,video.duration*.05);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(e.key==='ArrowRight'?step:-step)));showControls();}});
       ['loadedmetadata','timeupdate','play','pause','ended'].forEach(function(name){video.addEventListener(name,function(){
         if(name==='ended'){stopVideoRingAnimation();if(hideTimer)clearTimeout(hideTimer);wrap.classList.add('controls-visible');}
