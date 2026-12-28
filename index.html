@@ -2201,6 +2201,18 @@ input, textarea {
     var nextSrc=photoBackImage.src;photoCard.style.transition='none';photoCard.style.transform='rotateY(0deg)';viewerImage.src=nextSrc;updateGalleryIndex(next);
     void photoCard.offsetWidth;photoCard.style.transition='';photoCard.style.willChange='';photoCard.classList.remove('is-flipping');flipBusy=false;flipDirection=0;
   }
+  function sizeCardToImage(){
+    if(!viewerImage||!photoCard||!viewerImage.naturalWidth||!viewerImage.naturalHeight)return;
+    var style=window.getComputedStyle(viewer);
+    var availableW=Math.max(160,viewer.clientWidth-24);
+    var availableH=Math.max(180,viewer.clientHeight-(parseFloat(style.paddingTop)||58)-(parseFloat(style.paddingBottom)||24));
+    var ratio=viewerImage.naturalWidth/viewerImage.naturalHeight;
+    var width=Math.min(availableW,availableH*ratio);
+    var height=width/ratio;
+    if(height>availableH){height=availableH;width=height*ratio;}
+    photoCard.style.width=Math.round(width)+'px';
+    photoCard.style.height=Math.round(height)+'px';
+  }
   function openViewer(src,alt,urls,index){
     if(!src)return;
     ensureViewer();
@@ -2211,7 +2223,7 @@ input, textarea {
     lockPageScroll();
     resetZoom();
     galleryUrls=Array.isArray(urls)?urls.slice():[];galleryIndex=Number.isInteger(index)?Math.max(0,Math.min(index,galleryUrls.length-1)):Math.max(0,galleryUrls.indexOf(src));flipBusy=false;flipDirection=0;
-    viewerImage.src=src;viewerImage.alt=alt||'Увеличенная фотография';if(photoBackImage)photoBackImage.removeAttribute('src');if(galleryUrls.length>1)preloadGalleryNeighbors();
+    viewerImage.onload=sizeCardToImage;viewerImage.src=src;viewerImage.alt=alt||'Увеличенная фотография';if(viewerImage.complete&&viewerImage.naturalWidth)sizeCardToImage();if(photoBackImage)photoBackImage.removeAttribute('src');if(galleryUrls.length>1)preloadGalleryNeighbors();
     viewer.classList.add('is-open');
     viewer.querySelector('button').focus({preventScroll:true});
   }
@@ -9608,30 +9620,26 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 </style>
 
 
-<style id="lini-photo-card-3d-stability-v2">
-/* Keep both photo faces in the same physical card plane. */
+<style id="lini-photo-card-fixed-frame-v3">
+/* One fixed physical card frame for the whole gallery session. */
 #liniPhotoViewer .lini-photo-card{
+  position:relative!important;
+  display:block!important;
+  flex:0 0 auto!important;
+  max-width:none!important;
+  max-height:none!important;
+  min-width:0!important;
+  min-height:0!important;
   overflow:visible!important;
   transform-style:preserve-3d!important;
   -webkit-transform-style:preserve-3d!important;
   backface-visibility:visible!important;
   -webkit-backface-visibility:visible!important;
-  isolation:isolate;
+  isolation:isolate!important;
 }
 #liniPhotoViewer .lini-photo-card > .lini-photo-viewer-image,
 #liniPhotoViewer .lini-photo-card > .lini-photo-viewer-back{
-  border-radius:12px!important;
-  -webkit-backface-visibility:hidden!important;
-  backface-visibility:hidden!important;
-}
-#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-image{
-  position:relative!important;
-  z-index:1!important;
-  transform-origin:center center!important;
-}
-#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-back{
   position:absolute!important;
-  z-index:2!important;
   inset:0!important;
   display:block!important;
   width:100%!important;
@@ -9639,8 +9647,19 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
   max-width:none!important;
   max-height:none!important;
   object-fit:contain!important;
-  transform:rotateY(180deg) translateZ(0.5px)!important;
+  border-radius:12px!important;
+  box-shadow:none!important;
+  -webkit-backface-visibility:hidden!important;
+  backface-visibility:hidden!important;
   transform-origin:center center!important;
+}
+#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-image{
+  z-index:1!important;
+  transform:translate3d(0,0,0) scale(1);
+}
+#liniPhotoViewer .lini-photo-card > .lini-photo-viewer-back{
+  z-index:2!important;
+  transform:rotateY(180deg) translateZ(.5px)!important;
   pointer-events:none!important;
   user-select:none!important;
   -webkit-user-drag:none!important;
@@ -9648,13 +9667,7 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 #liniPhotoViewer .lini-photo-card.is-flipping{
   transition:transform 420ms cubic-bezier(.22,.72,.18,1)!important;
 }
-#liniPhotoViewer .lini-photo-card.is-flipping > .lini-photo-glare{
-  opacity:.22!important;
-}
-#liniPhotoViewer .lini-photo-card.is-flipping::after{
-  backface-visibility:hidden;
-  -webkit-backface-visibility:hidden;
-}
+#liniPhotoViewer .lini-photo-card.is-flipping > .lini-photo-glare{opacity:.22!important}
 @media(prefers-reduced-motion:reduce){
   #liniPhotoViewer .lini-photo-card.is-flipping{transition:none!important}
 }
