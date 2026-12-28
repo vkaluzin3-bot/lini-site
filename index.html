@@ -53,7 +53,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261228-19" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261228-20" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-19"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261228-20"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -8566,69 +8566,25 @@ html,body{overscroll-behavior-x:none}
 }
 </style>
 
-<style id="lini-chat-loading-wave-v9">
-/* Slightly quicker, restrained wave; dots stay visually light like the label. */
+<style id="lini-chat-loading-wave-v10">
+/* Sequential upward-only pulses: dot 1, then dot 2, then dot 3. */
 #chatScreen #chatPresence.lini-loading-status,
-#chatScreen #chatPresence.is-typing{
-  display:inline-flex!important;
-  align-items:baseline!important;
-  white-space:nowrap!important;
-  gap:0!important;
-}
+#chatScreen #chatPresence.is-typing{display:inline-flex!important;align-items:baseline!important;white-space:nowrap!important;gap:0!important}
 #chatScreen #chatPresence.lini-loading-status::after,
 #chatScreen #chatPresence.is-typing::after{content:none!important;display:none!important}
-#chatScreen #chatPresence .lini-status-dots{
-  display:inline-flex!important;
-  align-items:center!important;
-  gap:3px!important;
-  height:9px!important;
-  margin-left:3px!important;
-  vertical-align:baseline!important;
-  position:relative!important;
-  top:0!important;
-}
-#chatScreen #chatPresence .lini-status-dots i{
-  display:block!important;
-  width:2px!important;
-  height:2px!important;
-  flex:0 0 2px!important;
-  border-radius:50%!important;
-  background:var(--lime,#d9f36a)!important;
-  opacity:1!important;
-  animation:liniStatusDotWave 0.70s linear infinite!important;
-  will-change:transform;
-}
-#chatScreen #chatPresence .lini-status-dots i:nth-child(2){animation-delay:.12s!important}
-#chatScreen #chatPresence .lini-status-dots i:nth-child(3){animation-delay:.24s!important}
-@keyframes liniStatusDotWave{
+#chatScreen #chatPresence .lini-status-dots{display:inline-flex!important;align-items:baseline!important;gap:3px!important;height:9px!important;margin-left:3px!important;vertical-align:baseline!important;position:relative!important;top:0!important}
+#chatScreen #chatPresence .lini-status-dots i{display:block!important;width:1.4px!important;height:1.4px!important;flex:0 0 1.4px!important;border-radius:50%!important;background:var(--lime,#d9f36a)!important;opacity:1!important;transform:translateY(0);animation:liniStatusDotSequential 2.1s linear infinite!important;will-change:transform}
+#chatScreen #chatPresence .lini-status-dots i:nth-child(2){animation-delay:.7s!important}
+#chatScreen #chatPresence .lini-status-dots i:nth-child(3){animation-delay:1.4s!important}
+@keyframes liniStatusDotSequential{
   0%,100%{transform:translateY(0)}
-  6.25%{transform:translateY(-0.44px)}
-  12.5%{transform:translateY(-0.81px)}
-  18.75%{transform:translateY(-1.06px)}
-  25%{transform:translateY(-1.15px)}
-  31.25%{transform:translateY(-1.06px)}
-  37.5%{transform:translateY(-0.81px)}
-  43.75%{transform:translateY(-0.44px)}
-  50%{transform:translateY(0)}
-  56.25%{transform:translateY(0.44px)}
-  62.5%{transform:translateY(0.81px)}
-  68.75%{transform:translateY(1.06px)}
-  75%{transform:translateY(1.15px)}
-  81.25%{transform:translateY(1.06px)}
-  87.5%{transform:translateY(0.81px)}
-  93.75%{transform:translateY(0.44px)}
+  4.17%{transform:translateY(-0.75px)}
+  8.33%{transform:translateY(-1.5px)}
+  12.5%{transform:translateY(-0.75px)}
+  16.67%,99.99%{transform:translateY(0)}
 }
-/* Match the accent of each palette, including a legible neutral in light mode. */
-body:not(.lini-dark-theme) #chatScreen #chatPresence .lini-status-dots i{
-  background:#969790!important;
-}
-body.lini-theme-rose #chatScreen #chatPresence .lini-status-dots i{
-  background:#ff8bc5!important;
-}
-body.lini-theme-teal #chatScreen #chatPresence .lini-status-dots i{
-  background:#65e4d4!important;
-}
-@media(prefers-reduced-motion:reduce){
-  #chatScreen #chatPresence .lini-status-dots i{animation:none!important}
-}
+body:not(.lini-dark-theme) #chatScreen #chatPresence .lini-status-dots i{background:#969790!important}
+body.lini-theme-rose #chatScreen #chatPresence .lini-status-dots i{background:#ff8bc5!important}
+body.lini-theme-teal #chatScreen #chatPresence .lini-status-dots i{background:#65e4d4!important}
+@media(prefers-reduced-motion:reduce){#chatScreen #chatPresence .lini-status-dots i{animation:none!important}}
 </style>
