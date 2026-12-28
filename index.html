@@ -53,7 +53,7 @@ window.__liniBootFallback=setTimeout(function(){
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js" as="script" crossorigin>
 <link rel="preload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js" as="script" crossorigin>
-<link rel="preload" href="./lini-chat-backend.js?v=20261229-vinyl2" as="script">
+<link rel="preload" href="./lini-chat-backend.js?v=20261229-voicefinish4" as="script">
 <link rel="preload" href="./lini-firebase-auth-script.js" as="script">
 <link rel="preload" href="./lini-message-actions-v21.js?v=20261228-2" as="script">
 <link rel="preload" href="./lini-cloudinary-media-integration.js" as="script">
@@ -1136,7 +1136,7 @@ function filterChats(q){document.querySelectorAll('.chat').forEach(c=>{let match
 function setFilter(btn,type){document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));btn.classList.add('active');currentFilter=type;filterChats(document.getElementById('search').value)}
 </script>
 
-<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261229-vinyl2"></script>
+<script id="lini-firestore-chat-backend" src="./lini-chat-backend.js?v=20261229-voicefinish4"></script>
 <script id="lini-core-ready-signal">document.dispatchEvent(new Event('lini-core-ready'));</script>
 <script id="lini-disable-pinch-zoom-v14">
 (function () {
@@ -8946,7 +8946,7 @@ html body .app.chat-open #chatScreen.active #messages>.bubble.voice-message.mine
 #messages .lini-audio-card.is-playing .lini-audio-wave i{animation:liniVoiceWavePulse .72s ease-in-out infinite alternate;animation-delay:var(--bar-phase,0s)}
 #messages .lini-audio-card.is-paused .lini-audio-record-disc{transform:perspective(700px) rotateX(7deg) rotateZ(-5deg)}
 #messages .bubble.voice-message>small{
-  position:absolute!important;right:9px!important;bottom:5px!important;
+  position:absolute!important;right:0!important;bottom:-15px!important;
   display:flex!important;align-items:center!important;justify-content:flex-end!important;
   gap:3px!important;width:auto!important;margin:0!important;padding:0!important;
   font-size:8px!important;line-height:1!important;opacity:.66!important;
