@@ -6318,44 +6318,140 @@ body.lini-theme-teal #chatList .chat-list-receipt.is-read svg path{color:#65e4d4
 </script>
 
 
-<style id="lini-mood-and-easter-egg-v1">
-.mirror-mood-card{margin:14px 0 18px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--surface,rgba(255,255,255,.48))}
-.mirror-mood-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px}
-.mirror-mood-note{font-size:11px;color:var(--muted);margin-bottom:12px}
-.mirror-mood-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.mirror-mood-option{min-height:44px;padding:7px 4px;border:1px solid var(--line);border-radius:13px;background:transparent;color:var(--ink);font:600 10px/1.2 inherit}
-.mirror-mood-option.active{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 16%,transparent)}
+<style id="lini-mood-and-easter-egg-v2">
+/* A quiet, native-feeling mood journal that follows the active LINI theme. */
+.mirror-mood-card{position:relative;margin:16px 0 20px;padding:18px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 92%,var(--paper)),var(--surface));box-shadow:0 12px 30px rgba(0,0,0,.055);overflow:hidden}
+.mirror-mood-card:before{content:"";position:absolute;width:170px;height:170px;right:-94px;top:-104px;border:1px solid color-mix(in srgb,var(--lime) 30%,transparent);border-radius:50%;box-shadow:0 0 0 18px color-mix(in srgb,var(--lime) 5%,transparent),0 0 0 38px color-mix(in srgb,var(--lime) 3%,transparent);pointer-events:none}
+.mirror-mood-heading{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.mirror-mood-kicker{display:block;margin-bottom:7px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:1.7px}
+.mirror-mood-title{margin:0;color:var(--ink);font-size:18px;line-height:1.2;font-weight:800;letter-spacing:-.45px}
+.mirror-mood-note{margin:6px 0 15px;color:var(--muted);font-size:11px;line-height:1.45}
+.mirror-mood-today-mark{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;color:var(--lime);background:color-mix(in srgb,var(--lime) 9%,var(--surface))}
+.mirror-mood-today-mark svg{width:17px;height:17px}
+.mirror-mood-options{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.mirror-mood-option{display:flex;min-width:0;min-height:76px;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:9px 2px 8px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--surface) 78%,transparent);color:var(--muted);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.mirror-mood-option svg{width:22px;height:22px;display:block;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+.mirror-mood-option span{max-width:100%;font-size:9px;line-height:1.15;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.mirror-mood-option.active{color:var(--ink);border-color:color-mix(in srgb,var(--lime) 72%,var(--line));background:color-mix(in srgb,var(--lime) 13%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lime) 16%,transparent),0 5px 14px rgba(0,0,0,.045)}
+.mirror-mood-option.active svg{color:var(--lime);opacity:1}
+.mirror-mood-option:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.mirror-mood-saved{min-height:15px;margin-top:10px;color:var(--muted);font-size:10px}
+.mirror-mood-week{position:relative;margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.mirror-mood-week-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}
+.mirror-mood-week-title{color:var(--ink);font-size:12px;font-weight:800}
+.mirror-mood-week-sub{margin-top:3px;color:var(--muted);font-size:9px}
+.mirror-mood-average{text-align:right;color:var(--ink);font-size:19px;font-weight:850;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+.mirror-mood-average small{display:block;margin-top:1px;color:var(--muted);font-size:8px;font-weight:650;letter-spacing:.2px}
+.mirror-mood-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:end;min-height:82px}
+.mirror-mood-day{display:flex;min-width:0;flex-direction:column;align-items:center;gap:6px}
+.mirror-mood-track{position:relative;display:flex;width:100%;height:55px;align-items:flex-end;justify-content:center;padding:3px;border-radius:9px;background:color-mix(in srgb,var(--ink) 5%,transparent);overflow:hidden}
+.mirror-mood-fill{display:block;width:100%;height:0;border-radius:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--lime) 78%,var(--paper)),var(--lime));opacity:.9;transition:height .3s ease}
+.mirror-mood-day.empty .mirror-mood-track{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.mirror-mood-day-label{color:var(--muted);font-size:8px;font-weight:700;text-transform:uppercase}
+.mirror-mood-day-score{min-height:10px;color:var(--muted);font-size:8px;font-variant-numeric:tabular-nums}
+.mirror-mood-trend{display:flex;align-items:center;gap:7px;margin-top:12px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--surface) 70%,transparent);color:var(--muted);font-size:10px;line-height:1.35}
+.mirror-mood-trend strong{color:var(--ink);font-weight:800}
+.mirror-mood-trend-mark{display:grid;flex:0 0 24px;width:24px;height:24px;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--lime) 13%,transparent);color:var(--lime);font-size:13px;font-weight:900}
+@media(max-width:360px){.mirror-mood-card{padding:15px}.mirror-mood-options{gap:5px}.mirror-mood-option{min-height:70px;border-radius:13px}.mirror-mood-option span{font-size:8px}.mirror-mood-option svg{width:20px;height:20px}}
+@media(prefers-reduced-motion:reduce){.mirror-mood-option,.mirror-mood-fill{transition:none}}
 body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 0 0 5px rgba(158,231,219,.13),0 0 16px rgba(158,231,219,.65)!important;transform:scale(1.12)}
-@media(prefers-reduced-motion:no-preference){.brand-dot{transition:background .25s ease,box-shadow .25s ease,transform .25s ease}.mirror-mood-option{transition:background .16s ease,border-color .16s ease,transform .16s ease}.mirror-mood-option:active{transform:scale(.96)}}
-@media(prefers-reduced-motion:reduce){.mirror-mood-option{transition:none}}
+@media(prefers-reduced-motion:no-preference){.brand-dot{transition:background .25s ease,box-shadow .25s ease,transform .25s ease}}
 </style>
-<script id="lini-local-mood-and-secret-logo-v1">
+<script id="lini-local-mood-and-secret-logo-v2">
 (function(){
  var weekly=document.querySelector('.mirror-weekly-share-section');
+ var moods=[
+  {score:5,label:'Отлично',icon:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/>'},
+  {score:4,label:'Хорошо',icon:'<circle cx="12" cy="12" r="8.5"/><path d="M8.7 14s1.2 1.4 3.3 1.4 3.3-1.4 3.3-1.4M9 9.5h.01M15 9.5h.01"/>'},
+  {score:3,label:'Нормально',icon:'<circle cx="12" cy="12" r="8.5"/><path d="M9 14h6M9 9.5h.01M15 9.5h.01"/>'},
+  {score:2,label:'Тяжело',icon:'<path d="M5 16.5a4 4 0 0 1 1.5-7.7A5.7 5.7 0 0 1 17.4 10a3.5 3.5 0 0 1 .1 7H5Z"/><path d="M9 13.5h.01M15 13.5h.01M10 16s2-1 4 0"/>'},
+  {score:1,label:'Очень тяжело',icon:'<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5"/><path d="M15.5 3.8 20 4l-.2 4.5M20 4l-5 5"/><path d="M8.8 14.5s1.2-1.5 3.2-1.5 3.2 1.5 3.2 1.5M9 9.5h.01M15 9.5h.01"/>'}
+ ];
+ function dateKey(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
+ function readEntry(date){
+  var key=dateKey(date),raw='';
+  try{raw=localStorage.getItem('lini-mirror-mood-entry-'+key)||'';}catch(e){}
+  if(raw){try{var parsed=JSON.parse(raw);if(parsed&&Number(parsed.score)>=1&&Number(parsed.score)<=5)return {score:Number(parsed.score),label:String(parsed.label||'')};}catch(e){}}
+  /* Preserve the four answers saved by the earlier local mood widget. */
+  try{
+   var old=localStorage.getItem('lini-mirror-mood-'+key);
+   var legacy={'На подъёме':5,'Спокойно':4,'В раздумьях':3,'Устал':2};
+   if(old&&legacy[old])return {score:legacy[old],label:moods.find(function(m){return m.score===legacy[old];}).label};
+  }catch(e){}
+  return null;
+ }
+ function saveEntry(date,mood){
+  try{localStorage.setItem('lini-mirror-mood-entry-'+dateKey(date),JSON.stringify({score:mood.score,label:mood.label,updatedAt:Date.now()}));return true;}catch(e){return false;}
+ }
+ function renderWeek(host,today){
+  host.innerHTML='';
+  var now=new Date(today);now.setHours(0,0,0,0);
+  var entries=[],chart=document.createElement('div');chart.className='mirror-mood-chart';
+  for(var i=6;i>=0;i--){
+   var day=new Date(now);day.setDate(day.getDate()-i);
+   var entry=readEntry(day);if(entry)entries.push(entry);
+   var col=document.createElement('div');col.className='mirror-mood-day'+(entry?'':' empty');
+   var track=document.createElement('div');track.className='mirror-mood-track';
+   var fill=document.createElement('i');fill.className='mirror-mood-fill';
+   if(entry){fill.style.height=(entry.score*20)+'%';track.title=entry.label+' · '+entry.score+'/5';}
+   else{track.title='Нет записи';}
+   track.appendChild(fill);
+   var label=document.createElement('span');label.className='mirror-mood-day-label';label.textContent=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][day.getDay()];
+   var score=document.createElement('span');score.className='mirror-mood-day-score';score.textContent=entry?entry.score+'/5':'·';
+   col.append(track,label,score);chart.appendChild(col);
+  }
+  var average=entries.length?entries.reduce(function(sum,e){return sum+e.score;},0)/entries.length:null;
+  var head=document.createElement('div');head.className='mirror-mood-week-head';
+  var copy=document.createElement('div');var title=document.createElement('div');title.className='mirror-mood-week-title';title.textContent='Последние 7 дней';
+  var sub=document.createElement('div');sub.className='mirror-mood-week-sub';sub.textContent=entries.length+' из 7 дней отмечено';copy.append(title,sub);
+  var avg=document.createElement('div');avg.className='mirror-mood-average';avg.textContent=average===null?'—':average.toFixed(1).replace('.',',')+'/5';
+  var avgLabel=document.createElement('small');avgLabel.textContent='среднее настроение';avg.appendChild(avgLabel);head.append(copy,avg);
+  var trend=document.createElement('div');trend.className='mirror-mood-trend';var mark=document.createElement('span');mark.className='mirror-mood-trend-mark';
+  var trendText=document.createElement('span');
+  if(entries.length<2){mark.textContent='·';trendText.textContent='Отметь настроение в несколько дней, и здесь появится динамика.';}
+  else{
+   var previous=[],prevStart=new Date(now);prevStart.setDate(prevStart.getDate()-13);
+   for(var p=0;p<7;p++){var pd=new Date(prevStart);pd.setDate(pd.getDate()+p);var pe=readEntry(pd);if(pe)previous.push(pe.score);}
+   if(!previous.length){mark.textContent='·';trendText.textContent='Сравнение с прошлой неделей появится после первых записей.';}
+   else{
+    var prevAvg=previous.reduce(function(a,b){return a+b;},0)/previous.length,delta=average-prevAvg;
+    mark.textContent=delta>.15?'↗':delta<-.15?'↘':'→';
+    var direction=delta>.15?'выше':delta<-.15?'ниже':'примерно на том же уровне';
+    trendText.textContent='По сравнению с прошлой неделей настроение '+direction+' на '+Math.abs(delta).toFixed(1).replace('.',',')+' балла.';
+   }
+  }
+  trend.append(mark,trendText);host.append(head,chart,trend);
+ }
  if(weekly&&!document.getElementById('liniMirrorMoodCard')){
   var card=document.createElement('section');card.className='mirror-mood-card';card.id='liniMirrorMoodCard';
-  var title=document.createElement('div');title.className='mirror-mood-title';title.textContent='Как ты сегодня?';
-  var note=document.createElement('div');note.className='mirror-mood-note';note.textContent='Только для тебя. Ответ хранится на этом устройстве.';
-  var options=document.createElement('div');options.className='mirror-mood-options';
-  var values=['Спокойно','На подъёме','Устал','В раздумьях'];
-  var key='lini-mirror-mood-'+new Date().toLocaleDateString('en-CA');
-  var saved='';try{saved=localStorage.getItem(key)||'';}catch(e){}
-  values.forEach(function(value){
-   var button=document.createElement('button');button.type='button';button.className='mirror-mood-option';button.textContent=value;button.setAttribute('aria-pressed',String(saved===value));
-   if(saved===value)button.classList.add('active');
+  var heading=document.createElement('div');heading.className='mirror-mood-heading';
+  var titleWrap=document.createElement('div');var kicker=document.createElement('span');kicker.className='mirror-mood-kicker';kicker.textContent='MIRROR / SELF CHECK-IN';
+  var title=document.createElement('h2');title.className='mirror-mood-title';title.textContent='Как ты сегодня себя чувствуешь?';titleWrap.append(kicker,title);
+  var mark=document.createElement('span');mark.className='mirror-mood-today-mark';mark.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>';
+  heading.append(titleWrap,mark);
+  var note=document.createElement('p');note.className='mirror-mood-note';note.textContent='Одна отметка в день. История видна только на этом устройстве.';
+  var options=document.createElement('div');options.className='mirror-mood-options';options.setAttribute('role','group');options.setAttribute('aria-label','Настроение за сегодня');
+  var today=new Date();today.setHours(0,0,0,0);var saved=readEntry(today);
+  moods.forEach(function(mood){
+   var button=document.createElement('button');button.type='button';button.className='mirror-mood-option';button.setAttribute('aria-pressed',String(!!saved&&saved.score===mood.score));
+   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+mood.icon+'</svg><span>'+mood.label+'</span>';
+   if(saved&&saved.score===mood.score)button.classList.add('active');
    button.addEventListener('click',function(){
+    if(!saveEntry(today,mood))return;
     options.querySelectorAll('button').forEach(function(other){other.classList.remove('active');other.setAttribute('aria-pressed','false');});
     button.classList.add('active');button.setAttribute('aria-pressed','true');
-    try{localStorage.setItem(key,value);}catch(e){}
+    status.textContent='Записано на сегодня · '+mood.label;
+    renderWeek(week,today);
    });
    options.appendChild(button);
   });
-  card.append(title,note,options);weekly.insertAdjacentElement('afterend',card);
+  var status=document.createElement('div');status.className='mirror-mood-saved';status.setAttribute('aria-live','polite');status.textContent=saved?'Сегодня отмечено · '+saved.label:'Можно изменить отметку в течение дня.';
+  var week=document.createElement('div');week.className='mirror-mood-week';renderWeek(week,today);
+  card.append(heading,note,options,status,week);weekly.insertAdjacentElement('afterend',card);
  }
  var taps=0,lastTap=0;
  document.addEventListener('click',function(event){
-  var logo=event.target.closest&&event.target.closest('.brand,.lini-brand,.brand-mark');
-  if(!logo)return;
+  var logo=event.target.closest&&event.target.closest('.brand,.lini-brand,.brand-mark');if(!logo)return;
   var now=Date.now();if(now-lastTap>1500)taps=0;lastTap=now;taps++;
   if(taps>=5){taps=0;document.body.classList.toggle('lini-secret-logo-glow');try{localStorage.setItem('lini-secret-logo-glow',document.body.classList.contains('lini-secret-logo-glow')?'1':'0');}catch(e){}}
  });
