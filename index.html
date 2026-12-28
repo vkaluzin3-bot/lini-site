@@ -537,7 +537,7 @@ html.lini-auth-pending body{background:#111512!important}html.lini-auth-pending 
 #liniPhotoViewer.is-dragging .lini-photo-card{transition:none!important}
 #liniPhotoViewer .lini-photo-viewer-hint{z-index:10}
 @media(prefers-reduced-motion:reduce){
-  #liniPhotoViewer .lini-photo-card{transform:none!important;will-change:auto}
+  #liniPhotoViewer .lini-photo-card{will-change:transform}
   #liniPhotoViewer .lini-photo-glare{display:none!important}
   #liniPhotoViewer .lini-photo-viewer-image{transition:none!important}
 }
@@ -2228,9 +2228,9 @@ input, textarea {
       if(!face.complete||!face.naturalWidth)return;
       viewer.classList.add('is-card-turning');photoCard.classList.add('is-flipping');
       photoCard.style.willChange='transform';
-      photoCard.style.transition='transform 780ms cubic-bezier(.18,.62,.22,1)';
+      photoCard.style.transition='transform 190ms cubic-bezier(.2,.72,.2,1)';
       photoCard.style.transform='rotateY('+end+'deg)';
-      clearTimeout(flipTimer);flipTimer=setTimeout(function(){settleGalleryTurn(next,direction);},900);
+      clearTimeout(flipTimer);flipTimer=setTimeout(function(){settleGalleryTurn(next,direction);},270);
     }
     if(face.complete&&face.naturalWidth)begin();
     else{
@@ -2282,7 +2282,7 @@ input, textarea {
     resetZoom();
     galleryUrls=Array.isArray(urls)?urls.slice():[];galleryIndex=Number.isInteger(index)?Math.max(0,Math.min(index,galleryUrls.length-1)):Math.max(0,galleryUrls.indexOf(src));flipBusy=false;flipDirection=0;cardRotation=0;activeFace='front';preparedTarget=-1;
     photoCard.style.transition='none';photoCard.style.transform='rotateY(0deg)';photoCard.style.removeProperty('width');photoCard.style.removeProperty('height');photoCard.style.removeProperty('max-width');photoCard.style.removeProperty('max-height');
-    viewerImage.onload=sizeCardToImage;viewerImage.onerror=function(){console.error('LINI photo viewer: image failed to load',src);};viewerImage.style.display='block';viewerImage.style.visibility='visible';viewerImage.style.opacity='1';viewerImage.src=String(src);viewerImage.alt=alt||'Увеличенная фотография';if(viewerImage.complete&&viewerImage.naturalWidth)sizeCardToImage();if(photoBackImage){photoBackImage.onload=null;photoBackImage.onerror=null;photoBackImage.removeAttribute('src');}if(galleryUrls.length>1)preloadGalleryNeighbors();
+    viewerImage.onload=sizeCardToImage;viewerImage.onerror=function(){console.error('LINI photo viewer: image failed to load',src);};viewerImage.style.display='block';viewerImage.style.visibility='visible';viewerImage.style.opacity='1';viewerImage.src=String(src);viewerImage.alt=alt||'Увеличенная фотография';if(viewerImage.complete&&viewerImage.naturalWidth)sizeCardToImage();if(photoBackImage){photoBackImage.onload=null;photoBackImage.onerror=null;photoBackImage.removeAttribute('src');}if(galleryUrls.length>1){var initialTarget=galleryIndex+1<galleryUrls.length?galleryIndex+1:galleryIndex-1;prepareGalleryTurn(initialTarget);preloadGalleryNeighbors();}
     viewer.classList.add('is-open');
     viewer.querySelector('button').focus({preventScroll:true});
   }
@@ -2424,30 +2424,29 @@ input, textarea {
     var g=gesture;gesture=null;viewer.classList.remove('is-dragging');
     if(g.type==='dismiss')finishDismiss(g);
     else if(g.type==='flip'){
-      var dx=g.lastX-g.startX,dy=g.lastY-g.startY,speed=Math.abs(g.velocityX||0);
-      var commit=(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.1)||(speed>.42&&Math.abs(dx)>24);
-      var direction=g.flipDirection||(dx<0?-1:1),next=Number.isInteger(g.flipTarget)?g.flipTarget:galleryIndex+(direction<0?1:-1);
-      if(Math.abs(dx)>5)suppressBackgroundClick=true;
+      var dx=g.lastX-g.startX,dy=g.lastY-g.startY;
+      var speed=Math.abs(g.velocityX||0);
+      var direction=g.flipDirection||(dx<0?-1:1);
+      var next=Number.isInteger(g.flipTarget)?g.flipTarget:galleryIndex+(direction<0?1:-1);
       var releasedAngle=clamp(dx/Math.max(1,g.cardRect?g.cardRect.width:photoCard.offsetWidth)*180,-178,178);
-      /* The finger controls the whole turn. Never launch a second automatic 180-degree spin on release. */
-      if(commit&&next>=0&&next<galleryUrls.length&&Math.abs(releasedAngle)>=82){
-        clearTimeout(flipTimer);flipBusy=false;flipDirection=0;flipTargetIndex=-1;
-        var targetUrl=galleryUrls[next];
-        photoCard.style.transition='none';
-        photoCard.style.transform='rotateY(0deg)';
-        viewerImage.style.opacity='0';
-        setTimeout(function(){
-          if(!viewer||!viewer.classList.contains('is-open'))return;
-          viewerImage.onload=function(){viewerImage.onload=null;viewerImage.style.opacity='1';sizeCardToImage();};
-          viewerImage.src=targetUrl;
-          viewerImage.alt='Увеличенная фотография';
-          if(viewerImage.complete&&viewerImage.naturalWidth){viewerImage.onload=null;viewerImage.style.opacity='1';sizeCardToImage();}
-          if(photoBackImage){photoBackImage.onload=null;photoBackImage.onerror=null;photoBackImage.removeAttribute('src');}
-          cardRotation=0;activeFace='front';preparedTarget=-1;
-          updateGalleryIndex(next);
-          photoCard.classList.remove('is-flipping');viewer.classList.remove('is-card-turning');
-        },90);
-      }else springCardBack();
+      var progress=Math.abs(releasedAngle);
+      var commit=progress>=76||(speed>.58&&progress>=44);
+      if(Math.abs(dx)>5)suppressBackgroundClick=true;
+      var face=faceElement(targetFace());
+      /* Keep both image faces mounted. Release only completes the remaining part
+         of the same turn; it never fades the image out or swaps its src. */
+      if(commit&&next>=0&&next<galleryUrls.length&&face&&face.complete&&face.naturalWidth){
+        clearTimeout(flipTimer);
+        flipBusy=true;flipDirection=direction;flipTargetIndex=next;
+        viewer.classList.add('is-card-turning');
+        photoCard.classList.add('is-flipping');
+        photoCard.style.willChange='transform';
+        photoCard.style.transition='transform 190ms cubic-bezier(.2,.72,.2,1)';
+        photoCard.style.transform='rotateY('+(cardRotation+direction*180)+'deg)';
+        flipTimer=setTimeout(finishFlip,270);
+      }else{
+        springCardBack();
+      }
     }else if(g.type==='tilt'||g.type==='pending')resetTilt();
   }
   function onTouchStart(e){
@@ -5950,7 +5949,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v72';
+  var LINI_SW_VERSION='v73';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -6721,7 +6720,7 @@ body.lini-secret-logo-glow .brand-dot{background:#9ee7db!important;box-shadow:0 
 @keyframes liniReactionBubbleRing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lime) 0%,transparent)}45%{box-shadow:0 0 0 5px color-mix(in srgb,var(--lime) 18%,transparent)}100%{box-shadow:0 0 0 9px color-mix(in srgb,var(--lime) 0%,transparent)}}
 .message-reaction-picker button{will-change:transform,opacity}
 .message-reaction-picker button:active{transform:translateY(-4px) scale(1.08)!important}
-@media(prefers-reduced-motion:reduce){.message-reaction-chip,.message-reaction-emoji,.message-reaction-count,.message-reaction-picker button{animation:none!important;transition:none!important;will-change:auto}.message-reaction-chip.lini-reaction-pop::after{display:none!important}.bubble.lini-reaction-wave{animation:none!important;will-change:auto}#liniPhotoViewer .lini-photo-card{transform:none!important;will-change:auto}}
+@media(prefers-reduced-motion:reduce){.message-reaction-chip,.message-reaction-emoji,.message-reaction-count,.message-reaction-picker button{animation:none!important;transition:none!important;will-change:auto}.message-reaction-chip.lini-reaction-pop::after{display:none!important}.bubble.lini-reaction-wave{animation:none!important;will-change:auto}#liniPhotoViewer .lini-photo-card{will-change:transform}}
 </style>
 
 <style id="lini-motion-comfort-fix-v2">
@@ -9719,49 +9718,32 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 </style>
 
 
-<style id="lini-photo-gallery-flip-v1">
-#liniPhotoViewer .lini-photo-card{transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;overflow:visible!important;transition:transform 260ms cubic-bezier(.22,1,.36,1)}
-#liniPhotoViewer .lini-photo-viewer-image,#liniPhotoViewer .lini-photo-viewer-back{backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
-#liniPhotoViewer .lini-photo-viewer-image{position:relative!important;z-index:2!important}
-#liniPhotoViewer .lini-photo-viewer-back{position:absolute!important;inset:0!important;z-index:1!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;border-radius:inherit!important;transform:rotateY(180deg)!important;box-shadow:none!important;pointer-events:none!important}
-#liniPhotoViewer .lini-photo-glare{z-index:4!important;pointer-events:none!important}
-#liniPhotoViewer .lini-photo-card::after{z-index:5!important}
-@media(prefers-reduced-motion:reduce){#liniPhotoViewer .lini-photo-card{transition:none!important;transform:none!important}}
-</style>
-
-
-<style id="lini-photo-gallery-flip-webkit-fix-v1">
-#liniPhotoViewer .lini-photo-card{backface-visibility:visible!important;-webkit-backface-visibility:visible!important;transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important}
-#liniPhotoViewer .lini-photo-card.is-flipping .lini-photo-glare{opacity:.28!important}
-#liniPhotoViewer .lini-photo-viewer-back{backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
-</style>
-
-
-<style id="lini-photo-gallery-clean-3d-v1">
-/* One clean two-sided card. The front image stays in normal flow so iOS always paints it. */
+<style id="lini-photo-gallery-stable-3d-v73">
+/* One stable two-sided photo card. Geometry is set once by sizeCardToImage(). */
 #liniPhotoViewer{
   perspective:1500px!important;-webkit-perspective:1500px!important;
   perspective-origin:50% 50%!important;-webkit-perspective-origin:50% 50%!important;
+  touch-action:none!important;overscroll-behavior:none!important;
 }
 #liniPhotoViewer .lini-photo-card{
   position:relative!important;display:block!important;flex:0 0 auto!important;
-  min-width:1px!important;min-height:1px!important;max-width:none!important;max-height:none!important;
-  overflow:visible!important;isolation:auto!important;
+  min-width:1px!important;min-height:1px!important;
+  max-width:none!important;max-height:none!important;margin:0!important;
+  padding:0!important;overflow:visible!important;isolation:auto!important;
   transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important;
   backface-visibility:visible!important;-webkit-backface-visibility:visible!important;
   transform-origin:50% 50%!important;-webkit-transform-origin:50% 50%!important;
-  will-change:transform;
+  transition:transform 260ms cubic-bezier(.2,.72,.2,1)!important;
+  will-change:transform;box-shadow:0 18px 48px rgba(0,0,0,.42)!important;
 }
-/* Front face defines the visible content and remains a real layout box. */
+#liniPhotoViewer.is-dragging .lini-photo-card{transition:none!important}
 #liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{
   position:relative!important;inset:auto!important;display:block!important;
   width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
   object-fit:contain!important;object-position:center!important;border-radius:12px!important;
   z-index:1!important;visibility:visible!important;opacity:1!important;
   box-shadow:none!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;
-  transform-style:flat!important;-webkit-transform-style:flat!important;
 }
-/* Reverse face is prepared offscreen and becomes visible only as the card turns. */
 #liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{
   position:absolute!important;inset:0!important;display:block!important;
   width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
@@ -9772,48 +9754,18 @@ html body #chatScreen.active #messages>.bubble.voice-message .lini-audio-card.is
 }
 #liniPhotoViewer .lini-photo-card>.lini-photo-glare{z-index:4!important;pointer-events:none!important}
 #liniPhotoViewer .lini-photo-card::before{
-  content:"";position:absolute;z-index:3;top:1px;bottom:1px;left:50%;width:3px;
-  border-radius:2px;pointer-events:none;opacity:0;transform:translateX(-50%) rotateY(90deg);
-  background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(255,255,255,.52),rgba(0,0,0,.72));
-  transition:opacity .14s linear;
+  content:"";position:absolute;z-index:3;top:1px;bottom:1px;left:50%;width:4px;
+  border-radius:3px;pointer-events:none;opacity:0;transform:translateX(-50%) rotateY(90deg);
+  background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(255,255,255,.62),rgba(0,0,0,.78));
+  transition:opacity .12s linear;
 }
 #liniPhotoViewer.is-card-turning .lini-photo-card::before{opacity:1}
-#liniPhotoViewer .lini-photo-card::after{z-index:5!important;pointer-events:none!important}
-#liniPhotoViewer .lini-photo-card.is-flipping{transition:transform 780ms cubic-bezier(.18,.62,.22,1)!important}
+#liniPhotoViewer .lini-photo-card.is-flipping{transition:transform 190ms cubic-bezier(.2,.72,.2,1)!important}
+#liniPhotoViewer .lini-photo-card::after{pointer-events:none!important}
 @media(prefers-reduced-motion:reduce){
-  #liniPhotoViewer{perspective:none!important;-webkit-perspective:none!important}
-  #liniPhotoViewer .lini-photo-card{transition:none!important}
-  #liniPhotoViewer .lini-photo-card::before{display:none!important}
-}
-</style>
-
-<style id="lini-photo-viewer-hard-size-and-gesture-v67">
-/* Override legacy max-content / 88vw rules that were defeating JS sizing. */
-#liniPhotoViewer .lini-photo-card{
-  width: min(84vw, 84vh)!important;
-  height: auto!important;
-  max-width: 84vw!important;
-  max-height: 82dvh!important;
-  margin: 0!important;
-  flex: none!important;
-}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image,
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{
-  display:block!important;
-  width:100%!important;
-  height:100%!important;
-  max-width:none!important;
-  max-height:none!important;
-  object-fit:contain!important;
-}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-image{
-  position:relative!important;
-  z-index:2!important;
-}
-#liniPhotoViewer .lini-photo-card>.lini-photo-viewer-back{
-  position:absolute!important;
-  inset:0!important;
-  z-index:1!important;
+  #liniPhotoViewer{perspective:1500px!important;-webkit-perspective:1500px!important}
+  #liniPhotoViewer .lini-photo-card{transition:transform 190ms linear!important;will-change:transform}
+  #liniPhotoViewer .lini-photo-card::before{transition:none}
 }
 </style>
 </body>
