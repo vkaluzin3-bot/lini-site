@@ -1,6 +1,5 @@
 (function(){
  'use strict';
- var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  function animate(chip){
   if(!chip||!chip.isConnected)return;
   /* Class-based motion is deliberate: older LINI styles set transform:none!important,
@@ -63,11 +62,11 @@
  document.addEventListener('click',function(event){
   var picker=event.target.closest&&event.target.closest('.message-reaction-picker button');
   if(!picker)return;
-  play(picker,[
-   {transform:'scale(.88)'},
-   {transform:'translateY(-4px) scale(1.08)',offset:.55},
-   {transform:'translateY(0) scale(1)'}
-  ],{duration:230,easing:'cubic-bezier(.22,1.35,.45,1)',fill:'none'});
+  picker.classList.remove('lini-picker-tap');
+  void picker.offsetWidth;
+  picker.classList.add('lini-picker-tap');
+  clearTimeout(picker._liniPickerTimer);
+  picker._liniPickerTimer=setTimeout(function(){picker.classList.remove('lini-picker-tap');},360);
   if(navigator.vibrate)try{navigator.vibrate(10);}catch(e){}
  },true);
 })();
