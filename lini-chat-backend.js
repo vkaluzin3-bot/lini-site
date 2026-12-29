@@ -2316,11 +2316,16 @@ if(!firstMessageSnapshot&&!wasAtBottom){
 }
 var reactionOnlyChange=changes.length>0&&changes.every(function(change){if(change.type!=='modified')return false;var existing=findChatMessageBubble(box,change.doc.id),data=change.doc.data()||{};return !!(existing&&existing.dataset.contentSignature===messageRenderContentSignature(data));});
 if(!box.querySelector('.day')){
-  box.innerHTML='';
-  var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);ensureOlderMessagesButton(box);
-  var initialFragment=document.createDocumentFragment();
-  snap.docs.forEach(function(doc){var bubble=buildChatMessageBubble(doc);if(bubble){messageBubbleMap[doc.id]=bubble;initialFragment.appendChild(bubble);}});
-  box.appendChild(initialFragment);
+  var waitingForFirstServerPage=!!(snap.metadata&&snap.metadata.fromCache&&!snap._liniLocalCache&&firstServerMessageSnapshot&&(!snap.docs||!snap.docs.length));
+  if(waitingForFirstServerPage){
+    box.innerHTML='<div class="empty chat-loading-indicator">Подключаемся к переписке…</div>';
+  }else{
+    box.innerHTML='';
+    var day=document.createElement('div');day.className='day';safeText(day,'СООБЩЕНИЯ');box.appendChild(day);ensureOlderMessagesButton(box);
+    var initialFragment=document.createDocumentFragment();
+    snap.docs.forEach(function(doc){var bubble=buildChatMessageBubble(doc);if(bubble){messageBubbleMap[doc.id]=bubble;initialFragment.appendChild(bubble);}});
+    box.appendChild(initialFragment);
+  }
 }else{
   changes.forEach(function(change){
     var id=change.doc.id,existing=findChatMessageBubble(box,id);
