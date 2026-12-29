@@ -2528,10 +2528,8 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         if(messagePersisted)return;
         messagePersisted=true;
         if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingStatus=optimisticBubble.querySelector('.message-status');if(pendingStatus){pendingStatus.classList.remove('is-pending','is-error','is-network-wait');var retryControl=optimisticBubble.querySelector('.lini-retry-send');if(retryControl)retryControl.remove();if(isSaved){pendingStatus.classList.add('is-empty');pendingStatus.innerHTML='';pendingStatus.style.visibility='hidden';pendingStatus.removeAttribute('title');pendingStatus.removeAttribute('aria-label');}else{pendingStatus.classList.remove('is-empty');pendingStatus.style.visibility='visible';applyReceiptStatus(pendingStatus,Number(optimisticBubble.dataset.createdAtMs||optimisticAt),activeReceiptCache);}}}
-        if(!isSaved){
-          // Message persistence must not depend on the chat preview/unread counter update.
-          sentDb.collection('chats').doc(sentChatId).update(chatPatch).catch(function(metaError){console.warn('LINI chat preview update failed after message save:',metaError);});
-        }
+        // Message and chat preview are committed together in one Firestore batch.
+        // This avoids a second network round-trip before the recipient's chat list updates.
         if(window.liniSyncComposer)window.liniSyncComposer();
         if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
         if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===sentUid)window.liniNotifyPush(messageRef.id,sentChatId);
@@ -2580,7 +2578,7 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
             retryButton.textContent='…';
             setPendingDeliveryIcon('Повторная отправка');
             Promise.resolve(sentDb.enableNetwork()).catch(function(){})
-              .then(function(){return messageRef.set(payload);})
+              .then(function(){return commitMessageWrite();})
               .then(function(){finishPersistedMessage(true);})
               .catch(function(retryError){retryButton.disabled=false;retryButton.textContent='Повторить';showMessageSendError(retryError);});
           });
@@ -2604,11 +2602,17 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         var code=String(error&&error.code||'').toLowerCase();
         return ['unavailable','deadline-exceeded','network-request-failed','cancelled','unknown','aborted','internal'].indexOf(code)>=0;
       }
+      function commitMessageWrite(){
+        var batch=sentDb.batch();
+        batch.set(messageRef,payload);
+        if(!isSaved)batch.update(chatRef,chatPatch);
+        return batch.commit();
+      }
       function persistTextMessageWithRetry(){
         var delays=[650,1500],attempt=0;
         function write(){
           if(uid!==sentUid||db!==sentDb)return Promise.reject(new Error('Аккаунт изменился во время отправки. Повтори отправку.'));
-          return messageRef.set(payload).then(function(){
+          return commitMessageWrite().then(function(){
             if(window.liniPerfMark)window.liniPerfMark('text-message-server-ack');
             return {ok:true};
           }).catch(function(error){
