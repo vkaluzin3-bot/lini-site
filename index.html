@@ -2122,7 +2122,7 @@ input, textarea {
   var viewer=null,viewerImage=null,photoBackImage=null,photoCard=null,photoGlare=null,previousFocus=null,viewerOpenGeneration=0,viewerLoading=false;
   var galleryUrls=[],galleryIndex=0,flipBusy=false,flipDirection=0,flipTimer=0,cardRotation=0,activeFace='front',preparedTarget=-1,flipTargetIndex=-1;
   var galleryPreloadCache=Object.create(null),galleryPreloadOrder=[];
-  var zoom=1,panX=0,panY=0,gesture=null,dismissTimer=null,rafId=0,mouseGesture=false,suppressBackgroundClick=false,touchSequenceActive=false,springTimer=0,springBusy=false;
+  var zoom=1,panX=0,panY=0,gesture=null,dismissTimer=null,rafId=0,mouseGesture=false,suppressBackgroundClick=false,touchSequenceActive=false,springTimer=0,springBusy=false,lastPhotoTapAt=0,lastPhotoTapX=0,lastPhotoTapY=0;
   var previousHtmlOverflow='',previousBodyOverflow='',previousBodyTouchAction='',scrollLocked=false;
   var reducedMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var tilt={x:0,y:0,targetX:0,targetY:0,glareX:50,glareY:36,targetGlareX:50,targetGlareY:36,dragging:false};
@@ -2375,16 +2375,24 @@ input, textarea {
     });
   }
   function clampPan(){
-    if(!viewerImage||!viewer)return;
-    var vw=viewer.clientWidth,vh=viewer.clientHeight,baseW=viewerImage.offsetWidth,baseH=viewerImage.offsetHeight;
-    var maxX=Math.max(0,(baseW*zoom-vw)/2),maxY=Math.max(0,(baseH*zoom-vh)/2);
+    if(!viewerImage||!photoCard)return;
+    var baseW=photoCard.clientWidth||viewerImage.offsetWidth,baseH=photoCard.clientHeight||viewerImage.offsetHeight;
+    /* Pan is bounded by the extra image area created by zoom, not by the full
+       viewer viewport. Using the viewport here made zoom feel locked on phones. */
+    var maxX=Math.max(0,(baseW*(zoom-1))/2),maxY=Math.max(0,(baseH*(zoom-1))/2);
     panX=clamp(panX,-maxX,maxX);panY=clamp(panY,-maxY,maxY);
   }
   function applyTransform(){
     if(!viewerImage)return;
     clampPan();
-    viewerImage.style.transform='translate3d('+panX+'px,'+panY+'px,0) scale('+zoom+') translateZ(.5px)';
+    var offset='translate3d('+panX+'px,'+panY+'px,0) scale('+zoom+') ';
+    /* Both faces receive the same zoom. After a 3D page turn the visible
+       image is photoBackImage, so transforming only viewerImage looked like
+       pinch zoom was being ignored on every second photo. */
+    viewerImage.style.setProperty('transform',offset+'translateZ(.5px)','important');
+    if(photoBackImage)photoBackImage.style.setProperty('transform',offset+'rotateY(180deg) translateZ(.5px)','important');
     viewerImage.style.cursor=zoom>1?'grab':'default';
+    if(photoBackImage)photoBackImage.style.cursor=zoom>1?'grab':'default';
   }
   function setZoom(next){
     zoom=clamp(next,1,4);
@@ -2628,6 +2636,17 @@ input, textarea {
     if(e.touches.length>0)return;
     if(!touchSequenceActive)return;
     touchSequenceActive=false;
+    var g=gesture;
+    if(g.type==='pending'&&e.changedTouches&&e.changedTouches.length){
+      var tap=e.changedTouches[0],moved=Math.hypot(tap.clientX-g.startX,tap.clientY-g.startY);
+      if(moved<12){
+        var now=Date.now(),near=Math.hypot(tap.clientX-lastPhotoTapX,tap.clientY-lastPhotoTapY)<30;
+        if(now-lastPhotoTapAt<340&&near){
+          lastPhotoTapAt=0;setZoom(zoom>1.025?1:2);gesture=null;viewer.classList.remove('is-dragging');return;
+        }
+        lastPhotoTapAt=now;lastPhotoTapX=tap.clientX;lastPhotoTapY=tap.clientY;
+      }
+    }
     finishSingle();
   }
   function onMouseDown(e){
@@ -6097,7 +6116,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v89';
+  var LINI_SW_VERSION='v90';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
