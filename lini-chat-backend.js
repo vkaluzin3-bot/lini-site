@@ -2528,8 +2528,9 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         if(messagePersisted)return;
         messagePersisted=true;
         if(optimisticBubble&&optimisticBubble.isConnected){optimisticBubble.style.opacity='';delete optimisticBubble.dataset.liniPending;var pendingStatus=optimisticBubble.querySelector('.message-status');if(pendingStatus){pendingStatus.classList.remove('is-pending','is-error','is-network-wait');var retryControl=optimisticBubble.querySelector('.lini-retry-send');if(retryControl)retryControl.remove();if(isSaved){pendingStatus.classList.add('is-empty');pendingStatus.innerHTML='';pendingStatus.style.visibility='hidden';pendingStatus.removeAttribute('title');pendingStatus.removeAttribute('aria-label');}else{pendingStatus.classList.remove('is-empty');pendingStatus.style.visibility='visible';applyReceiptStatus(pendingStatus,Number(optimisticBubble.dataset.createdAtMs||optimisticAt),activeReceiptCache);}}}
-        // Message and chat preview are committed together in one Firestore batch.
-        // This avoids a second network round-trip before the recipient's chat list updates.
+        // The message is already server-acknowledged. Update chat preview independently
+        // so preview latency cannot delay message delivery or the next send.
+        queueChatPreviewUpdate();
         if(window.liniSyncComposer)window.liniSyncComposer();
         if(replySnapshot&&pendingReply===replySnapshot){pendingReply=null;replyPreview();}
         if(!isSaved&&window.liniNotifyPush&&window.liniAuth&&window.liniAuth.currentUser&&window.liniAuth.currentUser.uid===sentUid)window.liniNotifyPush(messageRef.id,sentChatId);
@@ -2603,10 +2604,20 @@ if(!isSavedChat&&(!snap.metadata||!snap.metadata.fromCache)){var hasNewIncoming=
         return ['unavailable','deadline-exceeded','network-request-failed','cancelled','unknown','aborted','internal'].indexOf(code)>=0;
       }
       function commitMessageWrite(){
-        var batch=sentDb.batch();
-        batch.set(messageRef,payload);
-        if(!isSaved)batch.update(chatRef,chatPatch);
-        return batch.commit();
+        // Persist the message independently. A slow chat-preview update must never
+        // hold the message itself or the sender's composer hostage.
+        return messageRef.set(payload);
+      }
+      function queueChatPreviewUpdate(){
+        if(isSaved||!chatRef||!chatPatch)return;
+        var queues=window.__liniChatPreviewWriteQueues||(window.__liniChatPreviewWriteQueues=Object.create(null));
+        var previous=queues[sentChatId]||Promise.resolve();
+        var task=previous.catch(function(){}).then(function(){return chatRef.update(chatPatch);}).catch(function(firstError){
+          console.warn('LINI chat preview update delayed; retrying separately from message delivery:',firstError);
+          return Promise.resolve(sentDb.enableNetwork()).catch(function(){}).then(function(){return new Promise(function(resolve){setTimeout(resolve,900);});}).then(function(){return chatRef.update(chatPatch);});
+        }).catch(function(error){console.error('LINI message saved but chat preview update failed:',error);});
+        queues[sentChatId]=task;
+        task.finally(function(){if(queues[sentChatId]===task)delete queues[sentChatId];});
       }
       function persistTextMessageWithRetry(){
         var delays=[650,1500],attempt=0;
