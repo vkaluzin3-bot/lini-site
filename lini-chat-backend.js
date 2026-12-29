@@ -1794,7 +1794,7 @@ function startBackendHealthCheck(){
   };
 
   function chatMessageCacheKey(chatId){return 'lini-message-cache-v1:'+uid+':'+chatId;}
-  var chatMessageCachePending=Object.create(null),chatMessageCacheWriteTimer=null,chatMessageCacheMemory=Object.create(null);
+  var chatMessageCachePending=Object.create(null),chatMessageCacheWriteTimer=null,chatMessageCacheIdleHandle=null,chatMessageCacheMemory=Object.create(null);
   function rememberChatMessageCache(key,rows){
     chatMessageCacheMemory[key]=rows.slice();
     var keys=Object.keys(chatMessageCacheMemory);
@@ -1805,14 +1805,30 @@ function startBackendHealthCheck(){
   });
   function flushChatMessageCacheWrites(){
     if(chatMessageCacheWriteTimer){clearTimeout(chatMessageCacheWriteTimer);chatMessageCacheWriteTimer=null;}
+    if(chatMessageCacheIdleHandle!==null&&typeof window.cancelIdleCallback==='function'){window.cancelIdleCallback(chatMessageCacheIdleHandle);chatMessageCacheIdleHandle=null;}
     var keys=Object.keys(chatMessageCachePending);
-    keys.forEach(function(key){try{localStorage.setItem(key,chatMessageCachePending[key].encoded);delete chatMessageCachePending[key];}catch(error){console.warn('Message cache could not be saved:',error);}});
+    keys.forEach(function(key){
+      var pending=chatMessageCachePending[key];if(!pending)return;
+      try{
+        var rows=pending.rows.slice(),encoded=JSON.stringify(rows);
+        while(encoded.length>1200000&&rows.length>1){rows.shift();encoded=JSON.stringify(rows);}
+        localStorage.setItem(key,encoded);
+        rememberChatMessageCache(key,rows);
+        delete chatMessageCachePending[key];
+      }catch(error){console.warn('Message cache could not be saved:',error);}
+    });
     if(Object.keys(chatMessageCachePending).length&&!chatMessageCacheWriteTimer)chatMessageCacheWriteTimer=setTimeout(flushChatMessageCacheWrites,1500);
   }
-  function scheduleChatMessageCacheWrite(key,rows,encoded){
-    chatMessageCachePending[key]={rows:rows,encoded:encoded};
+  function scheduleChatMessageCacheWrite(key,rows){
+    chatMessageCachePending[key]={rows:rows,encoded:null};
     if(chatMessageCacheWriteTimer)clearTimeout(chatMessageCacheWriteTimer);
-    chatMessageCacheWriteTimer=setTimeout(flushChatMessageCacheWrites,180);
+    if(chatMessageCacheIdleHandle!==null&&typeof window.cancelIdleCallback==='function')window.cancelIdleCallback(chatMessageCacheIdleHandle);
+    chatMessageCacheIdleHandle=null;
+    if(typeof window.requestIdleCallback==='function'){
+      chatMessageCacheIdleHandle=window.requestIdleCallback(function(){chatMessageCacheIdleHandle=null;flushChatMessageCacheWrites();},{timeout:1200});
+    }else{
+      chatMessageCacheWriteTimer=setTimeout(flushChatMessageCacheWrites,450);
+    }
   }
   window.addEventListener('pagehide',flushChatMessageCacheWrites);
   function cachedMessageMillis(m){
@@ -1850,11 +1866,9 @@ function startBackendHealthCheck(){
     var rows=Object.keys(merged).map(function(id){return merged[id];});
     rows.sort(function(a,b){var diff=(a.createdAtMillis||0)-(b.createdAtMillis||0);return diff||(a.id<b.id?-1:(a.id>b.id?1:0));});
     while(rows.length>2000)rows.shift();
-    var encoded=JSON.stringify(rows);
-    while(encoded.length>1200000&&rows.length>1){rows.shift();encoded=JSON.stringify(rows);}
     var cacheKey=chatMessageCacheKey(chatId);
     rememberChatMessageCache(cacheKey,rows);
-    scheduleChatMessageCacheWrite(cacheKey,rows,encoded);
+    scheduleChatMessageCacheWrite(cacheKey,rows);
     return rows;
   }
   function saveChatMessageCache(chatId,docs,fromCache){
