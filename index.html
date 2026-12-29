@@ -5038,11 +5038,12 @@ body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) .app.chat
   user-select:none!important;
   -webkit-touch-callout:none!important;
 }
-.app.chat-open #chatScreen.active .composer input#messageInput{
-  touch-action:none!important;
-  -webkit-user-select:none!important;
-  user-select:none!important;
+.app.chat-open #chatScreen.active .composer #messageInput{
+  touch-action:pan-y!important;
+  -webkit-user-select:text!important;
+  user-select:text!important;
   -webkit-user-drag:none!important;
+  -webkit-touch-callout:default!important;
   caret-color:var(--lime)!important;
   pointer-events:auto!important;
 }
@@ -5066,12 +5067,16 @@ body:not(.lini-dark-theme):not(.lini-theme-rose):not(.lini-theme-teal) .app.chat
   },{passive:true});
 
   composer.addEventListener('touchmove',function(e){
+    var field=e.target&&e.target.closest&&e.target.closest('#messageInput');
+    if(field){e.stopPropagation();return;}
     if(e.cancelable) e.preventDefault();
     e.stopPropagation();
   },{capture:true,passive:false});
 
   ['dragstart','drag','drop','selectstart'].forEach(function(type){
     composer.addEventListener(type,function(e){
+      var field=e.target&&e.target.closest&&e.target.closest('#messageInput');
+      if(field){e.stopPropagation();return;}
       if(e.cancelable) e.preventDefault();
       e.stopPropagation();
     },{capture:true});
@@ -6116,7 +6121,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v92';
+  var LINI_SW_VERSION='v93';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9966,52 +9971,54 @@ document.addEventListener('selectstart',function(e){
 </script>
 
 
-<style id="lini-multiline-composer-v1">
-#chatScreen.active .composer:not(.voice-mode){
- grid-template-rows:auto auto!important;
+
+<style id="lini-multiline-composer-v2">
+#chatScreen.active .composer:not(.voice-mode),
+.app.chat-open #chatScreen.active .composer:not(.voice-mode){
+ grid-template-rows:auto minmax(44px,auto)!important;
 }
-#chatScreen.active .composer:not(.voice-mode)>#messageInput{
- display:block!important;box-sizing:border-box!important;
- width:100%!important;min-width:0!important;
- height:44px!important;min-height:44px!important;max-height:132px!important;
+#chatScreen.active .composer:not(.voice-mode)>#messageInput,
+.app.chat-open #chatScreen.active .composer:not(.voice-mode)>#messageInput,
+html body .app.chat-open #chatScreen.chat-screen.active .composer:not(.voice-mode)>#messageInput{
+ display:block!important;grid-area:input!important;align-self:stretch!important;
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+ height:44px!important;min-height:44px!important;max-height:160px!important;
  margin:0!important;padding:11px 13px!important;
  border:1px solid var(--line)!important;border-radius:16px!important;
- background:var(--surface,rgba(130,140,130,.10))!important;
- color:var(--ink)!important;
+ background:var(--surface,rgba(130,140,130,.10))!important;color:var(--ink)!important;
  font:400 16px/1.35 -apple-system,BlinkMacSystemFont,sans-serif!important;
  text-align:left!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
- overflow-x:hidden!important;overflow-y:hidden!important;
- resize:none!important;outline:none!important;
+ overflow-x:hidden!important;overflow-y:hidden!important;resize:none!important;outline:none!important;
  -webkit-appearance:none!important;appearance:none!important;
  -webkit-user-select:text!important;user-select:text!important;
  -webkit-touch-callout:default!important;touch-action:pan-y!important;
+ pointer-events:auto!important;caret-color:var(--lime)!important;
 }
 #chatScreen.active .composer:not(.voice-mode)>#messageInput:focus{
  border-color:color-mix(in srgb,var(--ink) 20%,var(--line))!important;
 }
 #chatScreen.active .composer:not(.voice-mode)>#messageInput::placeholder{color:var(--muted)}
-#chatScreen.active .composer:not(.voice-mode)>#messageInput::-webkit-resizer{display:none}
 </style>
-<script id="lini-multiline-composer-v1-script">
+<script id="lini-multiline-composer-v2-script">
 (function(){
  var input=document.getElementById('messageInput');
  if(!input)return;
  function resize(){
-  input.style.setProperty('height','44px','important');
-  var h=Math.min(132,Math.max(44,input.scrollHeight));
-  input.style.setProperty('height',h+'px','important');
-  input.style.setProperty('overflow-y',input.scrollHeight>132?'auto':'hidden','important');
+  input.style.setProperty('height','auto','important');
+  var fullHeight=input.scrollHeight;
+  var maxHeight=160;
+  var height=Math.min(maxHeight,Math.max(44,fullHeight));
+  input.style.setProperty('height',height+'px','important');
+  input.style.setProperty('overflow-y',fullHeight>maxHeight?'auto':'hidden','important');
  }
  var previousSync=window.liniSyncComposer;
  window.liniSyncComposer=function(){
   if(typeof previousSync==='function')previousSync();
   resize();
  };
- input.addEventListener('input',resize);
- input.addEventListener('change',resize);
- input.addEventListener('focus',resize);
- input.addEventListener('paste',function(){requestAnimationFrame(resize);});
- input.addEventListener('cut',function(){requestAnimationFrame(resize);});
+ ['input','change','focus'].forEach(function(type){input.addEventListener(type,resize);});
+ ['paste','cut'].forEach(function(type){input.addEventListener(type,function(){requestAnimationFrame(resize);});});
+ input.addEventListener('touchmove',function(e){e.stopPropagation();},{passive:true});
  resize();
 })();
 </script>
