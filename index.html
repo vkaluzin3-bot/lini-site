@@ -6116,7 +6116,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v91';
+  var LINI_SW_VERSION='v92';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9997,10 +9997,10 @@ document.addEventListener('selectstart',function(e){
  var input=document.getElementById('messageInput');
  if(!input)return;
  function resize(){
-  input.style.height='44px';
+  input.style.setProperty('height','44px','important');
   var h=Math.min(132,Math.max(44,input.scrollHeight));
-  input.style.height=h+'px';
-  input.style.overflowY=input.scrollHeight>132?'auto':'hidden';
+  input.style.setProperty('height',h+'px','important');
+  input.style.setProperty('overflow-y',input.scrollHeight>132?'auto':'hidden','important');
  }
  var previousSync=window.liniSyncComposer;
  window.liniSyncComposer=function(){
