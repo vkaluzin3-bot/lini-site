@@ -1075,7 +1075,7 @@ body.lini-theme-rose .app.dark-theme #profile .lini-profile-rewards-trigger{back
   <div class="composer">
    <input type="file" id="photoPicker" accept="image/*,video/*" multiple hidden onchange="sendMedia(this)">
    <button class="attach" type="button" aria-label="Добавить фото" onclick="document.getElementById('photoPicker').click()"><svg class="lini-attach-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
-   <input id="messageInput" placeholder="Сообщение..." oninput="window.liniSyncComposer&&window.liniSyncComposer()" onkeydown="if(event.key==='Enter'){event.preventDefault();sendMessage()}">
+   <textarea id="messageInput" rows="1" placeholder="Сообщение..." aria-label="Сообщение" oninput="window.liniSyncComposer&&window.liniSyncComposer()" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendMessage()}"></textarea>
    <button class="send" type="button" onclick="sendMessage()" onpointerdown="if(event.pointerType==='mouse'){this.dataset.keepFocus='1';event.preventDefault()}">↗</button>
    <button class="voice-record" id="voiceRecordButton" type="button" aria-label="Записать голосовое сообщение" aria-pressed="false" onclick="window.liniToggleVoiceRecording&&window.liniToggleVoiceRecording()"><svg class="voice-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"></path></svg></button>
    <button class="video-record" id="videoRecordButton" type="button" aria-label="Записать кружок" aria-pressed="false" onclick="window.liniToggleVideoRecording&&window.liniToggleVideoRecording()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"></rect><path d="m16 10 5-3v10l-5-3z"></path></svg></button>
@@ -6116,7 +6116,7 @@ html body .app.chat-open #chatScreen.active #messages .lini-video-message-player
 <script id="lini-pwa-auto-update-v2">
 (function(){
   if(!('serviceWorker' in navigator))return;
-  var LINI_SW_VERSION='v90';
+  var LINI_SW_VERSION='v91';
   var registration=null,waitingUpdate=false,shellUpdated=false,userRequestedActivation=false;
   var notice=null;
   var dismissedKey='lini-update-dismissed-v1';
@@ -9963,6 +9963,57 @@ document.addEventListener('contextmenu',function(e){
 document.addEventListener('selectstart',function(e){
   if(e.target&&e.target.closest&&e.target.closest('#liniPhotoViewer'))e.preventDefault();
 },true);
+</script>
+
+
+<style id="lini-multiline-composer-v1">
+#chatScreen.active .composer:not(.voice-mode){
+ grid-template-rows:auto auto!important;
+}
+#chatScreen.active .composer:not(.voice-mode)>#messageInput{
+ display:block!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;
+ height:44px!important;min-height:44px!important;max-height:132px!important;
+ margin:0!important;padding:11px 13px!important;
+ border:1px solid var(--line)!important;border-radius:16px!important;
+ background:var(--surface,rgba(130,140,130,.10))!important;
+ color:var(--ink)!important;
+ font:400 16px/1.35 -apple-system,BlinkMacSystemFont,sans-serif!important;
+ text-align:left!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+ overflow-x:hidden!important;overflow-y:hidden!important;
+ resize:none!important;outline:none!important;
+ -webkit-appearance:none!important;appearance:none!important;
+ -webkit-user-select:text!important;user-select:text!important;
+ -webkit-touch-callout:default!important;touch-action:pan-y!important;
+}
+#chatScreen.active .composer:not(.voice-mode)>#messageInput:focus{
+ border-color:color-mix(in srgb,var(--ink) 20%,var(--line))!important;
+}
+#chatScreen.active .composer:not(.voice-mode)>#messageInput::placeholder{color:var(--muted)}
+#chatScreen.active .composer:not(.voice-mode)>#messageInput::-webkit-resizer{display:none}
+</style>
+<script id="lini-multiline-composer-v1-script">
+(function(){
+ var input=document.getElementById('messageInput');
+ if(!input)return;
+ function resize(){
+  input.style.height='44px';
+  var h=Math.min(132,Math.max(44,input.scrollHeight));
+  input.style.height=h+'px';
+  input.style.overflowY=input.scrollHeight>132?'auto':'hidden';
+ }
+ var previousSync=window.liniSyncComposer;
+ window.liniSyncComposer=function(){
+  if(typeof previousSync==='function')previousSync();
+  resize();
+ };
+ input.addEventListener('input',resize);
+ input.addEventListener('change',resize);
+ input.addEventListener('focus',resize);
+ input.addEventListener('paste',function(){requestAnimationFrame(resize);});
+ input.addEventListener('cut',function(){requestAnimationFrame(resize);});
+ resize();
+})();
 </script>
 
 </body>
